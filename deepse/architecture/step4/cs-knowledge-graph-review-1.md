@@ -55,3 +55,8 @@ template もひと通り書き, 本番 PDS のファイル CS KnowledgeGraph に
   - read-only の公開: ATProto のレコードは もともと誰でも読めます。問題はアプリの画面で、ログインせず参加もしていない人がその File を開けるかどうかです。これは機能の追加 (issue) になります。
   - markdown 化: graphdown (人間向けの encoding) がその出発点になります。
   - Operation の template: 「事象 → 対応 → あるべき状態」の 3 種別に、「手順 (前の状態 → 操作 → 確認)」を加えることを提案します。元になる材料は、user-test-environment.md と各版のリリース確認手順書にすでにあります。
+
+7. CS KnowledgeGraph.conversensus へのレヴュー
+
+  - deepse/knowledge-graph/CS KnowledgeGraph.conversensus を読みました。template の読み替えの規則 (src/shared/src/template/fromSheet.ts) と突き合わせた結果です。中身が入っているのは、metagraph と template 3 枚です。aspect の 11 枚はまだ空です。
+  - (以下は, 具体化の話になり, この文書のスコープを外れるので, ここでは省略する. 議論は issues に移動する)
