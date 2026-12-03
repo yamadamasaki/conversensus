@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 // bun では mock.module() はホイストされないため, await import() の前に呼ぶことで
 // EditableLabelEdge が @xyflow/react を読み込む前にモックを登録できる
 const mockSetEdges = mock((_updater: unknown) => {});
+/** 端の node (`useInternalNode`)。既定は未測定。group の中の重なり順のテストで差し替える */
+// biome-ignore lint/suspicious/noExplicitAny: テスト用 InternalNode スタブ
+const mockInternalNode = mock((_id: string): any => undefined);
 
 // **本物を再エクスポートし、差分だけを替える** (#265)。替えなかった名前 (`MarkerType` など) が
 // 欠けると、この部品が間接に読むモジュールの読み込みが壊れる。差し替えはプロセス全体に効くので、
@@ -18,6 +21,7 @@ mock.module('@xyflow/react', () => ({
   getSmoothStepPath: () => ['M0,0 L100,100', 50, 50],
   getStraightPath: () => ['M0,0 L100,100', 50, 50],
   useReactFlow: () => ({ setEdges: mockSetEdges }),
+  useInternalNode: (id: string) => mockInternalNode(id),
 }));
 
 const mockDispatch = mock((_event: unknown) => {});
@@ -43,6 +47,8 @@ const { EdgeViolationProvider, KindLabelProvider } = await import(
 type TestEdgeProps = any;
 const makeProps = (label?: string): TestEdgeProps => ({
   id: 'edge-1',
+  source: 'node-a',
+  target: 'node-b',
   label,
   sourceX: 0,
   sourceY: 0,
@@ -59,6 +65,7 @@ describe('EditableLabelEdge', () => {
     mockSetEdges.mockClear();
     mockDispatch.mockClear();
     mockSetDragging.mockClear();
+    mockInternalNode.mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -256,5 +263,22 @@ describe('EditableLabelEdge', () => {
     expect((mockDispatch.mock.calls[0][0] as { type: string }).type).toBe(
       'EDGE_RELABELED',
     );
+  });
+
+  it('group の中の node を繋ぐ edge の label は、線と同じ重なり順で group の上に出る', () => {
+    mockInternalNode.mockImplementation(() => ({
+      parentId: 'group-1',
+      selected: false,
+      internals: { z: 1 },
+    }));
+    render(<EditableLabelEdge {...makeProps('is-part-of')} />);
+    const button = screen.getByText('is-part-of').closest('button');
+    expect(button?.style.zIndex).toBe('1');
+  });
+
+  it('group の外どうしの edge の label は重なり順 0 (node の下)', () => {
+    render(<EditableLabelEdge {...makeProps('テストラベル')} />);
+    const button = screen.getByText('テストラベル').closest('button');
+    expect(button?.style.zIndex).toBe('0');
   });
 });

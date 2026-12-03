@@ -56,6 +56,7 @@ import { type GraphEvent, makeEventBase } from './events/GraphEvent';
 import { contentOf, createChangeGate } from './graph/changeGate';
 import { DuplicateKindsWarning } from './graph/DuplicateKindsWarning';
 import { deletionTargets } from './graph/deletion';
+import { ELEVATE_EDGES_ON_SELECT } from './graph/edgeLabelZIndex';
 import {
   type GraphEditorControls,
   type PropertyTarget,
@@ -1131,7 +1132,7 @@ function GraphEditorInner({
                       // 選んだ edge を一番上に描く (#410)。同じ接続点に繋がる edge が重なると、端を掴んで付け替える
                       // つまみ所は一番上の edge のものだった。線の途中や label で選んだ edge が上に来るので、
                       // 選んでから端を掴めば、その edge を付け替えられる
-                      elevateEdgesOnSelect
+                      elevateEdgesOnSelect={ELEVATE_EDGES_ON_SELECT}
                       deleteKeyCode={null}
                       minZoom={MIN_ZOOM}
                       {...(savedViewport
