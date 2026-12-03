@@ -13,6 +13,7 @@
  *   `mcpServer.ts` と module にある
  */
 
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { REQUEST_HEADLESS_MODULE } from '@conversensus/request/src/requestHeadless';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -53,6 +54,8 @@ if (import.meta.main) {
   console.log = console.error;
   console.info = console.error;
   const { dataDir, pdsUrl } = parseServerArgs(process.argv.slice(2));
+  // 置き場所が無いと lock を作れずに落ちる。cli.ts と同じく作っておき、未ログインは道具の答えで知らせる
+  mkdirSync(dataDir, { recursive: true });
   const headless = await Headless.open({
     dataDir,
     auth: oauthLoopback({
