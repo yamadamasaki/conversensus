@@ -823,7 +823,7 @@
           "id": "2f5d2398-66e7-479f-837a-7c21528cd0aa",
           "source": "3abff51d-0883-44f1-b71b-d2f959f5e6de",
           "target": "3abff51d-0883-44f1-b71b-d2f959f5e6de",
-          "label": "associate-with"
+          "label": "associates-with"
         },
         {
           "id": "10079fce-3b3f-4349-8738-e389062cfd7c",
@@ -1258,27 +1258,27 @@
       "nodes": [
         {
           "id": "c6dd8593-ef6a-4bca-8dcf-bb291083e16e",
-          "content": "",
-          "label": "toAbsctraction"
+          "content": "参照する abstraction の要素への deep links",
+          "label": "toAbstraction"
         },
         {
           "id": "b9ab39e7-548f-4e80-9dc4-0fb43a415d9d",
-          "content": "",
+          "content": "参照する interaction の要素への deep links",
           "label": "toInteraction"
         },
         {
           "id": "47e2e0bb-f91e-4669-89ed-ba325622b4fd",
-          "content": "",
+          "content": "参照する composition の要素への deep links",
           "label": "toComposition"
         },
         {
           "id": "d10e7b4e-06b3-4c6b-b0c9-20e48845c014",
-          "content": "",
+          "content": "本文に tag を固定した GitHub の permalinks",
           "label": "toConstruction"
         },
         {
           "id": "f49e45ea-ed8d-4229-ad3b-9f343d51ecd6",
-          "content": "",
+          "content": "参照する operation の要素への deep links",
           "label": "toOperation"
         },
         {
@@ -1324,37 +1324,37 @@
       "layouts": [
         {
           "nodeId": "c6dd8593-ef6a-4bca-8dcf-bb291083e16e",
-          "x": 848.7308099034651,
-          "y": 130.46734849315087,
-          "width": 160,
+          "x": 863.6765430725374,
+          "y": 127.26469138549251,
+          "width": 184,
           "height": 80
         },
         {
           "nodeId": "b9ab39e7-548f-4e80-9dc4-0fb43a415d9d",
           "x": 1115.343174640065,
           "y": 269.544917664798,
-          "width": 160,
+          "width": 172,
           "height": 80
         },
         {
           "nodeId": "47e2e0bb-f91e-4669-89ed-ba325622b4fd",
           "x": 990.439547441389,
           "y": 483.5891676932979,
-          "width": 160,
+          "width": 179,
           "height": 80
         },
         {
           "nodeId": "d10e7b4e-06b3-4c6b-b0c9-20e48845c014",
           "x": 685.6533460292359,
           "y": 475.58252492415204,
-          "width": 160,
-          "height": 80
+          "width": 175,
+          "height": 101
         },
         {
           "nodeId": "f49e45ea-ed8d-4229-ad3b-9f343d51ecd6",
-          "x": 566.0874806766572,
+          "x": 551.0874806766572,
           "y": 254.06540831111602,
-          "width": 160,
+          "width": 175,
           "height": 80
         },
         {
