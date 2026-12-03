@@ -28,6 +28,19 @@
 | IME 変換中は Enter で確定しない | `compositionStart` 後の Enter は無視される |
 | compositionEnd 後は Enter で確定できる | `compositionEnd` 後の Enter で `setEdges` が呼ばれる |
 
+## label の重なり順
+
+label は `EdgeLabelRenderer` の別の層に描かれ、React Flow が線に付ける重なり順を持たない。そのため
+group の中の edge の label が group の背景に隠れていた。この部品は端の node を `useInternalNode` で読み、
+線と同じ重なり順 (`graph/edgeLabelZIndex.ts`、規則のテストはそちら) を label に付ける。ここでは
+**計算した値が label の button に届くこと**だけを見る。`useInternalNode` はスタブにし、既定は未測定
+(`undefined`) とする。
+
+| テストケース | 検証内容 |
+|---|---|
+| group の中の node を繋ぐ edge の label は、線と同じ重なり順で group の上に出る | 端が `parentId` と `internals.z = 1` を持てば、button の `zIndex` が 1 |
+| group の外どうしの edge の label は重なり順 0 | 端が未測定なら `zIndex` が 0 (今までどおり node の下) |
+
 ## 向かい合う辺 (#256)
 
 端の接続点を持たない edge の向かい合う辺は、**この部品ではなく GraphEditor が接続点として渡す**
