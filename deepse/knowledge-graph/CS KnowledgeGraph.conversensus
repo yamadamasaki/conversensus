@@ -1305,6 +1305,11 @@
           "id": "2132dabd-ed35-4087-9b2a-af2225d97028",
           "content": "このアーキテクチャ・コンポネントの関わる construction 要素",
           "label": "toConstruction"
+        },
+        {
+          "id": "4d4013b0-4ab2-44b0-8359-f9094a82309e",
+          "content": "このアーキテクチャコンポネントの関わる operation 要素",
+          "label": "toOperation"
         }
       ],
       "edges": [
@@ -1389,6 +1394,12 @@
           "source": "6c1128db-c448-4e4e-a8b7-bfcafc725ec5",
           "target": "2132dabd-ed35-4087-9b2a-af2225d97028",
           "label": "refers-to"
+        },
+        {
+          "id": "dddf8dbd-ab05-4c39-97cf-d7cbc1ae2625",
+          "source": "6c1128db-c448-4e4e-a8b7-bfcafc725ec5",
+          "target": "4d4013b0-4ab2-44b0-8359-f9094a82309e",
+          "label": "refers-to"
         }
       ],
       "layouts": [
@@ -1445,8 +1456,8 @@
           "nodeId": "f86f092f-a39b-446a-aff7-f3e1ed81940f",
           "x": 485,
           "y": 558,
-          "width": 214,
-          "height": 82
+          "width": 246,
+          "height": 113
         },
         {
           "nodeId": "4550d496-ea80-48a2-a203-cbf45552d9d1",
@@ -1475,6 +1486,13 @@
           "y": 537.221426125644,
           "width": 208,
           "height": 107
+        },
+        {
+          "nodeId": "4d4013b0-4ab2-44b0-8359-f9094a82309e",
+          "x": -194.41109987715353,
+          "y": 732.6169929702368,
+          "width": 201,
+          "height": 109
         }
       ],
       "edgeLayouts": [
@@ -1560,6 +1578,12 @@
         },
         {
           "edgeId": "4ad91400-d722-405b-92fd-56cf1b551bb1",
+          "sourceHandle": "source-left",
+          "targetHandle": "source-right",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "dddf8dbd-ab05-4c39-97cf-d7cbc1ae2625",
           "sourceHandle": "source-left",
           "targetHandle": "source-right",
           "pathType": "bezier"
