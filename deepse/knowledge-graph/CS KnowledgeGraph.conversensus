@@ -857,7 +857,7 @@
         },
         {
           "id": "6a641a59-2a9a-4b5e-8076-a9005e371da6",
-          "content": "",
+          "content": "状態機械が持つ状態のうち, 陽に示すべき状態や abstraction に対応する状態",
           "label": "State"
         },
         {
@@ -1000,6 +1000,12 @@
           "source": "61bee545-683d-4387-a68e-336146ec3e75",
           "target": "d41c9d06-3fe6-439b-9f8a-b4c92e548df9",
           "label": "refers-to"
+        },
+        {
+          "id": "31c543de-8073-4c3d-b4fd-4b5a70a31f75",
+          "source": "6a641a59-2a9a-4b5e-8076-a9005e371da6",
+          "target": "cdb80433-47ff-457a-bf3e-c7cdba124559",
+          "label": "corresponds-to"
         }
       ],
       "layouts": [
@@ -1056,7 +1062,7 @@
           "nodeId": "6a641a59-2a9a-4b5e-8076-a9005e371da6",
           "x": 997.2294713160854,
           "y": -81.01265466816648,
-          "width": 160,
+          "width": 275,
           "height": 80
         },
         {
@@ -1225,6 +1231,12 @@
           "pathType": "bezier",
           "labelOffsetX": -81,
           "labelOffsetY": -41
+        },
+        {
+          "edgeId": "31c543de-8073-4c3d-b4fd-4b5a70a31f75",
+          "sourceHandle": "source-bottom",
+          "targetHandle": "source-top",
+          "pathType": "bezier"
         }
       ]
     },
