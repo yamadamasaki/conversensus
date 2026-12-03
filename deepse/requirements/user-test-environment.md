@@ -1096,6 +1096,61 @@ ss -Mlnp            # 見出しの行だけなら MPTCP の listener は無い
 - これは **入口を狭めるだけ** で、本当の対処は直った kernel に上げて再起動すること
   (`apt upgrade` の後 `reboot`。`/var/run/reboot-required` があれば再起動待ち)
 
+### 11.7 本番で agent を使う (CS KnowledgeGraph、#430)
+
+Claude Code から、本番 PDS の File (`CS KnowledgeGraph`) に agent として読み書きする。仕組みは §5.6 と同じで、
+**PDS と置き場所だけを変えた、別の MCP server** として登録する。開発用 (§5.6 の `conversensus`) はそのまま使える。
+
+| | 開発用 (§5.6) | 本番 |
+| --- | --- | --- |
+| MCP server の名前 | `conversensus` | `conversensus-prod` |
+| PDS (`--pds`) | `http://localhost:3000` (既定) | `https://pds.conversensus.site` |
+| 置き場所 (`--data`) | `~/.conversensus/agent` (既定) | `~/.conversensus/agent-prod` |
+
+**置き場所を分ける理由**: 置き場所は 1 つの端末 (actor) で、手元の SQLite に参加している File の op を持つ。
+開発用と同じ置き場所を使うと、2 つの PDS の op とログインが 1 つに混ざる。
+
+**一度だけ**:
+
+1. agent 用のアカウントを本番 PDS に作る (§11.3。handle は `<名前>.pds.conversensus.site`)
+2. ログインする。PDS の同意のページがブラウザで開くので、agent のパスワードを入れて許可する
+
+   ```bash
+   bun run src/headless/src/cli.ts --pds https://pds.conversensus.site \
+     --data ~/.conversensus/agent-prod login <agent の handle>
+   ```
+
+3. agent であることを宣言する (§5.9)。operator は自分のハンドル名
+
+   ```bash
+   bun run src/headless/src/cli.ts --pds https://pds.conversensus.site \
+     --data ~/.conversensus/agent-prod profile <自分の handle> --model claude
+   ```
+
+4. App (`https://app.conversensus.site`) で、`CS KnowledgeGraph` の参加者に agent を依頼し、参加コードを受け取る。
+   参加者一覧で「自分の agent と認める」も押す (§5.9)
+5. Claude Code に登録する (このリポジトリの置き場所を絶対パスで書く)
+
+   ```bash
+   claude mcp add conversensus-prod -- bun run /Volumes/MyBook/Projects/conversensus/src/headless/src/mcp.ts \
+     --pds https://pds.conversensus.site --data "$HOME/.conversensus/agent-prod"
+   ```
+
+6. Claude Code を起動し直し、参加コードで参加する (道具 `accept_invitation`。CLI の `accept` でもよい)
+
+**確かめる** (#430 の完了基準):
+
+- `conversensus-prod` の `whoami` が agent の DID を返し、`list_files` に `CS KnowledgeGraph` が出て、
+  `read_file` で読める
+- `conversensus` (開発用) は、これまでどおり開発用 PDS に対して動く
+
+**注意**:
+
+- 書いたものは**すぐに本番の参加者に届く**。大きく書き換える前に人間が確かめる
+- §5.6 の注意はそのまま当てはまる。MCP server が動いている間は、同じ置き場所で CLI を使えない。ログインは
+  2 週間で切れるので、切れたら Claude Code を閉じて 2. をし直す。shell や file を書き換える道具は許可制のままにする (#388)
+- 外すとき: `claude mcp remove conversensus-prod`
+
 ## 関連
 
 - [`operation-manual-for-dev.md`](./operation-manual-for-dev.md) — アプリ GUI の操作手順 (product-owner 向け動作確認マニュアル)
