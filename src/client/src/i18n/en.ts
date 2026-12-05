@@ -168,6 +168,11 @@ export const en: Messages = {
     nameSearchPlaceholder: 'Search by name (File, Sheet, Folder)',
     nameSearchLabel: 'Search Files, Sheets and Folders by name',
     globalSearch: 'Search contents across Files (⌘⇧F)',
+    treeOrderLabel: 'Order of Folders, Files and Sheets',
+    treeOrder: {
+      created: { asc: 'Oldest first', desc: 'Newest first' },
+      name: { asc: 'Name A→Z', desc: 'Name Z→A' },
+    },
     noNameMatch: (query: string) => `No names match "${query}"`,
     logout: 'Log out',
     login: 'Log in with ATProto',
