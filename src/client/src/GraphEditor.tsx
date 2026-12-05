@@ -78,6 +78,7 @@ import {
   type KindPlaceholderOf,
   KindPlaceholderProvider,
 } from './graph/kindLabelContext';
+import { revealPointOf } from './graph/revealPoint';
 import {
   canConnectByTemplate,
   canReconnectByTemplate,
@@ -446,19 +447,19 @@ function GraphEditorInner({
       setEdges((current) =>
         current.map((e) => ({ ...e, selected: !isNode && e.id === hit.id })),
       );
-      // 辺そのものは座標を持たないので、**始点のノードに寄せる**。
-      // 画面の外に居る要素を選んだだけでは、選んだことが見えない
-      const target = isNode
-        ? getNodes().find((n) => n.id === hit.id)
-        : getNodes().find(
-            (n) => n.id === getEdges().find((e) => e.id === hit.id)?.source,
-          );
-      if (!target) return false;
-      setCenter(
-        target.position.x + (target.measured?.width ?? 0) / 2,
-        target.position.y + (target.measured?.height ?? 0) / 2,
-        { zoom: REVEAL_ZOOM, duration: REVEAL_DURATION_MS },
+      // 画面の外に居る要素を選んだだけでは、選んだことが見えないので中央に寄せる。
+      // 寄せ先は group の中でも絶対座標で求める (#442)
+      const point = revealPointOf(
+        hit.elementKind,
+        hit.id,
+        getNodes(),
+        getEdges(),
       );
+      if (!point) return false;
+      setCenter(point.x, point.y, {
+        zoom: REVEAL_ZOOM,
+        duration: REVEAL_DURATION_MS,
+      });
       return true;
     },
     [getNodes, getEdges, setCenter, setNodes, setEdges],
