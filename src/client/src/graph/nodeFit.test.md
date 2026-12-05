@@ -34,3 +34,6 @@ node の fit (#440) の大きさの計算。
 
 本物の DOM で測る部分 (`frameMeasurer`) とボタンのつなぎは、`EditableNode.mock-test.tsx`・
 `ImageNode.mock-test.tsx` と実機で見る。
+
+image の fit には上限を設けない (#440 の求めは「画像のオリジナルの大きさ」)。markdown の fit は最大の幅 960 で止めるので、
+ふるまいが違うのは意図である。

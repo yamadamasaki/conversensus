@@ -37,7 +37,8 @@ export function NodeFitButton({ onFit }: { onFit: () => void }) {
  * node の枠を幅 `width` で描いたときの高さと横のはみ出しを測る関数を返す。
  *
  * 枠の幅を一時的に変え、高さを `auto` にして読み、すぐ戻す。読み取りは同期の再計算 (reflow) で、
- * 戻すまでに描かれないので画面はちらつかない。CSS の px で測るので、canvas の拡大縮小に依らない
+ * 戻すまでに描かれないので画面はちらつかない。CSS の px で測るので、canvas の拡大縮小に依らない。
+ * 本文の中の画像がまだ読めていなければ高さ 0 で測られ、小さめに出る (読めた後にもう一度押せば合う)
  */
 export function frameMeasurer(
   frame: HTMLElement,
