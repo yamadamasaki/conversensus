@@ -43,6 +43,7 @@ const SERVER_INFO = { name: 'conversensus', version: '0.1.0' };
 const INSTRUCTIONS = `conversensus はグラフ (node と edge) で議論や考えを書く道具です。あなたは agent として、自分の DID で File に参加して読み書きします。人間の参加者と同じ立場で、書いたものは参加者全員に届きます。
 
 - list_files で参加している File と Sheet を見て、read_file で File を読みます。read_file の出力は File の完全な encoding です。値は JSON で、\`#\` で始まる行は注釈 (種別の一覧と説明、種別の名前、property の種類) です
+- File が大きいときは、read_sheet で Sheet 1 枚だけを同じ形で読み、search で本文・label・property を探して当たった node・edge の id と Sheet を引きます
 - 書く道具には read_file に出た id (fileId・sheetId・nodeId・edgeId) を渡します
 - Sheet に template が当たっていれば、注釈 \`# template\` に node と edge の種別の id があります。種別は node・edge を作るときにだけ付けられます。種別の説明は、template を作った人が書いた、その種別の使い方です
 - system の property (app.conversensus.*) と種別の property は書き換えられません
@@ -96,6 +97,8 @@ export const ANSWERING_CORE_TOOLS: readonly string[] = [
   'whoami',
   'list_files',
   'read_file',
+  'read_sheet',
+  'search',
   'list_participants',
   'add_node',
   'set_node_content',
@@ -230,6 +233,42 @@ export function createMcpServer(
         const id = fileIdOf(fileId);
         await headless.sync(id);
         return headless.encode(id, annotateNode);
+      }),
+  );
+
+  server.registerTool(
+    'read_sheet',
+    {
+      description:
+        'File を同期して、trunk の Sheet 1 枚だけを read_file と同じ完全な encoding で返す (template の注釈もその Sheet の分だけ)。大きな File を読むときに使う',
+      inputSchema: {
+        fileId: where.fileId,
+        sheetId: z.string().uuid().describe('読む Sheet の id'),
+      },
+    },
+    ({ fileId, sheetId }) =>
+      guarded(async () => {
+        const id = fileIdOf(fileId);
+        await headless.sync(id);
+        return headless.encodeSheet(id, sheetId, annotateNode);
+      }),
+  );
+
+  server.registerTool(
+    'search',
+    {
+      description:
+        'File を同期して、trunk の本文・label・property (system のものを除く) を部分一致で探す (大文字・小文字は区別しない)。当たった node・edge を 1 件 1 行で、id・Sheet・抜粋とともに返す。上限 100 件',
+      inputSchema: {
+        fileId: where.fileId,
+        query: z.string().min(1).describe('探す語'),
+      },
+    },
+    ({ fileId, query }) =>
+      guarded(async () => {
+        const id = fileIdOf(fileId);
+        await headless.sync(id);
+        return headless.search(id, query);
       }),
   );
 

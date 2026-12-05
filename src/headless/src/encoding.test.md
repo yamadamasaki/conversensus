@@ -28,3 +28,19 @@ agent は graph をこのテキストで読み、書く道具に node・edge の
     layout は node・edge の一部と、**対応する要素の無い layout** にも付ける (落としやすい所)。
     parent・edge の端は同じ sheet の node から引く
   - 確かめ: 対応の無い layout を出さないように壊すと、この性質が落ちる
+
+## Sheet 1 枚と検索 (#439)
+
+CS KnowledgeGraph は約 66 万字あり、`read_file` の出力が 1 回の文脈に入らなかった。agent が必要な所だけを
+読めるように、Sheet 1 枚 (`encodeSheet`) と検索 (`encodeSearch`) の口を足した。
+
+- `encodeSheet` (例): 指した Sheet の行だけを File の見出しと一緒に出す。template の注釈もその Sheet の分だけ。
+  無い Sheet は undefined (道具の側で断る)
+- `encodeSheet` (性質): **どの Sheet を読んでも**、注釈を除いた行から File の見出しとその Sheet が欠けなく
+  復元できる。`encodeFile` の「欠けなく」(agent-actor D4) を、範囲を絞っても守ることを述べる命題である。
+  生成器は `encodeFile` の性質と同じ `fileArb` で、Sheet の id が重なる File は除く (重なると「どの Sheet」が
+  決まらない)
+- `encodeSearch` (例): 当たった node・edge を `<種類> <id> sheet <sheetId> "<Sheet 名>" <欄> ["<property 名>"] "<抜粋>"`
+  の 1 行で出す。行の id は `read_sheet` や書く道具にそのまま渡せる。改行を含む本文も 1 行に収まる。
+  当て方は画面の検索 (`searchFiles`、shared に移した) と同じなので、system の property には当てない。
+  上限で打ち切ったら見出しでそう言う (黙って欠けると、無いと誤解する)

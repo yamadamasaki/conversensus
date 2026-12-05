@@ -84,12 +84,14 @@ describe('MCP server (M3)', () => {
         'list_files',
         'move_node',
         'read_file',
+        'read_sheet',
         'remove_edge',
         'remove_node',
         'set_edge_label',
         'set_edge_property',
         'set_node_content',
         'set_node_property',
+        'search',
         'whoami',
       ].sort(),
     );
@@ -164,6 +166,29 @@ describe('MCP server (M3)', () => {
     const read = (await c.call('read_file', { fileId })).text;
     expect(read).toContain(`node ${id}\n    content "直した"`);
     expect(read).toContain('prop "priority" "high"');
+  });
+
+  it('read_sheet で Sheet 1 枚を読み、search で当たった node の id と Sheet を引ける (#439)', async () => {
+    const { fileId, sheetId, code } = await aliceInvitesAgent();
+    const c = await connectAgent();
+    await c.call('accept_invitation', { code });
+
+    const sheet = await c.call('read_sheet', { fileId, sheetId });
+    expect(sheet.text).toContain(`sheet ${sheetId}`);
+    expect(sheet.text).toContain('content "alice の主張"');
+
+    const found = await c.call('search', { fileId, query: 'ALICE' });
+    expect(found.text).toMatch(
+      new RegExp(
+        `^# 当たり 1 件\nnode [0-9a-f-]{36} sheet ${sheetId} "[^"]+" content "alice の主張"$`,
+      ),
+    );
+
+    const missing = await c.call('read_sheet', {
+      fileId,
+      sheetId: '99999999-9999-4999-8999-999999999999',
+    });
+    expect(missing.isError).toBe(true);
   });
 
   it('道具が断ると、理由を isError で返す (server は落ちない)', async () => {

@@ -96,7 +96,12 @@ import {
 } from '@conversensus/shared';
 import { BunSqliteDriver } from '@conversensus/shared/src/store/bunSqliteDriver';
 import { lockDataDir } from './dataDirLock';
-import { type AnnotateNode, encodeFile } from './encoding';
+import {
+  type AnnotateNode,
+  encodeFile,
+  encodeSearch,
+  encodeSheet,
+} from './encoding';
 import { FileStorage } from './fileStorage';
 import { type ToolContext, ToolError } from './tools';
 
@@ -260,6 +265,32 @@ export class Headless {
       (sheet) => resolveTemplates(appliedTemplateRefs(sheet), trunk, fileId),
       annotate,
     );
+  }
+
+  /**
+   * trunk の Sheet 1 枚だけを `encode` と同じ形で出す (#439)。大きな File を文脈に入れずに読むため。
+   * Sheet が無ければ `ToolError`
+   */
+  encodeSheet(
+    fileId: FileId,
+    sheetId: string,
+    annotate?: AnnotateNode,
+  ): string {
+    const trunk = this.store.events.getBatches(fileId);
+    const text = encodeSheet(
+      projectFile(trunk, fileId),
+      sheetId,
+      (sheet) => resolveTemplates(appliedTemplateRefs(sheet), trunk, fileId),
+      annotate,
+    );
+    if (text === undefined)
+      throw new ToolError(`File ${fileId} に Sheet ${sheetId} は無い`);
+    return text;
+  }
+
+  /** trunk を検索し、当たった node・edge を 1 件 1 行で出す (#439) */
+  search(fileId: FileId, query: string): string {
+    return encodeSearch(this.read(fileId), query);
   }
 
   /**

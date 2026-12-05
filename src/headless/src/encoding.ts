@@ -43,6 +43,7 @@ import {
   kindPropertyOf,
   propertyCategory,
   type Sheet,
+  searchFiles,
   type Template,
   templateIdOf,
   templatePropertyLabels,
@@ -290,6 +291,17 @@ function sheetLines(
 /** 注釈を添えない */
 const NO_NOTES: AnnotateNode = () => [];
 
+/** File の見出しの行 (id・名前・説明) */
+function fileHeaderLines(file: GraphFile): string[] {
+  return [
+    `file ${file.id}`,
+    `${INDENT}name ${value(file.name)}`,
+    ...(file.description !== undefined
+      ? [`${INDENT}description ${value(file.description)}`]
+      : []),
+  ];
+}
+
 /** File を完全な encoding に落とす。`annotate` は node に添える module の注釈 */
 export function encodeFile(
   file: GraphFile,
@@ -297,11 +309,62 @@ export function encodeFile(
   annotate: AnnotateNode = NO_NOTES,
 ): string {
   return [
-    `file ${file.id}`,
-    `${INDENT}name ${value(file.name)}`,
-    ...(file.description !== undefined
-      ? [`${INDENT}description ${value(file.description)}`]
-      : []),
+    ...fileHeaderLines(file),
     ...file.sheets.flatMap((s) => sheetLines(s, templatesOf(s), annotate)),
+  ].join('\n');
+}
+
+/**
+ * Sheet 1 枚だけを、`encodeFile` と同じ形で落とす (#439)。File の見出しと、その Sheet の行
+ * (template の注釈もその Sheet の分だけ) を、**欠けなく**出す。Sheet が無ければ undefined
+ */
+export function encodeSheet(
+  file: GraphFile,
+  sheetId: string,
+  templatesOf: TemplatesOf = () => [],
+  annotate: AnnotateNode = NO_NOTES,
+): string | undefined {
+  const sheet = file.sheets.find((s) => s.id === sheetId);
+  if (!sheet) return undefined;
+  return [
+    ...fileHeaderLines(file),
+    ...sheetLines(sheet, templatesOf(sheet), annotate),
+  ].join('\n');
+}
+
+/** 検索で当てる件数の上限 (#439)。1 文字の検索語は File の大半に当たり、文脈を埋める */
+export const SEARCH_HIT_LIMIT = 100;
+
+/**
+ * File の中を検索し、当たった node・edge を 1 件 1 行で返す (#439)。当て方は画面の検索 (`searchFiles`) と
+ * 同じ (本文・label・property、system の property は除く、大文字・小文字は区別しない)。
+ *
+ * ```text
+ * # 当たり 2 件
+ * node <nodeId> sheet <sheetId> "Sheet の名前" content "…抜粋…"
+ * edge <edgeId> sheet <sheetId> "Sheet の名前" property "priority" "…抜粋…"
+ * ```
+ *
+ * 行の id は `read_sheet` や書く道具にそのまま渡せる。上限で打ち切ったら見出しでそう言う
+ */
+export function encodeSearch(
+  file: GraphFile,
+  query: string,
+  limit = SEARCH_HIT_LIMIT,
+): string {
+  const { hits, truncated } = searchFiles([file], query, {}, limit);
+  const heading = truncated
+    ? `# 当たり ${hits.length} 件で打ち切った (上限 ${limit})。語を絞ると残りも出る`
+    : `# 当たり ${hits.length} 件`;
+  return [
+    heading,
+    ...hits.map((h) =>
+      [
+        `${h.elementKind} ${h.id} sheet ${h.sheetId} ${value(h.sheetName)}`,
+        h.field,
+        ...(h.propertyName !== undefined ? [value(h.propertyName)] : []),
+        value(h.snippet),
+      ].join(' '),
+    ),
   ].join('\n');
 }

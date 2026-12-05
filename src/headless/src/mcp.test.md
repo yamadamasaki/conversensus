@@ -32,3 +32,11 @@ agent (Claude Code など) が conversensus に触れる入口はここだけに
 `createMcpServer` は module (`HeadlessModule`) の説明・道具・注釈を足す。module を渡さなければ module の道具は
 無い (上の「道具の一覧」)。依頼の道具の試験は依頼の module に移した (`src/modules/request/src/requestHeadless.test.ts`、
 計画 node-actions-request-module.md B3)。stdio の入口 (`mcp.ts`) が依頼の module を渡す。
+
+## read_sheet と search (#439)
+
+alice が書いた File に agent が参加し、`read_sheet` で Sheet 1 枚を読み、`search` で alice の本文を大文字の
+検索語で引く (大文字・小文字を区別しない)。当たりの行に node の id と Sheet が出ることを見る。無い Sheet の
+`read_sheet` は `isError` で断る。符号化と当て方の細部は `encoding.test.ts` で見る。
+
+どちらも読むだけの道具なので、依頼に答える起動に許す道具 (`ANSWERING_CORE_TOOLS`) にも入れた。
