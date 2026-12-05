@@ -7,7 +7,7 @@
  * - image の node: 画像の**元の大きさ**に、枠 (キャプションと罫) の分を足したもの。**上限は設けない**
  *   (利用者の求めが「オリジナルの大きさ」なので。大きな写真は大きな node になる)
  *
- * group の fit (focus) は第 2 弾で扱う。
+ * group の fit (focus) は拡大縮小だけで大きさを変えないので、ここには無い (`NodeBottomBar` の `useGroupFocus`)。
  */
 
 export type Size = { width: number; height: number };

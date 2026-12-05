@@ -485,6 +485,8 @@ export const en: Messages = {
     renameGraphNode: 'Rename',
     fitNode: 'fit',
     fitNodeTitle: 'Resize to fit the contents (undoable)',
+    focusGroup: 'focus',
+    focusGroupTitle: 'Zoom so that this group fills the view',
     connections: 'links',
     connectionsTitle: 'List the nodes linked to this node by edges',
     connectionsRegion: 'Node links',

@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react';
 import { useEventDispatch } from './EventDispatchContext';
 import { makeEventBase } from './events/GraphEvent';
 import { DiffMark } from './graph/DiffMark';
+import { NodeBottomBar, useGroupFocus } from './graph/NodeBottomBar';
 import { FloatingNodeLabel, NodeLabel } from './graph/NodeLabel';
 import { useInlineEdit } from './hooks/useInlineEdit';
 import { useMessages } from './i18n/messages';
@@ -16,6 +17,7 @@ export function GroupNode({ id, data, selected }: NodeProps) {
   const { getNode } = useReactFlow();
   const { dispatch } = useEventDispatch();
   const { openNodeTypeMenu } = useNodeCreation();
+  const focus = useGroupFocus(id);
 
   // onResizeStart で現在のサイズを保存
   const preSizeRef = useRef({ width: 0, height: 0 });
@@ -139,6 +141,8 @@ export function GroupNode({ id, data, selected }: NodeProps) {
         onResizeStart={onResizeStart}
         onResizeEnd={onResizeEnd}
       />
+      {/* focus は見るだけの操作なので読み取り専用でも出す */}
+      {selected && !editing && <NodeBottomBar id={id} onFocus={focus} />}
       <FloatingNodeLabel>
         <NodeLabel
           nodeId={id}

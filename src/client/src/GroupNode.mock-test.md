@@ -50,3 +50,14 @@ label の付いた group (入門 1 章の図) を描けなかった。
   (仕様 OnMutation)
 - **label の無い group は選択中だけ付ける口を出し、読み取り専用の画面では出さない。**常に出すと label を使わない
   グラフが賑やかになる。見るだけの pane では押しても何も起きない
+
+### focus (#440)
+
+選んだ group の下の帯 (`graph/NodeBottomBar.tsx`) に「focus」を出し、押すと group が画面いっぱいに入るよう拡大縮小する。
+
+- **選んだときだけ出し、読み取り専用でも出す。**大きさも位置も変えない、見るだけの操作だから
+- **押すと `fitView` を、その group だけ (`nodes: [{ id }]`) と余白 `FOCUS_PADDING` (15%) で呼ぶ。event は出さない。**
+  graph を変えないので op-log にも undo にも積まない
+
+`NodeToolbar` は React Flow の store を読むので中身だけを描き、`fitView` は mock で受ける。実際に拡大縮小される
+ことは実機で見る。

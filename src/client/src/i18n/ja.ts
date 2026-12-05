@@ -488,6 +488,8 @@ export const ja = {
     renameGraphNode: '名前を変える',
     fitNode: 'fit',
     fitNodeTitle: '中身に合わせた大きさにする (undo できる)',
+    focusGroup: 'focus',
+    focusGroupTitle: 'この group が画面いっぱいに入るよう拡大する',
     connections: 'つながり',
     connectionsTitle: 'この node と edge でつながる node を一覧する',
     connectionsRegion: 'node のつながり',

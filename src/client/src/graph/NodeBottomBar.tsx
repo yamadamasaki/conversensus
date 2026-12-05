@@ -1,11 +1,11 @@
 /**
- * 選んだ node の下 (右寄せ) に出す操作: fit (#440) と つながり (#441)。上は module の操作 (`NodeActionBar`) が使う。
+ * 選んだ node の下 (右寄せ) に出す操作: fit・group の focus (#440) と つながり (#441)。上は module の操作 (`NodeActionBar`) が使う。
  * `NodeToolbar` は既定で「その node だけを選んでいるとき」に出るので、複数を選んだときには出ない
  */
 
 import type { NodeId } from '@conversensus/shared';
 import { NodeToolbar, Position, useReactFlow } from '@xyflow/react';
-import { Network, Scan } from 'lucide-react';
+import { Focus, Network, Scan } from 'lucide-react';
 import { useCallback } from 'react';
 import { useEventDispatch } from '../EventDispatchContext';
 import { makeEventBase } from '../events/GraphEvent';
@@ -17,20 +17,26 @@ import type { FrameMeasure, Size } from './nodeFit';
 /** node とボタンの間 */
 const TOOLBAR_OFFSET = 6;
 
+/** group の focus の余白 (表示域に対する割合)。周りが少し見えるように */
+export const FOCUS_PADDING = 0.15;
+const FOCUS_DURATION_MS = 400;
+
 /**
- * `onFit` を渡したときだけ fit を出す (読むだけのときや、測れないときは渡さない)。
+ * `onFit` を渡したときだけ fit を、`onFocus` を渡したときだけ focus (group) を出す (読むだけのときや、測れないときは渡さない)。
  * つながりは読むだけの操作なので、開く口 (`NodeConnectionsContext`) があればいつも出す
  */
 export function NodeBottomBar({
   id,
   onFit,
+  onFocus,
 }: {
   id: string;
   onFit?: () => void;
+  onFocus?: () => void;
 }) {
   const t = useMessages();
   const openConnections = useOpenConnections();
-  if (!onFit && !openConnections) return null;
+  if (!onFit && !onFocus && !openConnections) return null;
   return (
     <NodeToolbar position={Position.Bottom} align="end" offset={TOOLBAR_OFFSET}>
       {/* canvas の領域の中にあるので、押しただけで canvas が動かないよう nodrag・nopan を付ける */}
@@ -43,6 +49,16 @@ export function NodeBottomBar({
             onClick={() => openConnections(id as NodeId)}
           >
             {t.graph.connections}
+          </Button>
+        )}
+        {onFocus && (
+          <Button
+            className="cs-btn--sm nodrag nopan"
+            icon={Focus}
+            title={t.graph.focusGroupTitle}
+            onClick={onFocus}
+          >
+            {t.graph.focusGroup}
           </Button>
         )}
         {onFit && (
@@ -111,4 +127,19 @@ export function useNodeFit(
       to,
     });
   }, [getNode, dispatch, id, fitSize]);
+}
+
+/**
+ * group の focus (#440): group が画面いっぱいに入るよう拡大縮小する。大きさも位置も変えないので event は出さない
+ * (undo は要らない)
+ */
+export function useGroupFocus(id: string): () => void {
+  const { fitView } = useReactFlow();
+  return useCallback(() => {
+    void fitView({
+      nodes: [{ id }],
+      padding: FOCUS_PADDING,
+      duration: FOCUS_DURATION_MS,
+    });
+  }, [fitView, id]);
 }
