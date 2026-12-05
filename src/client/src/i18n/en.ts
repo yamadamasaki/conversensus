@@ -483,6 +483,8 @@ export const en: Messages = {
     graphNodeTitle: 'Add a Sheet to this File and place its graph node',
     graphNode: 'Graph',
     renameGraphNode: 'Rename',
+    fitNode: 'fit',
+    fitNodeTitle: 'Resize to fit the contents (undoable)',
     graphNodeHint:
       'Double-click to open. To rename, select it and press "Rename", or Enter / F2',
   },

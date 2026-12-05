@@ -486,6 +486,8 @@ export const ja = {
     graphNode: 'グラフ',
     /** graph node の名前を変える口 (#402)。ダブルクリックは Sheet を開くので、別に出す */
     renameGraphNode: '名前を変える',
+    fitNode: 'fit',
+    fitNodeTitle: '中身に合わせた大きさにする (undo できる)',
     graphNodeHint:
       'ダブルクリックで開く。名前は、選んで「名前を変える」か Enter / F2 で変えられる',
   },

@@ -16,7 +16,9 @@ import { useEventDispatch } from './EventDispatchContext';
 import { makeEventBase } from './events/GraphEvent';
 import { AuthorAvatars, NODE_AVATAR_CORNER } from './graph/AuthorAvatars';
 import { DiffMark } from './graph/DiffMark';
+import { NodeFitButton, useNodeFit } from './graph/NodeFitButton';
 import { FloatingNodeLabel, NodeLabel } from './graph/NodeLabel';
+import { imageFitSize } from './graph/nodeFit';
 import { useInlineEdit } from './hooks/useInlineEdit';
 import { useMessages } from './i18n/messages';
 import { useBlobOrigin } from './images/blobOriginContext';
@@ -85,6 +87,30 @@ export function ImageNode({ id, data, selected }: NodeProps) {
   const ghost = nodeData.ghost === true;
 
   const preSizeRef = useRef({ width: 0, height: 0 });
+
+  /**
+   * fit (#440): 画像の元の大きさにする。枠のうち画像でない分 (キャプションの帯・罫) は、枠と画像の領域の
+   * 差で測る。画像がまだ読めていない (元の大きさが 0) なら何もしない
+   */
+  const frameRef = useRef<HTMLDivElement>(null);
+  const imageAreaRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const fit = useNodeFit(
+    id,
+    useCallback(() => {
+      const frame = frameRef.current;
+      const area = imageAreaRef.current;
+      const img = imgRef.current;
+      if (!frame || !area || !img || img.naturalWidth === 0) return undefined;
+      return imageFitSize(
+        { width: img.naturalWidth, height: img.naturalHeight },
+        {
+          width: frame.offsetWidth - area.clientWidth,
+          height: frame.offsetHeight - area.clientHeight,
+        },
+      );
+    }, []),
+  );
 
   const onResizeStart = useCallback(() => {
     const node = getNode(id);
@@ -361,6 +387,9 @@ export function ImageNode({ id, data, selected }: NodeProps) {
         onResizeStart={onResizeStart}
         onResizeEnd={onResizeEnd}
       />
+      {selected && !readOnly && displayUrl && !imgError && (
+        <NodeFitButton onFit={fit} />
+      )}
       <Handle type="source" position={Position.Top} id="source-top" />
       {/* 書いた人 (#354)。右下の角に重ねる */}
       <AuthorAvatars elementId={id} style={NODE_AVATAR_CORNER} />
@@ -376,6 +405,7 @@ export function ImageNode({ id, data, selected }: NodeProps) {
       {diffType && <DiffMark diffType={diffType} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: drop to replace the image (ANA-117) */}
       <div
+        ref={frameRef}
         data-node-frame
         onDragOver={handleDragOver}
         onDrop={handleDrop}
@@ -456,6 +486,7 @@ export function ImageNode({ id, data, selected }: NodeProps) {
         {/* 画像エリア */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: double-click to edit URL */}
         <div
+          ref={imageAreaRef}
           style={{
             flex: 1,
             // flex の子は既定で中身より縮まない。0 にしないと、背の高い画像が枠を押し広げる
@@ -520,6 +551,7 @@ export function ImageNode({ id, data, selected }: NodeProps) {
             </span>
           ) : displayUrl ? (
             <img
+              ref={imgRef}
               src={displayUrl}
               // CORS を返す外部の画像は COEP の下でも読める (blob の object URL には影響しない)
               crossOrigin="anonymous"

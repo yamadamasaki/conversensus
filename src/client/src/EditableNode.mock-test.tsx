@@ -19,6 +19,8 @@ mock.module('@xyflow/react', () => ({
   Handle: mockHandle,
   // biome-ignore lint/suspicious/noExplicitAny: テスト用スタブ
   NodeResizer: (_props: any) => null,
+  // NodeToolbar は React Flow の store を読む。中身 (fit のボタン, #440) だけを描く
+  NodeToolbar: ({ children }: { children: ReactNode }) => <>{children}</>,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
   useReactFlow: () => ({ getNode: mockGetNode }),
 }));
@@ -70,7 +72,7 @@ const makeProps = (label = 'テストノード'): TestNodeProps => ({
 
 describe('EditableNode', () => {
   beforeEach(() => {
-    mockGetNode.mockClear();
+    mockGetNode.mockReset();
     mockDispatch.mockClear();
     mockReactMarkdown.mockClear();
     mockHandle.mockClear();
@@ -410,6 +412,51 @@ describe('EditableNode', () => {
 
       rerender(<EditableNode {...plain(false)} />);
       expect(container.querySelector('[data-diff-mark]')).toBeNull();
+    });
+  });
+
+  describe('fit (#440)', () => {
+    const fitButton = () => screen.queryByTitle(ja.graph.fitNodeTitle);
+
+    it('選んだときだけ fit のボタンを出す。読み取り専用・編集中は出さない', () => {
+      const { rerender } = render(<EditableNode {...makeProps()} />);
+      expect(fitButton()).toBeNull();
+      rerender(<EditableNode {...makeProps()} selected />);
+      expect(fitButton()).not.toBeNull();
+      rerender(
+        <ReadOnlyProvider value={true}>
+          <EditableNode {...makeProps()} selected />
+        </ReadOnlyProvider>,
+      );
+      expect(fitButton()).toBeNull();
+    });
+
+    it('押すと、今の大きさから黄金比の大きさへの NODE_RESIZED を出す (undo できる event)', () => {
+      // biome-ignore lint/suspicious/noExplicitAny: テスト用 Node スタブ
+      mockGetNode.mockImplementation((): any => ({
+        measured: { width: 300, height: 200 },
+      }));
+      render(<EditableNode {...makeProps()} selected />);
+      fireEvent.click(fitButton() as HTMLElement);
+      // happy-dom は配置を計算しない (高さ 0) ので、最も狭い幅で収まる。幅の探し方は nodeFit.test.ts
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'NODE_RESIZED',
+          nodeId: 'node-1',
+          from: { width: 300, height: 200 },
+          to: { width: 80, height: 50 },
+        }),
+      );
+    });
+
+    it('すでにその大きさなら何も出さない', () => {
+      // biome-ignore lint/suspicious/noExplicitAny: テスト用 Node スタブ
+      mockGetNode.mockImplementation((): any => ({
+        measured: { width: 80, height: 50 },
+      }));
+      render(<EditableNode {...makeProps()} selected />);
+      fireEvent.click(fitButton() as HTMLElement);
+      expect(mockDispatch).not.toHaveBeenCalled();
     });
   });
 
