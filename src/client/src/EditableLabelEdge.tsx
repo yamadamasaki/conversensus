@@ -11,12 +11,17 @@ import {
   getBezierPath,
   getSmoothStepPath,
   getStraightPath,
+  useInternalNode,
   useReactFlow,
 } from '@xyflow/react';
 import { useCallback, useRef } from 'react';
 import { useEventDispatch } from './EventDispatchContext';
 import { makeEventBase } from './events/GraphEvent';
 import { AuthorAvatars, EDGE_AVATAR_OFFSET_Y } from './graph/AuthorAvatars';
+import {
+  ELEVATE_EDGES_ON_SELECT,
+  edgeLabelZIndex,
+} from './graph/edgeLabelZIndex';
 import { useEdgeViolation, useKindLabel } from './graph/kindLabelContext';
 import { DEFAULT_EDGE_PATH_TYPE } from './graphTransform';
 import { useInlineEdit } from './hooks/useInlineEdit';
@@ -50,6 +55,8 @@ const DRAG_THRESHOLD_PX = 3;
 
 export function EditableLabelEdge({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -77,6 +84,14 @@ export function EditableLabelEdge({
     targetX,
     targetY,
     targetPosition,
+  });
+
+  // label を線と同じ重なり順にする。しないと group の中の edge の label が group の背景に隠れる
+  const zIndex = edgeLabelZIndex({
+    source: useInternalNode(source),
+    target: useInternalNode(target),
+    selected: selected ?? false,
+    elevateOnSelect: ELEVATE_EDGES_ON_SELECT,
   });
 
   const offsetX = (data?.labelOffsetX as number | undefined) ?? 0;
@@ -254,6 +269,7 @@ export function EditableLabelEdge({
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX + offsetX}px,${labelY + offsetY}px)`,
+            zIndex,
             pointerEvents: 'all',
             background: 'none',
             border: 'none',
@@ -323,6 +339,7 @@ export function EditableLabelEdge({
             style={{
               position: 'absolute',
               transform: `translate(-50%, 0) translate(${labelX + offsetX}px,${labelY + offsetY + EDGE_AVATAR_OFFSET_Y}px)`,
+              zIndex,
               pointerEvents: 'all',
             }}
             className="nodrag nopan"
