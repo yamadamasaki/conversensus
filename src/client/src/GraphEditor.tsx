@@ -53,6 +53,7 @@ import { EdgeContextMenu } from './EdgeContextMenu';
 import { EdgeKindMenu } from './EdgeKindMenu';
 import { EventDispatchContext } from './EventDispatchContext';
 import { type GraphEvent, makeEventBase } from './events/GraphEvent';
+import { ConnectionsPanel } from './graph/ConnectionsPanel';
 import { contentOf, createChangeGate } from './graph/changeGate';
 import { DuplicateKindsWarning } from './graph/DuplicateKindsWarning';
 import { deletionTargets } from './graph/deletion';
@@ -78,7 +79,8 @@ import {
   type KindPlaceholderOf,
   KindPlaceholderProvider,
 } from './graph/kindLabelContext';
-import { revealPointOf } from './graph/revealPoint';
+import { NodeConnectionsContext } from './graph/NodeConnectionsContext';
+import { type RevealElementKind, revealPointOf } from './graph/revealPoint';
 import {
   canConnectByTemplate,
   canReconnectByTemplate,
@@ -437,23 +439,19 @@ function GraphEditorInner({
   // 結果の 1 件をグラフで示す (仕様「ダブル・クリックにより, グラフ内で対象を
   // ハイライト表示」)。**React Flow の選択に寄せる** — 差分の色 (diffType の緑/橙) と
   // 混ざらず、再 seed のたびにハイライトを塗り直す配線も要らない
-  const handleReveal = useCallback(
-    (hit: SearchHit) => {
-      const isNode = hit.elementKind === 'node';
+  // つながりのダイアログ (#441) の行からも同じ寄せ方を使う
+  const reveal = useCallback(
+    (kind: RevealElementKind, id: string) => {
+      const isNode = kind === 'node';
       setNodes((current) =>
-        current.map((n) => ({ ...n, selected: isNode && n.id === hit.id })),
+        current.map((n) => ({ ...n, selected: isNode && n.id === id })),
       );
       setEdges((current) =>
-        current.map((e) => ({ ...e, selected: !isNode && e.id === hit.id })),
+        current.map((e) => ({ ...e, selected: !isNode && e.id === id })),
       );
       // 画面の外に居る要素を選んだだけでは、選んだことが見えないので中央に寄せる。
       // 寄せ先は group の中でも絶対座標で求める (#442)
-      const point = revealPointOf(
-        hit.elementKind,
-        hit.id,
-        getNodes(),
-        getEdges(),
-      );
+      const point = revealPointOf(kind, id, getNodes(), getEdges());
       if (!point) return false;
       setCenter(point.x, point.y, {
         zoom: REVEAL_ZOOM,
@@ -463,6 +461,21 @@ function GraphEditorInner({
     },
     [getNodes, getEdges, setCenter, setNodes, setEdges],
   );
+  const handleReveal = useCallback(
+    (hit: SearchHit) => reveal(hit.elementKind, hit.id),
+    [reveal],
+  );
+
+  // つながりのダイアログ (#441) で見ている node。Sheet を替えたら閉じる
+  const [connectionsOf, setConnectionsOf] = useState<NodeId | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Sheet が替わったときだけ閉じる
+  useEffect(() => {
+    setConnectionsOf(null);
+  }, [activeSheet.id]);
+  const shownConnectionsOf =
+    connectionsOf && activeSheet.nodes.some((n) => n.id === connectionsOf)
+      ? connectionsOf
+      : null;
 
   // fileId / シートが変わったとき、および受信 swap (receiveEpoch の増加,
   // Phase 4e-3) のとき React Flow の state をリセットする。受信 swap は file.id が
@@ -1094,156 +1107,168 @@ function GraphEditorInner({
             <KindLabelProvider value={kindLabelOf}>
               <KindPlaceholderProvider value={kindPlaceholderOf}>
                 <EdgeViolationProvider value={edgeViolationFor}>
-                  {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target wrapper */}
-                  <div
-                    ref={fitOnResize.containerRef}
-                    style={{ width: '100%', height: '100%' }}
-                    onDragOver={handleDragOver}
-                    onDrop={handleDrop}
-                  >
-                    <ReactFlow
-                      nodes={nodes}
-                      edges={shownEdges}
-                      nodeTypes={FLOW_NODE_TYPES}
-                      edgeTypes={FLOW_EDGE_TYPES}
-                      onNodesChange={handleNodesChange}
-                      onEdgesChange={handleEdgesChange}
-                      connectionMode={FLOW_CONNECTION_MODE}
-                      onConnect={onConnect}
-                      onConnectEnd={onConnectEnd}
-                      isValidConnection={isValidConnection}
-                      onReconnect={onReconnect}
-                      onReconnectStart={onReconnectStart}
-                      onReconnectEnd={onReconnectEnd}
-                      onNodeDragStart={onNodeDragStart}
-                      onNodeDrag={onNodeDrag}
-                      onNodeDragStop={onNodeDragStop}
-                      // 読み取り専用のときは動かす・繋ぐ・繋ぎ替えるを止める
-                      // (step2 Phase 2 S6)。**選択と拡大縮小は残す** — 読むための操作である
-                      nodesDraggable={!readOnly}
-                      nodesConnectable={!readOnly}
-                      edgesReconnectable={!readOnly}
-                      onPaneClick={onPaneClick}
-                      onMoveStart={fitOnResize.onMoveStart}
-                      onMoveEnd={onMoveEnd}
-                      onEdgeContextMenu={onEdgeContextMenu}
-                      onNodeContextMenu={nodeActions.onNodeContextMenu}
-                      zoomOnDoubleClick={false}
-                      // 選んだ edge を一番上に描く (#410)。同じ接続点に繋がる edge が重なると、端を掴んで付け替える
-                      // つまみ所は一番上の edge のものだった。線の途中や label で選んだ edge が上に来るので、
-                      // 選んでから端を掴めば、その edge を付け替えられる
-                      elevateEdgesOnSelect={ELEVATE_EDGES_ON_SELECT}
-                      deleteKeyCode={null}
-                      minZoom={MIN_ZOOM}
-                      {...(savedViewport
-                        ? { defaultViewport: savedViewport }
-                        : { fitView: true })}
+                  <NodeConnectionsContext.Provider value={setConnectionsOf}>
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target wrapper */}
+                    <div
+                      ref={fitOnResize.containerRef}
+                      style={{ width: '100%', height: '100%' }}
+                      onDragOver={handleDragOver}
+                      onDrop={handleDrop}
                     >
-                      {readOnly && (
-                        <Panel position="top-center">
-                          {/* **なぜ編集できないかを出す。**出さないと「動かない」に見える */}
-                          <div
-                            role="status"
-                            style={{
-                              background: color.warningBg,
-                              border: `1px solid ${color.warning}`,
-                              color: color.warningText,
-                              borderRadius: radius.sm,
-                              padding: '4px 10px',
-                              fontSize: font.body,
-                            }}
-                          >
-                            {t.graph.readOnlyCatchingUp}
+                      <ReactFlow
+                        nodes={nodes}
+                        edges={shownEdges}
+                        nodeTypes={FLOW_NODE_TYPES}
+                        edgeTypes={FLOW_EDGE_TYPES}
+                        onNodesChange={handleNodesChange}
+                        onEdgesChange={handleEdgesChange}
+                        connectionMode={FLOW_CONNECTION_MODE}
+                        onConnect={onConnect}
+                        onConnectEnd={onConnectEnd}
+                        isValidConnection={isValidConnection}
+                        onReconnect={onReconnect}
+                        onReconnectStart={onReconnectStart}
+                        onReconnectEnd={onReconnectEnd}
+                        onNodeDragStart={onNodeDragStart}
+                        onNodeDrag={onNodeDrag}
+                        onNodeDragStop={onNodeDragStop}
+                        // 読み取り専用のときは動かす・繋ぐ・繋ぎ替えるを止める
+                        // (step2 Phase 2 S6)。**選択と拡大縮小は残す** — 読むための操作である
+                        nodesDraggable={!readOnly}
+                        nodesConnectable={!readOnly}
+                        edgesReconnectable={!readOnly}
+                        onPaneClick={onPaneClick}
+                        onMoveStart={fitOnResize.onMoveStart}
+                        onMoveEnd={onMoveEnd}
+                        onEdgeContextMenu={onEdgeContextMenu}
+                        onNodeContextMenu={nodeActions.onNodeContextMenu}
+                        zoomOnDoubleClick={false}
+                        // 選んだ edge を一番上に描く (#410)。同じ接続点に繋がる edge が重なると、端を掴んで付け替える
+                        // つまみ所は一番上の edge のものだった。線の途中や label で選んだ edge が上に来るので、
+                        // 選んでから端を掴めば、その edge を付け替えられる
+                        elevateEdgesOnSelect={ELEVATE_EDGES_ON_SELECT}
+                        deleteKeyCode={null}
+                        minZoom={MIN_ZOOM}
+                        {...(savedViewport
+                          ? { defaultViewport: savedViewport }
+                          : { fitView: true })}
+                      >
+                        {readOnly && (
+                          <Panel position="top-center">
+                            {/* **なぜ編集できないかを出す。**出さないと「動かない」に見える */}
+                            <div
+                              role="status"
+                              style={{
+                                background: color.warningBg,
+                                border: `1px solid ${color.warning}`,
+                                color: color.warningText,
+                                borderRadius: radius.sm,
+                                padding: '4px 10px',
+                                fontSize: font.body,
+                              }}
+                            >
+                              {t.graph.readOnlyCatchingUp}
+                            </div>
+                          </Panel>
+                        )}
+                        {nodes.length === 0 && !readOnly && (
+                          // 空の Sheet (visual language §9.1, #279): 何をすれば node ができるかを言う。
+                          // 押す操作を邪魔しないよう、ポインタは下の pane へ通す
+                          <div aria-live="polite" style={EMPTY_SHEET_HINT}>
+                            <p style={{ margin: 0 }}>{t.graph.emptyHint}</p>
+                            <p style={{ margin: 0, fontSize: font.caption }}>
+                              {t.graph.emptyHintImage}
+                            </p>
                           </div>
-                        </Panel>
+                        )}
+                        {/* template graph では、名前の重なった種類を知らせる (template-update K6) */}
+                        {isTemplateGraph && (
+                          <DuplicateKindsWarning sheet={activeSheet} />
+                        )}
+                        {nodeActions.toolbar && (
+                          <NodeActionBar
+                            nodeId={nodeActions.toolbar.nodeId}
+                            actions={nodeActions.toolbar.actions}
+                            onPick={nodeActions.pick}
+                          />
+                        )}
+                        {/* template graph は地を薄く色付けし、当てた先のグラフと取り違えないようにする (#404) */}
+                        <Background
+                          {...(isTemplateGraph && {
+                            bgColor: color.templateBg,
+                          })}
+                        />
+                        <Controls />
+                        {/* map で見る範囲を動かす・拡大縮小する (#182) */}
+                        {showMap && <MiniMap pannable zoomable />}
+                      </ReactFlow>
+                      {nodeTypeMenu && (
+                        <NodeTypeMenu
+                          position={nodeTypeMenu.screenPos}
+                          nodeKinds={nodeKinds}
+                          graphNodeOption={graphNodes !== undefined}
+                          onSelect={(nodeType, kind) => {
+                            if (nodeType === 'graph') {
+                              graphNodes?.onAdd(nodeTypeMenu.position);
+                              clearNodeTypeMenu();
+                              return;
+                            }
+                            addNode(
+                              nodeTypeMenu.position,
+                              nodeType,
+                              undefined,
+                              kind,
+                              nodeTypeMenu.containerId,
+                            );
+                            clearNodeTypeMenu();
+                          }}
+                        />
                       )}
-                      {nodes.length === 0 && !readOnly && (
-                        // 空の Sheet (visual language §9.1, #279): 何をすれば node ができるかを言う。
-                        // 押す操作を邪魔しないよう、ポインタは下の pane へ通す
-                        <div aria-live="polite" style={EMPTY_SHEET_HINT}>
-                          <p style={{ margin: 0 }}>{t.graph.emptyHint}</p>
-                          <p style={{ margin: 0, fontSize: font.caption }}>
-                            {t.graph.emptyHintImage}
-                          </p>
-                        </div>
+                      {pendingEdge?.position && (
+                        <EdgeKindMenu
+                          position={pendingEdge.position}
+                          candidates={pendingEdge.candidates}
+                          templates={templates}
+                          onSelect={resolvePendingEdge}
+                        />
                       )}
-                      {/* template graph では、名前の重なった種類を知らせる (template-update K6) */}
-                      {isTemplateGraph && (
-                        <DuplicateKindsWarning sheet={activeSheet} />
+                      {contextMenu && (
+                        <EdgeContextMenu
+                          contextMenu={contextMenu}
+                          onSelect={setEdgePathType}
+                        />
                       )}
-                      {nodeActions.toolbar && (
-                        <NodeActionBar
-                          nodeId={nodeActions.toolbar.nodeId}
-                          actions={nodeActions.toolbar.actions}
+                      {nodeActions.menu && (
+                        <NodeActionMenu
+                          menu={nodeActions.menu}
                           onPick={nodeActions.pick}
                         />
                       )}
-                      {/* template graph は地を薄く色付けし、当てた先のグラフと取り違えないようにする (#404) */}
-                      <Background
-                        {...(isTemplateGraph && { bgColor: color.templateBg })}
-                      />
-                      <Controls />
-                      {/* map で見る範囲を動かす・拡大縮小する (#182) */}
-                      {showMap && <MiniMap pannable zoomable />}
-                    </ReactFlow>
-                    {nodeTypeMenu && (
-                      <NodeTypeMenu
-                        position={nodeTypeMenu.screenPos}
-                        nodeKinds={nodeKinds}
-                        graphNodeOption={graphNodes !== undefined}
-                        onSelect={(nodeType, kind) => {
-                          if (nodeType === 'graph') {
-                            graphNodes?.onAdd(nodeTypeMenu.position);
-                            clearNodeTypeMenu();
-                            return;
-                          }
-                          addNode(
-                            nodeTypeMenu.position,
-                            nodeType,
-                            undefined,
-                            kind,
-                            nodeTypeMenu.containerId,
-                          );
-                          clearNodeTypeMenu();
-                        }}
-                      />
-                    )}
-                    {pendingEdge?.position && (
-                      <EdgeKindMenu
-                        position={pendingEdge.position}
-                        candidates={pendingEdge.candidates}
-                        templates={templates}
-                        onSelect={resolvePendingEdge}
-                      />
-                    )}
-                    {contextMenu && (
-                      <EdgeContextMenu
-                        contextMenu={contextMenu}
-                        onSelect={setEdgePathType}
-                      />
-                    )}
-                    {nodeActions.menu && (
-                      <NodeActionMenu
-                        menu={nodeActions.menu}
-                        onPick={nodeActions.pick}
-                      />
-                    )}
-                    {nodeActions.dialog && (
-                      <NodeActionDialog
-                        action={nodeActions.dialog.found.action}
-                        initial={nodeActions.dialog.initial}
-                        participants={actionEnv.participants}
-                        onSubmit={nodeActions.submitDialog}
-                        onCancel={nodeActions.closeDialog}
-                      />
-                    )}
-                    {imageError && (
-                      <AlertDialog
-                        message={imageError}
-                        onClose={() => setImageError(null)}
-                      />
-                    )}
-                  </div>
+                      {nodeActions.dialog && (
+                        <NodeActionDialog
+                          action={nodeActions.dialog.found.action}
+                          initial={nodeActions.dialog.initial}
+                          participants={actionEnv.participants}
+                          onSubmit={nodeActions.submitDialog}
+                          onCancel={nodeActions.closeDialog}
+                        />
+                      )}
+                      {imageError && (
+                        <AlertDialog
+                          message={imageError}
+                          onClose={() => setImageError(null)}
+                        />
+                      )}
+                      {shownConnectionsOf && (
+                        <ConnectionsPanel
+                          sheet={activeSheet}
+                          nodeId={shownConnectionsOf}
+                          onReveal={(id) => reveal('node', id)}
+                          onClose={() => setConnectionsOf(null)}
+                        />
+                      )}
+                    </div>
+                  </NodeConnectionsContext.Provider>
                 </EdgeViolationProvider>
               </KindPlaceholderProvider>
             </KindLabelProvider>

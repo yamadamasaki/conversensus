@@ -488,6 +488,13 @@ export const ja = {
     renameGraphNode: '名前を変える',
     fitNode: 'fit',
     fitNodeTitle: '中身に合わせた大きさにする (undo できる)',
+    connections: 'つながり',
+    connectionsTitle: 'この node と edge でつながる node を一覧する',
+    connectionsRegion: 'node のつながり',
+    connectionsDepth: '段数',
+    connectionsNone: 'edge でつながる node はありません',
+    connectionsClose: 'つながりを閉じる',
+    connectionsEmptyContent: '(本文なし)',
     graphNodeHint:
       'ダブルクリックで開く。名前は、選んで「名前を変える」か Enter / F2 で変えられる',
   },

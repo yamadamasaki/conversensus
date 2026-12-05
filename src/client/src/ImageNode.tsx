@@ -16,7 +16,7 @@ import { useEventDispatch } from './EventDispatchContext';
 import { makeEventBase } from './events/GraphEvent';
 import { AuthorAvatars, NODE_AVATAR_CORNER } from './graph/AuthorAvatars';
 import { DiffMark } from './graph/DiffMark';
-import { NodeFitButton, useNodeFit } from './graph/NodeFitButton';
+import { NodeBottomBar, useNodeFit } from './graph/NodeBottomBar';
 import { FloatingNodeLabel, NodeLabel } from './graph/NodeLabel';
 import { imageFitSize } from './graph/nodeFit';
 import { useInlineEdit } from './hooks/useInlineEdit';
@@ -387,8 +387,11 @@ export function ImageNode({ id, data, selected }: NodeProps) {
         onResizeStart={onResizeStart}
         onResizeEnd={onResizeEnd}
       />
-      {selected && !readOnly && displayUrl && !imgError && (
-        <NodeFitButton onFit={fit} />
+      {selected && (
+        <NodeBottomBar
+          id={id}
+          onFit={!readOnly && displayUrl && !imgError ? fit : undefined}
+        />
       )}
       <Handle type="source" position={Position.Top} id="source-top" />
       {/* 書いた人 (#354)。右下の角に重ねる */}

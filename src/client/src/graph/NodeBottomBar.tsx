@@ -1,34 +1,61 @@
 /**
- * node の fit のボタン (#440)。選んだ node の下 (右寄せ) に出す。上は module の操作 (`NodeActionBar`) が使う。
+ * 選んだ node の下 (右寄せ) に出す操作: fit (#440) と つながり (#441)。上は module の操作 (`NodeActionBar`) が使う。
  * `NodeToolbar` は既定で「その node だけを選んでいるとき」に出るので、複数を選んだときには出ない
  */
 
 import type { NodeId } from '@conversensus/shared';
 import { NodeToolbar, Position, useReactFlow } from '@xyflow/react';
-import { Scan } from 'lucide-react';
+import { Network, Scan } from 'lucide-react';
 import { useCallback } from 'react';
 import { useEventDispatch } from '../EventDispatchContext';
 import { makeEventBase } from '../events/GraphEvent';
 import { useMessages } from '../i18n/messages';
 import { Button } from '../ui/Button';
+import { useOpenConnections } from './NodeConnectionsContext';
 import type { FrameMeasure, Size } from './nodeFit';
 
 /** node とボタンの間 */
 const TOOLBAR_OFFSET = 6;
 
-export function NodeFitButton({ onFit }: { onFit: () => void }) {
+/**
+ * `onFit` を渡したときだけ fit を出す (読むだけのときや、測れないときは渡さない)。
+ * つながりは読むだけの操作なので、開く口 (`NodeConnectionsContext`) があればいつも出す
+ */
+export function NodeBottomBar({
+  id,
+  onFit,
+}: {
+  id: string;
+  onFit?: () => void;
+}) {
   const t = useMessages();
+  const openConnections = useOpenConnections();
+  if (!onFit && !openConnections) return null;
   return (
     <NodeToolbar position={Position.Bottom} align="end" offset={TOOLBAR_OFFSET}>
       {/* canvas の領域の中にあるので、押しただけで canvas が動かないよう nodrag・nopan を付ける */}
-      <Button
-        className="cs-btn--sm nodrag nopan"
-        icon={Scan}
-        title={t.graph.fitNodeTitle}
-        onClick={onFit}
-      >
-        {t.graph.fitNode}
-      </Button>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {openConnections && (
+          <Button
+            className="cs-btn--sm nodrag nopan"
+            icon={Network}
+            title={t.graph.connectionsTitle}
+            onClick={() => openConnections(id as NodeId)}
+          >
+            {t.graph.connections}
+          </Button>
+        )}
+        {onFit && (
+          <Button
+            className="cs-btn--sm nodrag nopan"
+            icon={Scan}
+            title={t.graph.fitNodeTitle}
+            onClick={onFit}
+          >
+            {t.graph.fitNode}
+          </Button>
+        )}
+      </div>
     </NodeToolbar>
   );
 }

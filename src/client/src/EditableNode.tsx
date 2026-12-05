@@ -22,9 +22,9 @@ import { useGraphNodeHandlers } from './graph/graphNodeContext';
 import { useKindPlaceholder } from './graph/kindLabelContext';
 import {
   frameMeasurer,
-  NodeFitButton,
+  NodeBottomBar,
   useNodeFit,
-} from './graph/NodeFitButton';
+} from './graph/NodeBottomBar';
 import { FloatingNodeLabel, NodeLabel } from './graph/NodeLabel';
 import { goldenFit, MARKDOWN_FIT_BOUNDS } from './graph/nodeFit';
 import { useInlineEdit } from './hooks/useInlineEdit';
@@ -240,7 +240,9 @@ export function EditableNode({ id, data, selected }: NodeProps) {
         onResizeEnd={onResizeEnd}
       />
       <Handle type="source" position={Position.Top} id="source-top" />
-      {selected && !readOnly && !editing && <NodeFitButton onFit={fit} />}
+      {selected && !editing && (
+        <NodeBottomBar id={id} onFit={readOnly ? undefined : fit} />
+      )}
       {!label && <FloatingNodeLabel>{labelSlot}</FloatingNodeLabel>}
       {/* 書いた人 (#354)。右下の角に重ねる (左上は種別の label が浮く) */}
       <AuthorAvatars elementId={id} style={NODE_AVATAR_CORNER} />

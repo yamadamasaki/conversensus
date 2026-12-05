@@ -485,6 +485,13 @@ export const en: Messages = {
     renameGraphNode: 'Rename',
     fitNode: 'fit',
     fitNodeTitle: 'Resize to fit the contents (undoable)',
+    connections: 'links',
+    connectionsTitle: 'List the nodes linked to this node by edges',
+    connectionsRegion: 'Node links',
+    connectionsDepth: 'Depth',
+    connectionsNone: 'No nodes are linked to this node by edges',
+    connectionsClose: 'Close links',
+    connectionsEmptyContent: '(no content)',
     graphNodeHint:
       'Double-click to open. To rename, select it and press "Rename", or Enter / F2',
   },
