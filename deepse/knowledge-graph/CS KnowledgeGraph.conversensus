@@ -558,100 +558,10 @@
           "id": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
           "content": "op / op-log",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "e8f97b97-6e04-4d97-9705-873d751c01c3",
-          "content": "**op-log**\n\nFile の正典。batch の列で、File ごとに actor がそれぞれ自分の PDS に書く。画面のグラフ (projection) はここから導く。trunk・branch・判断ログが同じ因果の範囲を共有する",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "b15fb489-af37-4c7b-9f7c-d243d269df34",
-          "content": "**Projection**\n\nop-log を畳み込んだ結果のグラフ (File・Sheet・node・edge と property・位置)。保存はせず、いつでも op-log から導き直せる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "817a2a8a-2a93-46d9-8757-62b66b9479b8",
-          "content": "**Batch**\n\n利用者の 1 操作 = op の列 (1 件以上)。undo/redo の単位で、1 つの Sheet の中で完結する。\n持つもの: id・actor・clock・seq・deps・timestamp (表示用。順序には使わない)・sheetId・ops。merge の写しなら copyOf (元の点)・mergedIn (merge の commit)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "9135ce30-04dc-4cd7-b3e5-78b8c603cf95",
-          "content": "**Lamport clock**\n\n畳み込みの全順序の第 1 キー。全順序は clock → actor → id で比べる (端末の時計 timestamp は使わない)。グラフの op-log と判断ログが同じ規則で並ぶ",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "39179a6d-5f5a-4550-bfba-b201669a7e9d",
-          "content": "**因果の点と deps**\n\n点 (actor, seq): actor ごとの連番で、trunk の File (branch と判断ログを含む) の中で 1 から歯抜けなく振る。\ndeps: 書いた時点の因果の知識 (version vector)。自分の項目は載せない。前回からの差分で送る。\nどちらも畳み込みの順序には使わない (順序は clock)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "60d9ce98-edb9-4057-86f4-74ff051db4ad",
-          "content": "**Op**\n\natomic な操作。`kind` で区別する。\nnode.add / remove / setParent / setContent / setLabel / setProperty / setLayout / setStyle、edge.add / remove / reconnect / setLabel / setProperty / setLayout / setStyle / setLabelOffset、sheet.create / remove / setName / setDescription / setProperty / reorder、file.setName / setDescription / remove、branch.create / setStatus / remove、commit.add。\nproperty はキー 1 つが単位 (`*.setProperties` は読むが新しくは出さない)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "07a0fd87-8df4-43aa-a49d-6f6d207f7561",
-          "content": "**Op の分類**\n\n3 つの層が 1 つの列挙に並んでいる。\n- 基本語彙 (LPG): structure・content・layout は同期する。presentation は端末だけ (規則で導き直せる)\n- 器: file (Sheet・File)\n- 意味論 (拡張): semantic (branch・commit)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "5dddd672-8594-4e37-a0a7-565deb68a575",
-          "content": "**発行**\n\n利用者の操作を batch にし、発番器 (causal clock) で clock・seq・deps を押して、端末の op-log に積み、自分の PDS に書く",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "50026d89-8b0a-473a-99dd-6cdca9e23de4",
-          "content": "**受信**\n\n参加者の PDS から、手元に無い batch だけを引く。同じ batch は id で一度だけ入る。\n知らない種類の op は捨てずに保存し、読むときに読み飛ばす (更新したクライアントではその時から効く)。batch そのものは落とさない (点が歯抜けにならないように)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
-        },
-        {
-          "id": "236cc4da-30b7-4028-b457-6d8058e5887f",
-          "content": "**畳み込み**\n\nbatch を全順序 (clock → actor → id) に並べ、知っている op を順に当てて projection を作る。\n同じ元を指す merge の写しは最初の 1 つだけを採る。競合は OR-Set (存在) と LWW (値は後勝ち) で解く",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23"
+          }
         },
         {
           "id": "1f9e8f25-b3fe-44d2-9b10-363bd9492b80",
@@ -681,100 +591,10 @@
           "id": "3ea62c8c-d343-493a-8821-8ff184eabec6",
           "content": "graph",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "a67e3978-79cc-4694-a4d6-60f6c89999e5",
-          "content": "**Graph**\n\nSheet の中身。node と edge の labelled property graph (LPG)。projection が Sheet ごとに組み立てる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "2b881737-636e-4954-8943-794cd1892f87",
-          "content": "**Node**\n\n持つもの: id (UUID)・content (本文、markdown)・label (LPG の label。無くてもよい)・properties・nodeType (無し = 文字の node / group / image)・parentId (入っている group)。\n本文は content であって label ではない。label には template などの拡張が意味 (種別名) を与える",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "55d9004b-c7a2-4f74-98a1-80ea970c5a3b",
-          "content": "**Edge**\n\n持つもの: id・source・target・label・properties。向きを持つ。\n同じ Sheet の node どうしだけを結ぶ。端の node が消えれば edge も消える",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "e629cce3-d2b7-4eda-9d1f-bd531f39e569",
-          "content": "**Group**\n\nnodeType が group の node。子は parentId で group を指す (入れ子にできる)。子の位置は親からの相対。\ncontent は見出しに出る。group を消すと子孫もまとめて消える",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "b2b805be-e408-408c-93ee-61edfc23ecb9",
-          "content": "**Image node**\n\nnodeType が image の node。画像そのものは blob で、property `app.conversensus.image` が blob の CID を指す。\nCID はバイト列から決まる (CIDv1 / raw / sha-256) ので、未ログインでも先に確定でき、後から PDS へそのまま上げられる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "7ecdf892-da80-4577-acbe-d755c35a728e",
-          "content": "**Property**\n\n名前 → 値 (JSON)。名前の規約は `.` を含むかどうかで決まる。\n- system: `app.conversensus.*` (本体のもの。利用者は書き換えない)\n- extension: 提供者のドメインの逆順 (template の種別は `template.<id>.kind`)\n- custom: `.` を含まない名前 (共同作業者の間で共有する)\n書き換えはキー 1 つが単位で、値は後勝ち",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "ed271404-9efc-443e-8875-50abb4ad3edd",
-          "content": "**Layout**\n\n位置と形。参加者で共有する (layout の op)。\n- node: x・y・width・height (group の中は親からの相対)\n- edge: 接続点 (sourceHandle・targetHandle)・線の形 (bezier / straight / step / smoothstep)・label の位置のずれ\n競合しても解かない (位置は「在るべき」という主張ではない)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "e1ccd2ae-3766-43f5-a17d-fd319b616cff",
-          "content": "**Style**\n\n見た目 (presentation)。端末だけのもので、同期しない。規則から導き直せる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "10ba6254-6289-4c93-a317-b6107b0e7ea2",
-          "content": "**削除のカスケード**\n\nnode.remove は対象だけでなく、子孫の node と、端を失う edge も消す。\n何が消えるかは op ではなくそのときの状態で決まるので、規則を 1 箇所に置き、projection と競合の検出が同じものを使う",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
-        },
-        {
-          "id": "2f4234fb-1ead-468a-950c-0cdf74d0539b",
-          "content": "**グループ化 / 解除**\n\nグループ化: group を足し (node.add)、選んだ node をその中へ移して (node.setParent)、位置を group からの相対に付け替える。\n解除: 子を group の外側の親へ移し (一番外なら親なし)、位置を付け替え、group を消す (node.remove)。\nどちらも 1 つの操作 = 1 つの batch",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6"
+          }
         },
         {
           "id": "7483ce7a-461d-4975-9b4e-aebd83b98422",
@@ -804,91 +624,10 @@
           "id": "db8ac564-d010-4df3-81a6-018461572ad0",
           "content": "container",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "343eac22-a326-4fef-af6d-bee41af40fd1",
-          "content": "**File**\n\n共同作業の単位。持つもの: id・name・description・Sheet の列。\nop-log・参加者の名簿・版 (branch) はどれも File ごと。File の姿は op-log から導く",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "4e226edd-629b-4855-b159-1cf39ed6ae54",
-          "content": "**Sheet**\n\nFile の中の 1 枚のグラフ。持つもの: id・name・description・templateIds (作るときに当てた template)・properties・node と edge と layout。\n並び順は sheet.reorder で決める。content の batch は 1 つの Sheet の中で完結する",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "a63154d6-e5cc-48ef-8791-0fc75e9c3ca3",
-          "content": "**Sheet の種別**\n\nSheet の property `app.conversensus.sheetKind`。値は metagraph・template、無ければただの Sheet。\n特殊なグラフを op の種類を足さずに表す (拡張が op を足すと、持たない相手が畳めず、同じ op-log から違う projection が出る)。知らない種別はただの Sheet として開く",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "7235335c-ef5a-40ba-aaf9-b42cec7f0b6a",
-          "content": "**Metagraph**\n\nFile の Sheet の一覧を graph node として見せる Sheet。graph node は op として積まず、Sheet の一覧から導く (property `app.conversensus.derivedFromSheet` が元の Sheet を指す)。\ngraph node どうしの edge は普通に書ける (例: 「uses」で template との関係を書く)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "528a47a0-c081-40ca-84c2-a8383d2dc069",
-          "content": "**Folder**\n\nFile を並べる棚。actor ごとのもので op-log には載らず、他の参加者には関係しない (端末の間では共有する)。\n自分の PDS に 1 Folder 1 record (`app.conversensus.v2.folder`)、File の置き場も 1 File 1 record (`filePlacement`)。項目ごとに後勝ち。置き場の無い File は一番上に出る",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "b5a7d575-6374-4b8b-bf56-65a6007606f0",
-          "content": "**通知 (Notice)**\n\nシステムから利用者への知らせ (競合・当てた template の新しい版など)。内容は受信のたびに op-log から検出し直し、PDS には「閉じた」ことだけを置く (`noticeDismissal`)。\n通知の鍵はどの端末で検出しても同じ値になるので、1 台で閉じれば他の端末でも出なくなる。前に出ていない File の競合は File ごとに控え、タブに印を付ける",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "22e0cb43-451a-4a01-a37d-72e9e5f16e8f",
-          "content": "**Sheet の作成**\n\nsheet.create。template はこのときだけ op に載る (templateIds)。後から当てる template は op を足さず、Sheet の property (`app.conversensus.appliedTemplate.<template の Sheet>`) で表す",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "b905203f-9c35-4c6b-ae01-bf525974c562",
-          "content": "**File の削除**\n\nfile.remove が op-log に 1 つでもあれば、その File は消えたものとして扱う (取り消しは無い)。受信した参加者の手元でも消える",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
-        },
-        {
-          "id": "ef7a5bae-0143-434e-8ed6-f9aebc6599c8",
-          "content": "**通知を閉じる**\n\n利用者が閉じると、`noticeDismissal` を自分の PDS に 1 件書く (足すだけの集合)。File を消すと、その File の既読も消す",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0"
+          }
         },
         {
           "id": "045bcb98-7650-4a63-acae-9467cd58b806",
@@ -910,91 +649,10 @@
           "id": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
           "content": "version",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "561e8803-dfbc-4d69-8af6-2f3c1595c27b",
-          "content": "**Trunk**\n\nFile の本線。File の op-log そのもの。branch・commit・fork のメタも trunk の op-log に書くので、trunk を畳めば誰の手元でも同じ branch の一覧が出る",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "009de4b8-5a3d-40dd-a568-1de899bec7ea",
-          "content": "**Branch**\n\nbase の commit + その branch で書いた batch。1 つの Sheet を対象にし、batch は専用の file id (branchFileId) の op-log に貯める (File の一覧には出ない)。\nbranch の Sheet = base までの trunk の batch + branch の batch の projection。\nstatus は creating / open / merged / closed (後勝ち)。branch.remove で消すと戻らない (remove-wins)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "7ed566bd-ab2e-406a-9fe5-7dfe50d776c6",
-          "content": "**Commit**\n\nop-log の上の名前付きの時点。持つもの: id・message・at (clock)・authorActor・kind (commit / merge)・vector (切断面)。merge なら取り込んだ branch とその位置 (sourceBranchId・sourceAt)。\ncommit.add で書く (branchId が無ければ trunk の commit)。merge も commit と一列に履歴に並ぶ",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "338e49b9-a811-4041-90e5-82a821130357",
-          "content": "**切断面 (cut)**\n\nactor ごとの最大の seq (version vector)。その時点に含まれる batch = 切断面に覆われる batch。\ncommit・merge・分岐点・過去の時点の表示がどれもこれで時点を指す。Deep Link では `at=<actor>@<seq>` を actor ごとに並べる (無ければ最新、値の無い `at=` は空の時点)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "9d6dc8e0-bc7d-41fe-8dd2-7b5dd1ba20b0",
-          "content": "**Fork**\n\nimplicit merge が保留した競合を、branch として残す記録。\n- 競合の原因 (origin: どちらの op か・何が対立したか) を**検出した時点で凍結して**書く。畳み直しても同じ競合が出るとは限らないため\n- 参加者が同じ競合を別々に検出しても、conflictKey で 1 つに畳む (順序で最初のものが正、ほかは別名)\n- 書かないと、解決したはずの fork が同期のたびに復活する",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "775e663e-3c4b-41a6-8ec7-4adec76b817c",
-          "content": "**Branch の作成**\n\nbranch.create を trunk に書く (名前・Sheet・専用の file id・base の commit)。最初の 1 回だけが効き、後から変える op は無い",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "90172c1e-9189-49c0-9f11-a6fc6108cb54",
-          "content": "**Merge (explicit)**\n\nbranch の batch の写しを trunk の先端の後へ足し、merge の commit を書く。写しは merge した人の batch (新しい id・merge した人の点) で、copyOf に元の点、mergedIn に merge の commit を持つ。\n対立の扱い: content は後勝ち + 並行の変更を対立として検出、layout は後勝ちだけ、structure は削除依存と並行の変更を検出 (property はキー 1 つが単位)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "d093be35-a8ca-446a-a10c-85e18f68edfb",
-          "content": "**Implicit merge**\n\n参加者が trunk に並行に書いた op を、畳み込みが合わせること。冪等な導出なので op-log には書かない。\n競合が見つかれば、通知し、fork として書く。決着するまでは add-wins (削除より追加を優先し、要素を消さない) で表示する — 判断を保留するなら情報を消さない方に倒す",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
-        },
-        {
-          "id": "b8950412-6012-47d3-8986-aad7ea1bc914",
-          "content": "**過去の時点を見る**\n\n切断面に覆われる batch だけを畳んで、その時点の Sheet を出す (読むだけ)。commit を選ぶ・Deep Link の at= で開く、のどちらでも同じ",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa"
+          }
         },
         {
           "id": "ddb18d97-a012-4362-a79c-56b36d86885e",
@@ -1016,91 +674,10 @@
           "id": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
           "content": "actor / identity",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "090285f3-b967-4210-aac8-365e052dca4a",
-          "content": "**DID**\n\nATProto のアカウントの識別子 (`did:plc:…`)。その人の repo (PDS) を指す。op-log・Folder・既読・agent の宣言はどれも自分の DID の repo に書く (他人の repo には書けない)。\nhandle (`<名前>.pds.conversensus.site` など) は表示用の名前で、DID から引く",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "b21bc598-988a-4507-9a83-9a9f5896886e",
-          "content": "**Actor**\n\nop を書く主体。`<DID>#<deviceId>`。未ログインなら `local#<deviceId>`。\nDID だけでは同じ人の別の端末を区別できず (因果の順序と重複排除の単位にならない)、deviceId だけでは誰の編集かが失われるので、両方を組み合わせる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "46ce92e3-2054-4540-b341-4825f7b76671",
-          "content": "**端末 (device)**\n\ndeviceId で識別する。ブラウザでは端末に保存した id、headless (agent) では置き場所 (data dir) が 1 つの端末にあたる (同時に 2 つの process で使わないよう lock を持つ)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "9333e231-95fa-4762-b61a-f923795f9bf6",
-          "content": "**Agent**\n\n言語モデルなどの agent も、人間と同じく自分の DID と repo を持つ actor として参加する (人間の repo に代わりに書く委任は採らない。委任すると op の由来が壊れ、op は他人の repo に永久に残るので後から直せない)。\nagent ごとに DID を分け、作った人が operator。参加の手続き・競合・merge・通知はそのまま効く",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "43413b44-c3f1-449b-aa59-ba231e2953b9",
-          "content": "**Agent の宣言と裏付け**\n\n- 宣言: agent の repo の `app.conversensus.v2.agentProfile` (rkey `self`)。operator の DID・model・説明\n- 裏付け: operator の repo の `app.conversensus.v2.operatedAgent` (rkey = agent の DID)\n両方がそろい互いを指していれば「裏付けあり」、宣言だけなら「agent を名乗っている」。裏付けだけでは何でもない (名乗っていない DID を他人が agent と呼ぶことはできない)。\n表示にだけ使い、振舞いは変えない。File をまたぐ話なので op-log には置かない",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "8bc43d00-e1b3-457b-a8b1-cbe7857196cf",
-          "content": "**書いた人 (author)**\n\nnode・edge の意味を変える op を出した actor 全員 (作成・本文・label・property・親の変更)。位置と見た目は数えない (並べ替えた人が全部の作者にならないように)。\nop に既にあるので projection から導く (op は足さない)。作った人を先頭に、あとは最後に書いた順",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "3c2f05d5-2a81-4330-8908-8d2d6ddc00b5",
-          "content": "**ログイン**\n\nPDS に OAuth でログインする (ブラウザ。headless は loopback redirect で、セッションは最長 2 週間)。常駐の agent は app password も使う。\nログインすると actor が `<DID>#<deviceId>` になる",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "660d5b4d-b448-454f-b320-99cae1d35774",
-          "content": "**未ログインの編集の出し直し**\n\n未ログインで書いた編集 (`local#<deviceId>`) は、ログインしたときに自分の actor の batch へ書き換えて出し直すかを訊く。「この端末に残す」と答えた File は、名前も含めて何も送らない (#253)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
-        },
-        {
-          "id": "a2ed739a-c1d1-4aa6-a36d-671b2fb0ba53",
-          "content": "**Agent の宣言を書く**\n\noperator が agent の DID でログインし、宣言 (agentProfile) を書く。operator は App の参加者一覧で「自分の agent と認める」を押して裏付け (operatedAgent) を書く",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42"
+          }
         },
         {
           "id": "493a4d12-5c60-4fe9-8a2f-e1d1f1e7d1e9",
@@ -1122,109 +699,10 @@
           "id": "d9343a25-ac6b-42f8-beec-83192930c0f9",
           "content": "participation",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "cb2f4f17-4d35-40b8-83a1-3ad780f0863b",
-          "content": "**名簿 (roster)**\n\nFile の参加者 (DID) と、それぞれの参加期間。判断ログを畳んで導く。\n誰が書けて、誰に届くかはこれで決まる。読み出しは起点 (genesis) から招待の鎖で辿れる repo だけを訪ねる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "075e6018-181a-4662-bf48-44bf99fa7a4f",
-          "content": "**判断ログ (judgment log)**\n\nグラフの op-log とは別の collection (`app.conversensus.v2.judgment`)。畳み込みの意味論が違うため — 判断の op は **pre 条件を検証して、満たさないものを捨てる** (グラフの op には「無効な op」が無い)。捨てた op も返し、画面に invalid と出す。\nclock の空間はグラフの op-log と共有する (pre 条件が「この操作より前」を含むので、同じ物差しで並べる)。\n判断 op: participation.genesis / invite / accept / resign / revoke / reopen",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "50df889e-0acd-40c9-995a-f62f24c6f6af",
-          "content": "**参加期間**\n\n期間を開いた判断 (genesis / accept / reopen) の点から、閉じた判断 (resign / revoke) の点まで。閉じていなければ参加中。\n期間の判定は因果の点で行う (別の actor の clock どうしを比べない)。clock の区間は鍵と表示にだけ残す",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "ce9f5d61-6f6f-4c8d-a83e-3f74013999e2",
-          "content": "**参加コード**\n\n招待した人の DID・招待された人の DID・File の id を JSON にし (`{v:1, f, i, t}`)、base64url にしたもの。\n**秘密ではない** — 本人以外の承認は pre 条件で落ちるので、第三者が手に入れても参加できない。署名も要らない。base64url にするのは、手で壊したりコピペで崩れたりしにくくするため。\nPDS のアカウントを作る「招待コード」とは別物",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "7a499db7-3750-4cda-923a-c9d9b2bbc369",
-          "content": "**創設者 (founder)**\n\nFile を作り、起点 (participation.genesis) を書いた人。最初の参加者は genesis だけで決まり、genesis は File に 1 つ (2 つ目は捨てる)。\n起点は誰でも自分の repo に書けて、順序 (clock・actor) も書き手が選べるので、**創設者は順序ではなく招待の鎖から決め**、その人の起点だけを採る (招待されただけの人が偽の起点を先に並べて名簿を乗っ取れないように)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "c549d24c-c042-455c-bb73-e9c45a23cbf5",
-          "content": "**招待**\n\nparticipation.invite (target)。次のときは捨てる: 招待した人が参加者でない・相手が既に参加している・**相手の DID が同じ PDS に属さない** (今は同じ PDS の中でだけ招待できる)。\n招待した人が参加コードを作って相手に渡す。招待を断る op は無い (承認しなければよい)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "2825844b-2cff-4ba8-9a1c-57927de3e99c",
-          "content": "**承認**\n\nparticipation.accept を自分の repo に書く。招待されていなければ捨てる。\ninviter は「どこを読めば招待が見つかるか」の道しるべで、pre 条件には使わない (genesis も invite も招待した人の repo にあるので、承認した側から辿る先が要る)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "10925e0b-2581-4827-bf90-c515424fd1cb",
-          "content": "**取りやめ / 取り消し**\n\nresign は自分の参加をやめる。revoke は他人の招待・参加を取り消す (承認の前後を問わず 1 つの op)。\n取り消し合っても clock 順の pre 条件で誰の手元でも同じ結論になる。\n離脱しても手元の File は消えないが、同期は止まる (他の repo を読まず、自分の編集は他の参加者が期間外として落とす)。画面に「同期していません」と出す",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "1eb444ad-03c7-4e44-a0ca-f7f8fdea4a9f",
-          "content": "**引き取り**\n\nparticipation.reopen。誰も参加していなくなった File を引き取る (最後の 1 人が抜けると、誰も招待できない行き止まりになるため)。\nグラフの op-log には触らない。引き取った後に呼ばれた人は著者の参加期間の中の op だけを受け取るので、空白期間の変更は届かない (projection が食い違うのは意図した動作)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "97eeb13d-1dd7-44a3-89d4-b57bd341953b",
-          "content": "**期間外の batch を落とす**\n\n受信の**前に**、batch の著者 (どの repo から読んだかではない) の参加期間の外の batch を落とす。手元に入れてから畳み込みで落とすのではない (後で名簿が変わっても消す手立てが無いので)。\nFile の起源 (genesis の batch) は誰の判断でもないので対象外",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
-        },
-        {
-          "id": "bcf73351-c995-4391-ba54-832e3e648ca7",
-          "content": "**再参加の同期**\n\n離脱中は他の参加者の編集を受け取っていないので、そのまま書くと手元にしか無いものに依存した op ができる。再参加したら、同期が済むまでその File を読み取り専用にする (「同期してください」と頼む形にはしない。守られなかったときに壊れるのは相手なので)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9"
+          }
         },
         {
           "id": "0adfb079-ad48-447c-899b-5e477a11f6df",
@@ -1246,118 +724,10 @@
           "id": "57f4915e-b82a-4e00-95c9-12177c6be15b",
           "content": "template",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "7c8cac79-2675-4a8f-aea3-8f89e173bc97"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "7e8a39ca-4ff3-4829-8666-1e824fd5b410",
-          "content": "**Template graph**\n\n種別が template の Sheet。種類の定義を graph で書く (op の種類は足さない)。\n適用先は template graph を `Template` に読み替えて使う。template の id は `template.<Sheet の id>` で、種別プロパティの名前空間を兼ねる",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "c367a534-fe06-4b6a-af3a-175ca95d4946",
-          "content": "**Template (読み替えた種類の表)**\n\nnode の種類と edge の種類の一覧。メニュー・接続の可否・edge の種類の自動決定・property の候補は、どれもこれを受ける。\n複数の template を当てたときは**和**で畳む (template は語彙を足すもので、狭めるものではない)",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "b232426a-e5d7-49bf-bff8-e71914caf081",
-          "content": "**Node の種類**\n\ntemplate graph の **label のある node**。種類の id は NodeId、表示名は label、説明は本文、見た目は node の見た目 (nodeType が group なら group の種類)。\n**label が重複した node は、どちらも種類にしない** (どちらを採るか根拠が無いため。template graph の画面で警告する)。\nlabel の無い node は使い方の説明書きで、種類にならない",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "8ae393a9-0ae2-44a8-ba26-0b4e4d431c1c",
-          "content": "**Edge の種類**\n\ntemplate graph の、**少なくとも一方の端が種類である edge**。種類の id は EdgeId、端の組 (from / to) が接続の規則になる。種類でない端は「任意」(この template の種別を持たない node)。\n**edge 1 本が 1 つの種類**なので、同じ label の edge が 2 本あれば別々の種類になる (例: Abstraction Template の is-part-of が 2 つ)。label の重複で無効になった node に繋がる edge は種類にしない",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "f9cf6bc5-a9b0-4d85-b30d-5ea655a94fd8",
-          "content": "**種別プロパティ**\n\n要素がどの種類かを記録する property `<template の id>.kind` (値は種類の id)。nodeType (見た目) の軸ではなく意味の軸。\ntemplate ごとに名前空間が分かれるので、複数の template の種類を 1 つの要素が持っても衝突しない。作るときにだけ付き、書き換えられない",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "62e111d0-d54e-4b07-9ae9-3794a99d5a4a",
-          "content": "**Template の property**\n\n種類の node / edge の property が、適用先の**既定値**になる。prefix の無い名前 (`期限`) は template の名前空間に入る (`<template の id>.期限`)。\n宣言 `app.conversensus.propertySchema.<名前>` = `{type, editable}`:\n- type は型の文法 (string・number・date・…)。合わない値は落とさず、印で見せる\n- editable: false なら、値は常に template の既定値 (既定値が無いと書けない)\n言語ごとの名前・説明は `label:<言語>`・`description:<言語>`",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "17f7dca5-7b43-43f4-b78d-f2fa41a07df8",
-          "content": "**当てた template (の参照)**\n\nSheet が使う template graph と、その切断面 `at`。template は**当てた時点の版**で読む。\n- 作るときに当てたもの: `sheet.create` の templateIds (外せない)\n- 後から当てたもの: Sheet の property `app.conversensus.appliedTemplate.<template graph の Sheet の id>` = `{at}`。template ごとに別のキーなので、2 人が同時に別の template を当てても両方残る",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "1fb4f9f6-fe85-438f-bfd7-a81d38a076d9",
-          "content": "**種 (seed)**\n\nFile に複製する template graph の元の表 (Toulmin model など core のものと、依頼・相談など module のもの)。実行時に引く先ではなく、当てた Sheet が参照するのは複製された template graph だけ。\n種 → template graph → 種類の表は往復すると同じ種類に戻る",
-          "label": "Continuant",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "4a28b833-85d8-4de6-8635-288ae249b547",
-          "content": "**Template を当てる**\n\nSheet を作るとき (sheet.create に載る)、または後から (Sheet の「…」、property を書く) 当てる。値を消せば外れる (後から当てたものだけ)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "81f196ca-0ba2-463f-8b76-fba6be059d43",
-          "content": "**接続の規則で判断する**\n\ntemplate の要素どうしを繋ぐとき、規則に無い組は**繋がせない** (警告ではなく拒否)。候補が 1 つなら edge の種類を自動で付ける。普通の node が絡む接続は自由。\ntemplate が変わって既にある edge が規則を外れたら、**消しも置き換えもせず**破線の印で見せる (種類が消えた / 両端の組が合わない)",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "23d29f65-bd63-440a-86d8-6e6b5a9981cb",
-          "content": "**実効の property を読む**\n\ntemplate の既定値は作るときに写さず、**読むときに補う** (template を直せば、値を設定していない要素にも効く)。editable: false の値は常に template の既定値。型の判定を添える。\nmodule が配る名前空間付きの値 (依頼の宛先など) は要素ごとの状態なので、今までどおり作るときに写す",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
-        },
-        {
-          "id": "fc484bbb-a8c5-419b-9b4a-9eb7c5be9e0c",
-          "content": "**新しい版を知らせ、版を進める**\n\n当てた切断面で読んだ種類と、trunk の先端で読んだ種類を比べる (template graph の op の有無ではない — node を動かしただけなら新しい版にしない)。違えば通知、先端に template graph が無ければ「削除された」(適用先は止めた版のまま動く)。\n「最新の版にする」(pull) で切断面を進める。作るときに当てたものでも property に書く",
-          "label": "Occurrent",
-          "properties": {
-            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
-          },
-          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b"
+          }
         },
         {
           "id": "c2a7ac5e-f046-42d3-b2f7-5bd9ea1bcfad",
@@ -1373,6 +743,636 @@
           "label": "toConstruction",
           "properties": {
             "template.1a6406fa-1d51-485a-bcdf-57e22f072aab.kind": "d10e7b4e-06b3-4c6b-b0c9-20e48845c014"
+          }
+        },
+        {
+          "id": "e8f97b97-6e04-4d97-9705-873d751c01c3",
+          "content": "**op-log**\n\nFile の正典。batch の列で、File ごとに actor がそれぞれ自分の PDS に書く。画面のグラフ (projection) はここから導く。trunk・branch・判断ログが同じ因果の範囲を共有する",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "b15fb489-af37-4c7b-9f7c-d243d269df34",
+          "content": "**Projection**\n\nop-log を畳み込んだ結果のグラフ (File・Sheet・node・edge と property・位置)。保存はせず、いつでも op-log から導き直せる",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "817a2a8a-2a93-46d9-8757-62b66b9479b8",
+          "content": "**Batch**\n\n利用者の 1 操作 = op の列 (1 件以上)。undo/redo の単位で、1 つの Sheet の中で完結する。\n持つもの: id・actor・clock・seq・deps・timestamp (表示用。順序には使わない)・sheetId・ops。merge の写しなら copyOf (元の点)・mergedIn (merge の commit)",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "9135ce30-04dc-4cd7-b3e5-78b8c603cf95",
+          "content": "**Lamport clock**\n\n畳み込みの全順序の第 1 キー。全順序は clock → actor → id で比べる (端末の時計 timestamp は使わない)。グラフの op-log と判断ログが同じ規則で並ぶ",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "39179a6d-5f5a-4550-bfba-b201669a7e9d",
+          "content": "**因果の点と deps**\n\n点 (actor, seq): actor ごとの連番で、trunk の File (branch と判断ログを含む) の中で 1 から歯抜けなく振る。\ndeps: 書いた時点の因果の知識 (version vector)。自分の項目は載せない。前回からの差分で送る。\nどちらも畳み込みの順序には使わない (順序は clock)",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "60d9ce98-edb9-4057-86f4-74ff051db4ad",
+          "content": "**Op**\n\natomic な操作。`kind` で区別する。\nnode.add / remove / setParent / setContent / setLabel / setProperty / setLayout / setStyle、edge.add / remove / reconnect / setLabel / setProperty / setLayout / setStyle / setLabelOffset、sheet.create / remove / setName / setDescription / setProperty / reorder、file.setName / setDescription / remove、branch.create / setStatus / remove、commit.add。\nproperty はキー 1 つが単位 (`*.setProperties` は読むが新しくは出さない)",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "07a0fd87-8df4-43aa-a49d-6f6d207f7561",
+          "content": "**Op の分類**\n\n3 つの層が 1 つの列挙に並んでいる。\n- 基本語彙 (LPG): structure・content・layout は同期する。presentation は端末だけ (規則で導き直せる)\n- 器: file (Sheet・File)\n- 意味論 (拡張): semantic (branch・commit)",
+          "label": "Continuant",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "5dddd672-8594-4e37-a0a7-565deb68a575",
+          "content": "**発行**\n\n利用者の操作を batch にし、発番器 (causal clock) で clock・seq・deps を押して、端末の op-log に積み、自分の PDS に書く",
+          "label": "Occurrent",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "50026d89-8b0a-473a-99dd-6cdca9e23de4",
+          "content": "**受信**\n\n参加者の PDS から、手元に無い batch だけを引く。同じ batch は id で一度だけ入る。\n知らない種類の op は捨てずに保存し、読むときに読み飛ばす (更新したクライアントではその時から効く)。batch そのものは落とさない (点が歯抜けにならないように)",
+          "label": "Occurrent",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "236cc4da-30b7-4028-b457-6d8058e5887f",
+          "content": "**畳み込み**\n\nbatch を全順序 (clock → actor → id) に並べ、知っている op を順に当てて projection を作る。\n同じ元を指す merge の写しは最初の 1 つだけを採る。競合は OR-Set (存在) と LWW (値は後勝ち) で解く",
+          "label": "Occurrent",
+          "parentId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "a67e3978-79cc-4694-a4d6-60f6c89999e5",
+          "content": "**Graph**\n\nSheet の中身。node と edge の labelled property graph (LPG)。projection が Sheet ごとに組み立てる",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "2b881737-636e-4954-8943-794cd1892f87",
+          "content": "**Node**\n\n持つもの: id (UUID)・content (本文、markdown)・label (LPG の label。無くてもよい)・properties・nodeType (無し = 文字の node / group / image)・parentId (入っている group)。\n本文は content であって label ではない。label には template などの拡張が意味 (種別名) を与える",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "55d9004b-c7a2-4f74-98a1-80ea970c5a3b",
+          "content": "**Edge**\n\n持つもの: id・source・target・label・properties。向きを持つ。\n同じ Sheet の node どうしだけを結ぶ。端の node が消えれば edge も消える",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "e629cce3-d2b7-4eda-9d1f-bd531f39e569",
+          "content": "**Group**\n\nnodeType が group の node。子は parentId で group を指す (入れ子にできる)。子の位置は親からの相対。\ncontent は見出しに出る。group を消すと子孫もまとめて消える",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "b2b805be-e408-408c-93ee-61edfc23ecb9",
+          "content": "**Image node**\n\nnodeType が image の node。画像そのものは blob で、property `app.conversensus.image` が blob の CID を指す。\nCID はバイト列から決まる (CIDv1 / raw / sha-256) ので、未ログインでも先に確定でき、後から PDS へそのまま上げられる",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "7ecdf892-da80-4577-acbe-d755c35a728e",
+          "content": "**Property**\n\n名前 → 値 (JSON)。名前の規約は `.` を含むかどうかで決まる。\n- system: `app.conversensus.*` (本体のもの。利用者は書き換えない)\n- extension: 提供者のドメインの逆順 (template の種別は `template.<id>.kind`)\n- custom: `.` を含まない名前 (共同作業者の間で共有する)\n書き換えはキー 1 つが単位で、値は後勝ち",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "ed271404-9efc-443e-8875-50abb4ad3edd",
+          "content": "**Layout**\n\n位置と形。参加者で共有する (layout の op)。\n- node: x・y・width・height (group の中は親からの相対)\n- edge: 接続点 (sourceHandle・targetHandle)・線の形 (bezier / straight / step / smoothstep)・label の位置のずれ\n競合しても解かない (位置は「在るべき」という主張ではない)",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "e1ccd2ae-3766-43f5-a17d-fd319b616cff",
+          "content": "**Style**\n\n見た目 (presentation)。端末だけのもので、同期しない。規則から導き直せる",
+          "label": "Continuant",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "10ba6254-6289-4c93-a317-b6107b0e7ea2",
+          "content": "**削除のカスケード**\n\nnode.remove は対象だけでなく、子孫の node と、端を失う edge も消す。\n何が消えるかは op ではなくそのときの状態で決まるので、規則を 1 箇所に置き、projection と競合の検出が同じものを使う",
+          "label": "Occurrent",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "2f4234fb-1ead-468a-950c-0cdf74d0539b",
+          "content": "**グループ化 / 解除**\n\nグループ化: group を足し (node.add)、選んだ node をその中へ移して (node.setParent)、位置を group からの相対に付け替える。\n解除: 子を group の外側の親へ移し (一番外なら親なし)、位置を付け替え、group を消す (node.remove)。\nどちらも 1 つの操作 = 1 つの batch",
+          "label": "Occurrent",
+          "parentId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "343eac22-a326-4fef-af6d-bee41af40fd1",
+          "content": "**File**\n\n共同作業の単位。持つもの: id・name・description・Sheet の列。\nop-log・参加者の名簿・版 (branch) はどれも File ごと。File の姿は op-log から導く",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "4e226edd-629b-4855-b159-1cf39ed6ae54",
+          "content": "**Sheet**\n\nFile の中の 1 枚のグラフ。持つもの: id・name・description・templateIds (作るときに当てた template)・properties・node と edge と layout。\n並び順は sheet.reorder で決める。content の batch は 1 つの Sheet の中で完結する",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "a63154d6-e5cc-48ef-8791-0fc75e9c3ca3",
+          "content": "**Sheet の種別**\n\nSheet の property `app.conversensus.sheetKind`。値は metagraph・template、無ければただの Sheet。\n特殊なグラフを op の種類を足さずに表す (拡張が op を足すと、持たない相手が畳めず、同じ op-log から違う projection が出る)。知らない種別はただの Sheet として開く",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "7235335c-ef5a-40ba-aaf9-b42cec7f0b6a",
+          "content": "**Metagraph**\n\nFile の Sheet の一覧を graph node として見せる Sheet。graph node は op として積まず、Sheet の一覧から導く (property `app.conversensus.derivedFromSheet` が元の Sheet を指す)。\ngraph node どうしの edge は普通に書ける (例: 「uses」で template との関係を書く)",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "528a47a0-c081-40ca-84c2-a8383d2dc069",
+          "content": "**Folder**\n\nFile を並べる棚。actor ごとのもので op-log には載らず、他の参加者には関係しない (端末の間では共有する)。\n自分の PDS に 1 Folder 1 record (`app.conversensus.v2.folder`)、File の置き場も 1 File 1 record (`filePlacement`)。項目ごとに後勝ち。置き場の無い File は一番上に出る",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "b5a7d575-6374-4b8b-bf56-65a6007606f0",
+          "content": "**通知 (Notice)**\n\nシステムから利用者への知らせ (競合・当てた template の新しい版など)。内容は受信のたびに op-log から検出し直し、PDS には「閉じた」ことだけを置く (`noticeDismissal`)。\n通知の鍵はどの端末で検出しても同じ値になるので、1 台で閉じれば他の端末でも出なくなる。前に出ていない File の競合は File ごとに控え、タブに印を付ける",
+          "label": "Continuant",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "22e0cb43-451a-4a01-a37d-72e9e5f16e8f",
+          "content": "**Sheet の作成**\n\nsheet.create。template はこのときだけ op に載る (templateIds)。後から当てる template は op を足さず、Sheet の property (`app.conversensus.appliedTemplate.<template の Sheet>`) で表す",
+          "label": "Occurrent",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "b905203f-9c35-4c6b-ae01-bf525974c562",
+          "content": "**File の削除**\n\nfile.remove が op-log に 1 つでもあれば、その File は消えたものとして扱う (取り消しは無い)。受信した参加者の手元でも消える",
+          "label": "Occurrent",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "ef7a5bae-0143-434e-8ed6-f9aebc6599c8",
+          "content": "**通知を閉じる**\n\n利用者が閉じると、`noticeDismissal` を自分の PDS に 1 件書く (足すだけの集合)。File を消すと、その File の既読も消す",
+          "label": "Occurrent",
+          "parentId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "561e8803-dfbc-4d69-8af6-2f3c1595c27b",
+          "content": "**Trunk**\n\nFile の本線。File の op-log そのもの。branch・commit・fork のメタも trunk の op-log に書くので、trunk を畳めば誰の手元でも同じ branch の一覧が出る",
+          "label": "Continuant",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "009de4b8-5a3d-40dd-a568-1de899bec7ea",
+          "content": "**Branch**\n\nbase の commit + その branch で書いた batch。1 つの Sheet を対象にし、batch は専用の file id (branchFileId) の op-log に貯める (File の一覧には出ない)。\nbranch の Sheet = base までの trunk の batch + branch の batch の projection。\nstatus は creating / open / merged / closed (後勝ち)。branch.remove で消すと戻らない (remove-wins)",
+          "label": "Continuant",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "7ed566bd-ab2e-406a-9fe5-7dfe50d776c6",
+          "content": "**Commit**\n\nop-log の上の名前付きの時点。持つもの: id・message・at (clock)・authorActor・kind (commit / merge)・vector (切断面)。merge なら取り込んだ branch とその位置 (sourceBranchId・sourceAt)。\ncommit.add で書く (branchId が無ければ trunk の commit)。merge も commit と一列に履歴に並ぶ",
+          "label": "Continuant",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "338e49b9-a811-4041-90e5-82a821130357",
+          "content": "**切断面 (cut)**\n\nactor ごとの最大の seq (version vector)。その時点に含まれる batch = 切断面に覆われる batch。\ncommit・merge・分岐点・過去の時点の表示がどれもこれで時点を指す。Deep Link では `at=<actor>@<seq>` を actor ごとに並べる (無ければ最新、値の無い `at=` は空の時点)",
+          "label": "Continuant",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "9d6dc8e0-bc7d-41fe-8dd2-7b5dd1ba20b0",
+          "content": "**Fork**\n\nimplicit merge が保留した競合を、branch として残す記録。\n- 競合の原因 (origin: どちらの op か・何が対立したか) を**検出した時点で凍結して**書く。畳み直しても同じ競合が出るとは限らないため\n- 参加者が同じ競合を別々に検出しても、conflictKey で 1 つに畳む (順序で最初のものが正、ほかは別名)\n- 書かないと、解決したはずの fork が同期のたびに復活する",
+          "label": "Continuant",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "775e663e-3c4b-41a6-8ec7-4adec76b817c",
+          "content": "**Branch の作成**\n\nbranch.create を trunk に書く (名前・Sheet・専用の file id・base の commit)。最初の 1 回だけが効き、後から変える op は無い",
+          "label": "Occurrent",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "90172c1e-9189-49c0-9f11-a6fc6108cb54",
+          "content": "**Merge (explicit)**\n\nbranch の batch の写しを trunk の先端の後へ足し、merge の commit を書く。写しは merge した人の batch (新しい id・merge した人の点) で、copyOf に元の点、mergedIn に merge の commit を持つ。\n対立の扱い: content は後勝ち + 並行の変更を対立として検出、layout は後勝ちだけ、structure は削除依存と並行の変更を検出 (property はキー 1 つが単位)",
+          "label": "Occurrent",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "d093be35-a8ca-446a-a10c-85e18f68edfb",
+          "content": "**Implicit merge**\n\n参加者が trunk に並行に書いた op を、畳み込みが合わせること。冪等な導出なので op-log には書かない。\n競合が見つかれば、通知し、fork として書く。決着するまでは add-wins (削除より追加を優先し、要素を消さない) で表示する — 判断を保留するなら情報を消さない方に倒す",
+          "label": "Occurrent",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "b8950412-6012-47d3-8986-aad7ea1bc914",
+          "content": "**過去の時点を見る**\n\n切断面に覆われる batch だけを畳んで、その時点の Sheet を出す (読むだけ)。commit を選ぶ・Deep Link の at= で開く、のどちらでも同じ",
+          "label": "Occurrent",
+          "parentId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "090285f3-b967-4210-aac8-365e052dca4a",
+          "content": "**DID**\n\nATProto のアカウントの識別子 (`did:plc:…`)。その人の repo (PDS) を指す。op-log・Folder・既読・agent の宣言はどれも自分の DID の repo に書く (他人の repo には書けない)。\nhandle (`<名前>.pds.conversensus.site` など) は表示用の名前で、DID から引く",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "b21bc598-988a-4507-9a83-9a9f5896886e",
+          "content": "**Actor**\n\nop を書く主体。`<DID>#<deviceId>`。未ログインなら `local#<deviceId>`。\nDID だけでは同じ人の別の端末を区別できず (因果の順序と重複排除の単位にならない)、deviceId だけでは誰の編集かが失われるので、両方を組み合わせる",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "46ce92e3-2054-4540-b341-4825f7b76671",
+          "content": "**端末 (device)**\n\ndeviceId で識別する。ブラウザでは端末に保存した id、headless (agent) では置き場所 (data dir) が 1 つの端末にあたる (同時に 2 つの process で使わないよう lock を持つ)",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "9333e231-95fa-4762-b61a-f923795f9bf6",
+          "content": "**Agent**\n\n言語モデルなどの agent も、人間と同じく自分の DID と repo を持つ actor として参加する (人間の repo に代わりに書く委任は採らない。委任すると op の由来が壊れ、op は他人の repo に永久に残るので後から直せない)。\nagent ごとに DID を分け、作った人が operator。参加の手続き・競合・merge・通知はそのまま効く",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "43413b44-c3f1-449b-aa59-ba231e2953b9",
+          "content": "**Agent の宣言と裏付け**\n\n- 宣言: agent の repo の `app.conversensus.v2.agentProfile` (rkey `self`)。operator の DID・model・説明\n- 裏付け: operator の repo の `app.conversensus.v2.operatedAgent` (rkey = agent の DID)\n両方がそろい互いを指していれば「裏付けあり」、宣言だけなら「agent を名乗っている」。裏付けだけでは何でもない (名乗っていない DID を他人が agent と呼ぶことはできない)。\n表示にだけ使い、振舞いは変えない。File をまたぐ話なので op-log には置かない",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "8bc43d00-e1b3-457b-a8b1-cbe7857196cf",
+          "content": "**書いた人 (author)**\n\nnode・edge の意味を変える op を出した actor 全員 (作成・本文・label・property・親の変更)。位置と見た目は数えない (並べ替えた人が全部の作者にならないように)。\nop に既にあるので projection から導く (op は足さない)。作った人を先頭に、あとは最後に書いた順",
+          "label": "Continuant",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "3c2f05d5-2a81-4330-8908-8d2d6ddc00b5",
+          "content": "**ログイン**\n\nPDS に OAuth でログインする (ブラウザ。headless は loopback redirect で、セッションは最長 2 週間)。常駐の agent は app password も使う。\nログインすると actor が `<DID>#<deviceId>` になる",
+          "label": "Occurrent",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "660d5b4d-b448-454f-b320-99cae1d35774",
+          "content": "**未ログインの編集の出し直し**\n\n未ログインで書いた編集 (`local#<deviceId>`) は、ログインしたときに自分の actor の batch へ書き換えて出し直すかを訊く。「この端末に残す」と答えた File は、名前も含めて何も送らない (#253)",
+          "label": "Occurrent",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "a2ed739a-c1d1-4aa6-a36d-671b2fb0ba53",
+          "content": "**Agent の宣言を書く**\n\noperator が agent の DID でログインし、宣言 (agentProfile) を書く。operator は App の参加者一覧で「自分の agent と認める」を押して裏付け (operatedAgent) を書く",
+          "label": "Occurrent",
+          "parentId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "cb2f4f17-4d35-40b8-83a1-3ad780f0863b",
+          "content": "**名簿 (roster)**\n\nFile の参加者 (DID) と、それぞれの参加期間。判断ログを畳んで導く。\n誰が書けて、誰に届くかはこれで決まる。読み出しは起点 (genesis) から招待の鎖で辿れる repo だけを訪ねる",
+          "label": "Continuant",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "075e6018-181a-4662-bf48-44bf99fa7a4f",
+          "content": "**判断ログ (judgment log)**\n\nグラフの op-log とは別の collection (`app.conversensus.v2.judgment`)。畳み込みの意味論が違うため — 判断の op は **pre 条件を検証して、満たさないものを捨てる** (グラフの op には「無効な op」が無い)。捨てた op も返し、画面に invalid と出す。\nclock の空間はグラフの op-log と共有する (pre 条件が「この操作より前」を含むので、同じ物差しで並べる)。\n判断 op: participation.genesis / invite / accept / resign / revoke / reopen",
+          "label": "Continuant",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "50df889e-0acd-40c9-995a-f62f24c6f6af",
+          "content": "**参加期間**\n\n期間を開いた判断 (genesis / accept / reopen) の点から、閉じた判断 (resign / revoke) の点まで。閉じていなければ参加中。\n期間の判定は因果の点で行う (別の actor の clock どうしを比べない)。clock の区間は鍵と表示にだけ残す",
+          "label": "Continuant",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "ce9f5d61-6f6f-4c8d-a83e-3f74013999e2",
+          "content": "**参加コード**\n\n招待した人の DID・招待された人の DID・File の id を JSON にし (`{v:1, f, i, t}`)、base64url にしたもの。\n**秘密ではない** — 本人以外の承認は pre 条件で落ちるので、第三者が手に入れても参加できない。署名も要らない。base64url にするのは、手で壊したりコピペで崩れたりしにくくするため。\nPDS のアカウントを作る「招待コード」とは別物",
+          "label": "Continuant",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "7a499db7-3750-4cda-923a-c9d9b2bbc369",
+          "content": "**創設者 (founder)**\n\nFile を作り、起点 (participation.genesis) を書いた人。最初の参加者は genesis だけで決まり、genesis は File に 1 つ (2 つ目は捨てる)。\n起点は誰でも自分の repo に書けて、順序 (clock・actor) も書き手が選べるので、**創設者は順序ではなく招待の鎖から決め**、その人の起点だけを採る (招待されただけの人が偽の起点を先に並べて名簿を乗っ取れないように)",
+          "label": "Continuant",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "c549d24c-c042-455c-bb73-e9c45a23cbf5",
+          "content": "**招待**\n\nparticipation.invite (target)。次のときは捨てる: 招待した人が参加者でない・相手が既に参加している・**相手の DID が同じ PDS に属さない** (今は同じ PDS の中でだけ招待できる)。\n招待した人が参加コードを作って相手に渡す。招待を断る op は無い (承認しなければよい)",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "2825844b-2cff-4ba8-9a1c-57927de3e99c",
+          "content": "**承認**\n\nparticipation.accept を自分の repo に書く。招待されていなければ捨てる。\ninviter は「どこを読めば招待が見つかるか」の道しるべで、pre 条件には使わない (genesis も invite も招待した人の repo にあるので、承認した側から辿る先が要る)",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "10925e0b-2581-4827-bf90-c515424fd1cb",
+          "content": "**取りやめ / 取り消し**\n\nresign は自分の参加をやめる。revoke は他人の招待・参加を取り消す (承認の前後を問わず 1 つの op)。\n取り消し合っても clock 順の pre 条件で誰の手元でも同じ結論になる。\n離脱しても手元の File は消えないが、同期は止まる (他の repo を読まず、自分の編集は他の参加者が期間外として落とす)。画面に「同期していません」と出す",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "1eb444ad-03c7-4e44-a0ca-f7f8fdea4a9f",
+          "content": "**引き取り**\n\nparticipation.reopen。誰も参加していなくなった File を引き取る (最後の 1 人が抜けると、誰も招待できない行き止まりになるため)。\nグラフの op-log には触らない。引き取った後に呼ばれた人は著者の参加期間の中の op だけを受け取るので、空白期間の変更は届かない (projection が食い違うのは意図した動作)",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "97eeb13d-1dd7-44a3-89d4-b57bd341953b",
+          "content": "**期間外の batch を落とす**\n\n受信の**前に**、batch の著者 (どの repo から読んだかではない) の参加期間の外の batch を落とす。手元に入れてから畳み込みで落とすのではない (後で名簿が変わっても消す手立てが無いので)。\nFile の起源 (genesis の batch) は誰の判断でもないので対象外",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "bcf73351-c995-4391-ba54-832e3e648ca7",
+          "content": "**再参加の同期**\n\n離脱中は他の参加者の編集を受け取っていないので、そのまま書くと手元にしか無いものに依存した op ができる。再参加したら、同期が済むまでその File を読み取り専用にする (「同期してください」と頼む形にはしない。守られなかったときに壊れるのは相手なので)",
+          "label": "Occurrent",
+          "parentId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "7e8a39ca-4ff3-4829-8666-1e824fd5b410",
+          "content": "**Template graph**\n\n種別が template の Sheet。種類の定義を graph で書く (op の種類は足さない)。\n適用先は template graph を `Template` に読み替えて使う。template の id は `template.<Sheet の id>` で、種別プロパティの名前空間を兼ねる",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "c367a534-fe06-4b6a-af3a-175ca95d4946",
+          "content": "**Template (読み替えた種類の表)**\n\nnode の種類と edge の種類の一覧。メニュー・接続の可否・edge の種類の自動決定・property の候補は、どれもこれを受ける。\n複数の template を当てたときは**和**で畳む (template は語彙を足すもので、狭めるものではない)",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "b232426a-e5d7-49bf-bff8-e71914caf081",
+          "content": "**Node の種類**\n\ntemplate graph の **label のある node**。種類の id は NodeId、表示名は label、説明は本文、見た目は node の見た目 (nodeType が group なら group の種類)。\n**label が重複した node は、どちらも種類にしない** (どちらを採るか根拠が無いため。template graph の画面で警告する)。\nlabel の無い node は使い方の説明書きで、種類にならない",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "8ae393a9-0ae2-44a8-ba26-0b4e4d431c1c",
+          "content": "**Edge の種類**\n\ntemplate graph の、**少なくとも一方の端が種類である edge**。種類の id は EdgeId、端の組 (from / to) が接続の規則になる。種類でない端は「任意」(この template の種別を持たない node)。\n**edge 1 本が 1 つの種類**なので、同じ label の edge が 2 本あれば別々の種類になる (例: Abstraction Template の is-part-of が 2 つ)。label の重複で無効になった node に繋がる edge は種類にしない",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "f9cf6bc5-a9b0-4d85-b30d-5ea655a94fd8",
+          "content": "**種別プロパティ**\n\n要素がどの種類かを記録する property `<template の id>.kind` (値は種類の id)。nodeType (見た目) の軸ではなく意味の軸。\ntemplate ごとに名前空間が分かれるので、複数の template の種類を 1 つの要素が持っても衝突しない。作るときにだけ付き、書き換えられない",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "62e111d0-d54e-4b07-9ae9-3794a99d5a4a",
+          "content": "**Template の property**\n\n種類の node / edge の property が、適用先の**既定値**になる。prefix の無い名前 (`期限`) は template の名前空間に入る (`<template の id>.期限`)。\n宣言 `app.conversensus.propertySchema.<名前>` = `{type, editable}`:\n- type は型の文法 (string・number・date・…)。合わない値は落とさず、印で見せる\n- editable: false なら、値は常に template の既定値 (既定値が無いと書けない)\n言語ごとの名前・説明は `label:<言語>`・`description:<言語>`",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "17f7dca5-7b43-43f4-b78d-f2fa41a07df8",
+          "content": "**当てた template (の参照)**\n\nSheet が使う template graph と、その切断面 `at`。template は**当てた時点の版**で読む。\n- 作るときに当てたもの: `sheet.create` の templateIds (外せない)\n- 後から当てたもの: Sheet の property `app.conversensus.appliedTemplate.<template graph の Sheet の id>` = `{at}`。template ごとに別のキーなので、2 人が同時に別の template を当てても両方残る",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "1fb4f9f6-fe85-438f-bfd7-a81d38a076d9",
+          "content": "**種 (seed)**\n\nFile に複製する template graph の元の表 (Toulmin model など core のものと、依頼・相談など module のもの)。実行時に引く先ではなく、当てた Sheet が参照するのは複製された template graph だけ。\n種 → template graph → 種類の表は往復すると同じ種類に戻る",
+          "label": "Continuant",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "e1e17b7b-e627-4da4-9e56-f2f25e1b9cd5"
+          }
+        },
+        {
+          "id": "4a28b833-85d8-4de6-8635-288ae249b547",
+          "content": "**Template を当てる**\n\nSheet を作るとき (sheet.create に載る)、または後から (Sheet の「…」、property を書く) 当てる。値を消せば外れる (後から当てたものだけ)",
+          "label": "Occurrent",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "81f196ca-0ba2-463f-8b76-fba6be059d43",
+          "content": "**接続の規則で判断する**\n\ntemplate の要素どうしを繋ぐとき、規則に無い組は**繋がせない** (警告ではなく拒否)。候補が 1 つなら edge の種類を自動で付ける。普通の node が絡む接続は自由。\ntemplate が変わって既にある edge が規則を外れたら、**消しも置き換えもせず**破線の印で見せる (種類が消えた / 両端の組が合わない)",
+          "label": "Occurrent",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "23d29f65-bd63-440a-86d8-6e6b5a9981cb",
+          "content": "**実効の property を読む**\n\ntemplate の既定値は作るときに写さず、**読むときに補う** (template を直せば、値を設定していない要素にも効く)。editable: false の値は常に template の既定値。型の判定を添える。\nmodule が配る名前空間付きの値 (依頼の宛先など) は要素ごとの状態なので、今までどおり作るときに写す",
+          "label": "Occurrent",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
+          }
+        },
+        {
+          "id": "fc484bbb-a8c5-419b-9b4a-9eb7c5be9e0c",
+          "content": "**新しい版を知らせ、版を進める**\n\n当てた切断面で読んだ種類と、trunk の先端で読んだ種類を比べる (template graph の op の有無ではない — node を動かしただけなら新しい版にしない)。違えば通知、先端に template graph が無ければ「削除された」(適用先は止めた版のまま動く)。\n「最新の版にする」(pull) で切断面を進める。作るときに当てたものでも property に書く",
+          "label": "Occurrent",
+          "parentId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "properties": {
+            "template.85407cc9-904b-45cc-829c-830422424ccd.kind": "b9aaf56d-be67-4dee-aa3f-c8f7ad9fb613"
           }
         }
       ],
@@ -2911,657 +2911,1338 @@
       "layouts": [
         {
           "nodeId": "d5f46a47-46b1-484e-88c5-fa1bad7a6c23",
-          "x": -441,
-          "y": -108,
-          "width": 1370,
-          "height": 1035
-        },
-        {
-          "nodeId": "e8f97b97-6e04-4d97-9705-873d751c01c3",
-          "x": 20,
-          "y": 50,
-          "width": 412,
-          "height": 167
-        },
-        {
-          "nodeId": "b15fb489-af37-4c7b-9f7c-d243d269df34",
-          "x": 533,
-          "y": 55,
-          "width": 305,
-          "height": 165
-        },
-        {
-          "nodeId": "817a2a8a-2a93-46d9-8757-62b66b9479b8",
-          "x": 34,
-          "y": 266,
-          "width": 396,
-          "height": 205
-        },
-        {
-          "nodeId": "9135ce30-04dc-4cd7-b3e5-78b8c603cf95",
-          "x": 535,
-          "y": 270,
-          "width": 319,
-          "height": 186
-        },
-        {
-          "nodeId": "39179a6d-5f5a-4550-bfba-b201669a7e9d",
-          "x": 546,
-          "y": 475,
-          "width": 326,
-          "height": 229
-        },
-        {
-          "nodeId": "60d9ce98-edb9-4057-86f4-74ff051db4ad",
-          "x": 36,
-          "y": 568,
-          "width": 375,
-          "height": 303
-        },
-        {
-          "nodeId": "07a0fd87-8df4-43aa-a49d-6f6d207f7561",
-          "x": 536,
-          "y": 748,
-          "width": 341,
-          "height": 251
-        },
-        {
-          "nodeId": "5dddd672-8594-4e37-a0a7-565deb68a575",
-          "x": 982,
-          "y": 90,
-          "width": 366,
-          "height": 166
-        },
-        {
-          "nodeId": "50026d89-8b0a-473a-99dd-6cdca9e23de4",
-          "x": 980,
-          "y": 332,
-          "width": 366,
-          "height": 205
-        },
-        {
-          "nodeId": "236cc4da-30b7-4028-b457-6d8058e5887f",
-          "x": 992,
-          "y": 707,
-          "width": 354,
-          "height": 190
+          "x": -27.199834642733094,
+          "y": -914.0497981553024,
+          "width": 2966.4753645090395,
+          "height": 997.2661626540446
         },
         {
           "nodeId": "1f9e8f25-b3fe-44d2-9b10-363bd9492b80",
-          "x": 1332,
-          "y": 53,
+          "x": 3660.5155086266122,
+          "y": -678.2849846821432,
           "width": 197,
-          "height": 195
+          "height": 207
         },
         {
           "nodeId": "827a7e62-9f4b-4eec-b6c9-a568d183fe71",
-          "x": 1320,
-          "y": 309,
+          "x": 3648.5155086266122,
+          "y": -422.2849846821431,
           "width": 251,
           "height": 143
         },
         {
           "nodeId": "de0bc7e5-1cf7-4c8a-a48f-d6318cc964d9",
-          "x": 1316,
-          "y": 599,
+          "x": 3644.5155086266122,
+          "y": -132.28498468214315,
           "width": 192,
           "height": 168
         },
         {
           "nodeId": "3ea62c8c-d343-493a-8821-8ff184eabec6",
-          "x": 0,
-          "y": 1000,
-          "width": 160,
-          "height": 80
+          "x": -93.96965454866489,
+          "y": 1604.1653391831912,
+          "width": 3250.973226553294,
+          "height": 856.9630058486405
+        },
+        {
+          "nodeId": "7483ce7a-461d-4975-9b4e-aebd83b98422",
+          "x": 3657.159445747718,
+          "y": 1727.5897355599943,
+          "width": 262,
+          "height": 216
+        },
+        {
+          "nodeId": "23e339da-699c-42e3-9aad-e55408b42b4c",
+          "x": 3653.614952708794,
+          "y": 2005.5685824163209,
+          "width": 299,
+          "height": 164
+        },
+        {
+          "nodeId": "c8a2c4c4-1cea-42c1-8ccf-2a0a4461e16c",
+          "x": 3660.703938786642,
+          "y": 2281.269894467267,
+          "width": 310,
+          "height": 157
+        },
+        {
+          "nodeId": "db8ac564-d010-4df3-81a6-018461572ad0",
+          "x": 139.28619027004444,
+          "y": 3620.8504767351806,
+          "width": 2490.17118131699,
+          "height": 903.7991155987734
+        },
+        {
+          "nodeId": "045bcb98-7650-4a63-acae-9467cd58b806",
+          "x": 3029.265800407245,
+          "y": 3875.9017138235936,
+          "width": 313,
+          "height": 206
+        },
+        {
+          "nodeId": "f0dc6b2f-f222-4385-8d3d-0c9e663c4b1a",
+          "x": 3055.3017724239276,
+          "y": 4173.180852260295,
+          "width": 311,
+          "height": 201
+        },
+        {
+          "nodeId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
+          "x": 209.15017378010327,
+          "y": 5828.966071738071,
+          "width": 2234.2794053785574,
+          "height": 932.2326322231074
+        },
+        {
+          "nodeId": "ddb18d97-a012-4362-a79c-56b36d86885e",
+          "x": 2614.961326588192,
+          "y": 6058.407148583582,
+          "width": 376,
+          "height": 191
+        },
+        {
+          "nodeId": "336b23e3-b305-4286-bdd0-ee255a8b0a65",
+          "x": 2632.2941952467513,
+          "y": 6344.377411674028,
+          "width": 252,
+          "height": 159
+        },
+        {
+          "nodeId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
+          "x": 68.13019087954517,
+          "y": 7761.265883061755,
+          "width": 2531.8134179039953,
+          "height": 931.5762681253145
+        },
+        {
+          "nodeId": "493a4d12-5c60-4fe9-8a2f-e1d1f1e7d1e9",
+          "x": 3029.14801561069,
+          "y": 8122.254699091955,
+          "width": 405,
+          "height": 213
+        },
+        {
+          "nodeId": "e6236c59-67c9-4a57-829e-15c942cedeb5",
+          "x": 3035.8172617167347,
+          "y": 8381.578478431053,
+          "width": 307,
+          "height": 179
+        },
+        {
+          "nodeId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
+          "x": 97.77575327134355,
+          "y": 9865.56780562403,
+          "width": 2886.0993876291745,
+          "height": 1451.9450558580484
+        },
+        {
+          "nodeId": "0adfb079-ad48-447c-899b-5e477a11f6df",
+          "x": 3164.8571636323745,
+          "y": 10189.566527963918,
+          "width": 356,
+          "height": 166
+        },
+        {
+          "nodeId": "a56f5007-8d2c-4755-95e8-2823ac1fae45",
+          "x": 3162.9962177002235,
+          "y": 10463.508610138766,
+          "width": 325,
+          "height": 174
+        },
+        {
+          "nodeId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
+          "x": 13.255949128085376,
+          "y": 11871.948035815329,
+          "width": 3794.7592780414775,
+          "height": 1230.4026552945925
+        },
+        {
+          "nodeId": "c2a7ac5e-f046-42d3-b2f7-5bd9ea1bcfad",
+          "x": 4075.906232400336,
+          "y": 12370.043461133911,
+          "width": 366,
+          "height": 209
+        },
+        {
+          "nodeId": "a9ccd1ec-ad83-4ebf-bc1e-3b6fad9eb591",
+          "x": 4095.706179616918,
+          "y": 12719.295564086025,
+          "width": 336,
+          "height": 212
+        },
+        {
+          "nodeId": "e8f97b97-6e04-4d97-9705-873d751c01c3",
+          "x": 20,
+          "y": 77.13559032640217,
+          "width": 412,
+          "height": 167
+        },
+        {
+          "nodeId": "b15fb489-af37-4c7b-9f7c-d243d269df34",
+          "x": 1423.2278159399511,
+          "y": 111.09530109753507,
+          "width": 305,
+          "height": 165
+        },
+        {
+          "nodeId": "817a2a8a-2a93-46d9-8757-62b66b9479b8",
+          "x": 502.09420829661167,
+          "y": 73.63378643590067,
+          "width": 396,
+          "height": 205
+        },
+        {
+          "nodeId": "9135ce30-04dc-4cd7-b3e5-78b8c603cf95",
+          "x": 1800.4411224289759,
+          "y": 137.13728749055474,
+          "width": 319,
+          "height": 186
+        },
+        {
+          "nodeId": "39179a6d-5f5a-4550-bfba-b201669a7e9d",
+          "x": 2200.800699947431,
+          "y": 94.84190716437581,
+          "width": 326,
+          "height": 229
+        },
+        {
+          "nodeId": "60d9ce98-edb9-4057-86f4-74ff051db4ad",
+          "x": 986.7337168510279,
+          "y": 66.21558095169974,
+          "width": 375,
+          "height": 303
+        },
+        {
+          "nodeId": "07a0fd87-8df4-43aa-a49d-6f6d207f7561",
+          "x": 2605.4753645090395,
+          "y": 101.26533708905572,
+          "width": 341,
+          "height": 251
+        },
+        {
+          "nodeId": "5dddd672-8594-4e37-a0a7-565deb68a575",
+          "x": 660.5154270184482,
+          "y": 795.8833742214679,
+          "width": 366,
+          "height": 166
+        },
+        {
+          "nodeId": "50026d89-8b0a-473a-99dd-6cdca9e23de4",
+          "x": 1269.2749571219802,
+          "y": 772.2661626540446,
+          "width": 366,
+          "height": 205
+        },
+        {
+          "nodeId": "236cc4da-30b7-4028-b457-6d8058e5887f",
+          "x": 1898.959664315089,
+          "y": 783.6703435741288,
+          "width": 354,
+          "height": 190
         },
         {
           "nodeId": "a67e3978-79cc-4694-a4d6-60f6c89999e5",
           "x": 40,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 289,
+          "height": 164
         },
         {
           "nodeId": "2b881737-636e-4954-8943-794cd1892f87",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 426.10223851656065,
+          "y": 68.22405903368872,
+          "width": 361,
+          "height": 218
         },
         {
           "nodeId": "55d9004b-c7a2-4f74-98a1-80ea970c5a3b",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 877.9969493026312,
+          "y": 76.44811806737744,
+          "width": 274,
+          "height": 190
         },
         {
           "nodeId": "e629cce3-d2b7-4eda-9d1f-bd531f39e569",
-          "x": 300,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1650.8740900167174,
+          "y": 92.16223796642043,
+          "width": 314,
+          "height": 191
         },
         {
           "nodeId": "b2b805be-e408-408c-93ee-61edfc23ecb9",
-          "x": 40,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1229.1342623541723,
+          "y": 89.42088495519079,
+          "width": 317,
+          "height": 221
         },
         {
           "nodeId": "7ecdf892-da80-4577-acbe-d755c35a728e",
-          "x": 560,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 2053.4244466006558,
+          "y": 103.1276500113388,
+          "width": 382,
+          "height": 285
         },
         {
           "nodeId": "ed271404-9efc-443e-8875-50abb4ad3edd",
-          "x": 40,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 2527.5266338346014,
+          "y": 107.3736010896248,
+          "width": 361,
+          "height": 271
         },
         {
           "nodeId": "e1ccd2ae-3766-43f5-a17d-fd319b616cff",
-          "x": 300,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 2962.973226553294,
+          "y": 112.8563071120841,
+          "width": 268,
+          "height": 150
         },
         {
           "nodeId": "10ba6254-6289-4c93-a317-b6107b0e7ea2",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 743.8348110483769,
+          "y": 626.6228713303349,
+          "width": 361,
+          "height": 186
         },
         {
           "nodeId": "2f4234fb-1ead-468a-950c-0cdf74d0539b",
-          "x": 820,
-          "y": 220,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "7483ce7a-461d-4975-9b4e-aebd83b98422",
-          "x": 1300,
-          "y": 1060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "23e339da-699c-42e3-9aad-e55408b42b4c",
-          "x": 1300,
-          "y": 1260,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "c8a2c4c4-1cea-42c1-8ccf-2a0a4461e16c",
-          "x": 1300,
-          "y": 1440,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "db8ac564-d010-4df3-81a6-018461572ad0",
-          "x": 0,
-          "y": 2000,
-          "width": 160,
-          "height": 80
+          "x": 1328.8068445211961,
+          "y": 633.9630058486405,
+          "width": 434,
+          "height": 203
         },
         {
           "nodeId": "343eac22-a326-4fef-af6d-bee41af40fd1",
           "x": 40,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 288,
+          "height": 190
         },
         {
           "nodeId": "4e226edd-629b-4855-b159-1cf39ed6ae54",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 422.5007868867434,
+          "y": 59.999999999999545,
+          "width": 310,
+          "height": 229
         },
         {
           "nodeId": "a63154d6-e5cc-48ef-8791-0fc75e9c3ca3",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 835.0489365947631,
+          "y": 59.999999999999545,
+          "width": 351,
+          "height": 227
         },
         {
           "nodeId": "7235335c-ef5a-40ba-aaf9-b42cec7f0b6a",
-          "x": 560,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 2172.17118131699,
+          "y": 67.19139191601744,
+          "width": 298,
+          "height": 252
         },
         {
           "nodeId": "528a47a0-c081-40ca-84c2-a8383d2dc069",
-          "x": 40,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1299.0684086649405,
+          "y": 76.137656735159,
+          "width": 313,
+          "height": 253
         },
         {
           "nodeId": "b5a7d575-6374-4b8b-bf56-65a6007606f0",
-          "x": 300,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1706.641135631978,
+          "y": 67.19139191601744,
+          "width": 336,
+          "height": 250
         },
         {
           "nodeId": "22e0cb43-451a-4a01-a37d-72e9e5f16e8f",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 756.277602118061,
+          "y": 687.3606000820946,
+          "width": 388,
+          "height": 193
         },
         {
           "nodeId": "b905203f-9c35-4c6b-ae01-bf525974c562",
-          "x": 820,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1326.5291053763701,
+          "y": 691.1326064463851,
+          "width": 380,
+          "height": 177
         },
         {
           "nodeId": "ef7a5bae-0143-434e-8ed6-f9aebc6599c8",
-          "x": 820,
-          "y": 400,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "045bcb98-7650-4a63-acae-9467cd58b806",
-          "x": 1300,
-          "y": 2060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "f0dc6b2f-f222-4385-8d3d-0c9e663c4b1a",
-          "x": 1300,
-          "y": 2300,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "9af145e3-9dfd-46ea-9699-da6f64d375fa",
-          "x": 0,
-          "y": 3000,
-          "width": 160,
-          "height": 80
+          "x": 1902.5987914048985,
+          "y": 691.8191161035488,
+          "width": 328,
+          "height": 169
         },
         {
           "nodeId": "561e8803-dfbc-4d69-8af6-2f3c1595c27b",
           "x": 40,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 268,
+          "height": 186
         },
         {
           "nodeId": "009de4b8-5a3d-40dd-a568-1de899bec7ea",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 376.66457808165967,
+          "y": 69.65253327466871,
+          "width": 349,
+          "height": 249
         },
         {
           "nodeId": "7ed566bd-ab2e-406a-9fe5-7dfe50d776c6",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 798.9918627100056,
+          "y": 71.94867624974995,
+          "width": 371,
+          "height": 231
         },
         {
           "nodeId": "338e49b9-a811-4041-90e5-82a821130357",
-          "x": 560,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1792.089776127334,
+          "y": 114.6027913144344,
+          "width": 321,
+          "height": 237
         },
         {
           "nodeId": "9d6dc8e0-bc7d-41fe-8dd2-7b5dd1ba20b0",
-          "x": 300,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1269.9110520816248,
+          "y": 76.9157534361675,
+          "width": 419,
+          "height": 276
         },
         {
           "nodeId": "775e663e-3c4b-41a6-8ec7-4adec76b817c",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 223.27276474454422,
+          "y": 648.1642044119126,
+          "width": 323,
+          "height": 167
         },
         {
           "nodeId": "90172c1e-9189-49c0-9f11-a6fc6108cb54",
-          "x": 820,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1021.6716207756361,
+          "y": 647.2722533841279,
+          "width": 392,
+          "height": 262
         },
         {
           "nodeId": "d093be35-a8ca-446a-a10c-85e18f68edfb",
-          "x": 820,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 1516.1905891774375,
+          "y": 665.230783691939,
+          "width": 426,
+          "height": 207
         },
         {
           "nodeId": "b8950412-6012-47d3-8986-aad7ea1bc914",
-          "x": 560,
-          "y": 400,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "ddb18d97-a012-4362-a79c-56b36d86885e",
-          "x": 1300,
-          "y": 3060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "336b23e3-b305-4286-bdd0-ee255a8b0a65",
-          "x": 1300,
-          "y": 3300,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "e5c2eaf0-83d6-41a2-a6ed-d2060f1daa42",
-          "x": 0,
-          "y": 4000,
-          "width": 160,
-          "height": 80
+          "x": 627.2126261445627,
+          "y": 654.1073492231353,
+          "width": 291,
+          "height": 174
         },
         {
           "nodeId": "090285f3-b967-4210-aac8-365e052dca4a",
           "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "y": 61.155844548509776,
+          "width": 327,
+          "height": 231
         },
         {
           "nodeId": "b21bc598-988a-4507-9a83-9a9f5896886e",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 447.8149402677527,
+          "y": 71.38203538464222,
+          "width": 332,
+          "height": 213
         },
         {
           "nodeId": "46ce92e3-2054-4540-b341-4825f7b76671",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 863.9967639468874,
+          "y": 68.5930742475166,
+          "width": 317,
+          "height": 185
         },
         {
           "nodeId": "9333e231-95fa-4762-b61a-f923795f9bf6",
-          "x": 40,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1295.9802207636194,
+          "y": 74.10290122826427,
+          "width": 390,
+          "height": 228
         },
         {
           "nodeId": "43413b44-c3f1-449b-aa59-ba231e2953b9",
-          "x": 300,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1763.292998623423,
+          "y": 70.38428637876132,
+          "width": 354,
+          "height": 353
         },
         {
           "nodeId": "8bc43d00-e1b3-457b-a8b1-cbe7857196cf",
-          "x": 560,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 2200.8134179039953,
+          "y": 116.62249379081459,
+          "width": 311,
+          "height": 227
         },
         {
           "nodeId": "3c2f05d5-2a81-4330-8908-8d2d6ddc00b5",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 371.67205312172837,
+          "y": 717.1098232425684,
+          "width": 362,
+          "height": 191
         },
         {
           "nodeId": "660d5b4d-b448-454f-b320-99cae1d35774",
-          "x": 820,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 827.2023721858724,
+          "y": 725.5762681253145,
+          "width": 361,
+          "height": 186
         },
         {
           "nodeId": "a2ed739a-c1d1-4aa6-a36d-671b2fb0ba53",
-          "x": 820,
-          "y": 400,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "493a4d12-5c60-4fe9-8a2f-e1d1f1e7d1e9",
-          "x": 1300,
-          "y": 4060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "e6236c59-67c9-4a57-829e-15c942cedeb5",
-          "x": 1300,
-          "y": 4300,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "d9343a25-ac6b-42f8-beec-83192930c0f9",
-          "x": 0,
-          "y": 5000,
-          "width": 160,
-          "height": 80
+          "x": 1305.9740340594112,
+          "y": 728.0124090615354,
+          "width": 387,
+          "height": 170
         },
         {
           "nodeId": "cb2f4f17-4d35-40b8-83a1-3ad780f0863b",
-          "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 86.63686633254304,
+          "y": 66.23820314280965,
+          "width": 401,
+          "height": 183
         },
         {
           "nodeId": "075e6018-181a-4662-bf48-44bf99fa7a4f",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 625.0060630664303,
+          "y": 50,
+          "width": 464,
+          "height": 242
         },
         {
           "nodeId": "50df889e-0acd-40c9-995a-f62f24c6f6af",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 1174.7234821731,
+          "y": 52.5493690261701,
+          "width": 390,
+          "height": 197
         },
         {
           "nodeId": "ce9f5d61-6f6f-4c8d-a83e-3f74013999e2",
-          "x": 40,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 1711.3351061180979,
+          "y": 82.9115834000786,
+          "width": 452,
+          "height": 208
         },
         {
           "nodeId": "7a499db7-3750-4cda-923a-c9d9b2bbc369",
-          "x": 300,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 2256.5191502147636,
+          "y": 66.94127693066548,
+          "width": 431,
+          "height": 222
         },
         {
           "nodeId": "c549d24c-c042-455c-bb73-e9c45a23cbf5",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 2039.1145661713713,
+          "y": 788.9048440040606,
+          "width": 342,
+          "height": 219
         },
         {
           "nodeId": "2825844b-2cff-4ba8-9a1c-57927de3e99c",
-          "x": 820,
-          "y": 220,
-          "width": 160,
-          "height": 80
+          "x": 2529.0993876291745,
+          "y": 783.1120199881552,
+          "width": 337,
+          "height": 208
         },
         {
           "nodeId": "10925e0b-2581-4827-bf90-c515424fd1cb",
-          "x": 820,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 1551.2975071345304,
+          "y": 781.3169239658891,
+          "width": 370,
+          "height": 243
         },
         {
           "nodeId": "1eb444ad-03c7-4e44-a0ca-f7f8fdea4a9f",
-          "x": 560,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 1072.1204928849115,
+          "y": 769.4612266838267,
+          "width": 343,
+          "height": 238
         },
         {
           "nodeId": "97eeb13d-1dd7-44a3-89d4-b57bd341953b",
-          "x": 300,
-          "y": 400,
-          "width": 160,
-          "height": 80
+          "x": 601.0077682937383,
+          "y": 783.2455865392276,
+          "width": 363,
+          "height": 210
         },
         {
           "nodeId": "bcf73351-c995-4391-ba54-832e3e648ca7",
-          "x": 40,
-          "y": 400,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "0adfb079-ad48-447c-899b-5e477a11f6df",
-          "x": 1300,
-          "y": 5060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "a56f5007-8d2c-4755-95e8-2823ac1fae45",
-          "x": 1300,
-          "y": 5300,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "57f4915e-b82a-4e00-95c9-12177c6be15b",
-          "x": 0,
-          "y": 6000,
-          "width": 160,
-          "height": 80
+          "x": 166.93513773440645,
+          "y": 777.6974548879334,
+          "width": 331,
+          "height": 228
         },
         {
           "nodeId": "7e8a39ca-4ff3-4829-8666-1e824fd5b410",
-          "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 25.172928542154807,
+          "y": 90.4245899035268,
+          "width": 331,
+          "height": 214
         },
         {
           "nodeId": "c367a534-fe06-4b6a-af3a-175ca95d4946",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 446.15256151304544,
+          "y": 84.07013070730682,
+          "width": 379,
+          "height": 197
         },
         {
           "nodeId": "b232426a-e5d7-49bf-bff8-e71914caf081",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 929.6177099134264,
+          "y": 83.01105417460349,
+          "width": 329,
+          "height": 260
         },
         {
           "nodeId": "8ae393a9-0ae2-44a8-ba26-0b4e4d431c1c",
-          "x": 820,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 1330.2797545381818,
+          "y": 66.08930444530961,
+          "width": 401,
+          "height": 257
         },
         {
           "nodeId": "f9cf6bc5-a9b0-4d85-b30d-5ea655a94fd8",
-          "x": 40,
-          "y": 240,
-          "width": 160,
-          "height": 80
+          "x": 1837.526715306948,
+          "y": 80.41800994176629,
+          "width": 324,
+          "height": 232
         },
         {
           "nodeId": "62e111d0-d54e-4b07-9ae9-3794a99d5a4a",
-          "x": 300,
-          "y": 240,
-          "width": 160,
-          "height": 80
+          "x": 2280.329984464171,
+          "y": 58.177402754998184,
+          "width": 390,
+          "height": 335
         },
         {
           "nodeId": "17f7dca5-7b43-43f4-b78d-f2fa41a07df8",
-          "x": 560,
-          "y": 240,
-          "width": 160,
-          "height": 80
+          "x": 2808.4856925326403,
+          "y": 60.8010801223827,
+          "width": 352,
+          "height": 307
         },
         {
           "nodeId": "1fb4f9f6-fe85-438f-bfd7-a81d38a076d9",
-          "x": 820,
-          "y": 240,
-          "width": 160,
-          "height": 80
+          "x": 3277.319990160253,
+          "y": 74.62086980484673,
+          "width": 385,
+          "height": 227
         },
         {
           "nodeId": "4a28b833-85d8-4de6-8635-288ae249b547",
-          "x": 40,
-          "y": 440,
-          "width": 160,
-          "height": 80
+          "x": 581.353523426611,
+          "y": 797.5769694765713,
+          "width": 300,
+          "height": 184
         },
         {
           "nodeId": "81f196ca-0ba2-463f-8b76-fba6be059d43",
-          "x": 300,
-          "y": 440,
-          "width": 160,
-          "height": 80
+          "x": 989.6242380050628,
+          "y": 808.1677348036028,
+          "width": 369,
+          "height": 227
         },
         {
           "nodeId": "23d29f65-bd63-440a-86d8-6e6b5a9981cb",
-          "x": 560,
-          "y": 440,
-          "width": 160,
-          "height": 80
+          "x": 1463.5738365319608,
+          "y": 802.4688791189383,
+          "width": 352,
+          "height": 227
         },
         {
           "nodeId": "fc484bbb-a8c5-419b-9b4a-9eb7c5be9e0c",
-          "x": 820,
-          "y": 440,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "c2a7ac5e-f046-42d3-b2f7-5bd9ea1bcfad",
-          "x": 1300,
-          "y": 6060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "a9ccd1ec-ad83-4ebf-bc1e-3b6fad9eb591",
-          "x": 1300,
-          "y": 6300,
-          "width": 160,
-          "height": 80
+          "x": 1881.1576308860103,
+          "y": 798.2384416866153,
+          "width": 397,
+          "height": 233
         }
       ],
-      "edgeLayouts": []
+      "edgeLayouts": [
+        {
+          "edgeId": "92d1185a-8c94-44cf-8a6c-5be00d89cd09",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "75f946d3-f582-4f42-aa45-700ec365aa89",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "061419c7-7d5c-4692-a28b-ace097fe403a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8937738e-de89-4f1f-a514-bbc223652b90",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4c471c17-0d9c-4c9c-ab65-6640c47e4a7b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f4ed5281-879d-48a5-ab56-6aef77322e81",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "be5a850f-04de-4295-b7ff-47a734d1195a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4a074f4c-00ad-4bed-a591-5605db61dd96",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8538eeea-46a2-465d-9dfa-c8d6fed2ca7d",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f303dc06-3577-4c72-8849-9a9afa45789c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "72df017e-66d7-4487-9288-fb7eac6f0e61",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0499c159-ca85-43cd-9d41-ac9789c0d414",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c0df4b53-8635-4645-9504-e0ff7bdada43",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "36c265e3-8e4a-4e4f-b427-d1dc80058741",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3f812dbc-3b38-4691-b8a6-6594e3bb00ba",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0ddc961d-d89b-460f-9ba9-e3680b634e91",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d384dbeb-aad7-41fc-af33-b4fff91a608f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2e77cb0e-89f5-455b-a4a3-6e84dd505425",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "84ef2acd-a00f-4e6c-b1fc-333c7c740c09",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f95c4370-b321-422d-b36f-303582462542",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f6be788c-be92-471f-88f1-a79fbb63fa38",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ae26a49a-1684-4f93-8e83-b9c9a0fab405",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b1148a5b-6ce4-4ccc-a406-6568a8e887b6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2927cf89-627f-40e2-b55b-d82c01d64317",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7c8af026-ed11-4f2a-bad7-e75540cdb5d4",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a4a313d7-aaca-4762-8b71-275577b52f20",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4e80413a-5cd5-453a-92c8-028704321a42",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "48893e22-16ee-4d8f-8b0d-ba7596488c5c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "70a2547f-0087-4795-aac8-69f64c777505",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "fdc23cf9-98fb-4836-b55c-0bac9226b7da",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2045643a-06ba-4876-a3d2-791c747254c6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f2acd615-ec1e-4f6d-88ff-d62413601a8b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3a5cfefb-e26f-4c05-a1f8-4426cfde015a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e8c3f609-e5db-483c-8977-87ae30cf62ef",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2fe399a0-cd2c-4f51-8fd5-590b2adf65ea",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "babd6c3f-689e-4aa6-8414-d20061feb81f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "54573287-bfc3-4992-a60f-92cba1206fe5",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "18f439ed-6e4e-41b6-a481-14e5dbfffe57",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "97ab51b2-4d46-4188-b533-a08f16d9a2c8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6a1270c0-5f2f-4912-9b88-2dcc4fca87ba",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "da3e851b-206d-473a-a5f1-fa53f7885a95",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "9156eb73-cec5-4d58-b705-179e68bab9c8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "59ff8580-ec2d-459a-a5f7-234577138834",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "34f02886-cef6-469d-a6f7-987a20334160",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "efee4b1e-e49a-465b-aa6e-2fb4c3c5214f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "91548a8b-9352-4218-9f24-c3db908df722",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c1abaa60-cb3f-416c-8827-cd2c970a7c4c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "aa982b9a-7223-4117-af4b-f0bacc3a2576",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6c8b0d71-eefe-427c-8898-f98e191c83d0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a3c256cd-9c10-45df-89f5-01298a1bbb8e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2b2c9d14-cc78-4c30-ba39-faefcc1662ac",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "fa6d704e-c1a2-4cb9-960c-dd534f83e540",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "28a2ad61-fae5-4574-a37e-f55b9927a5d2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3acb9889-16be-435c-9fac-f257c9ed5de0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e19c12a1-9843-48d5-9900-60dcbd668e1e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4fed32c2-c2ed-4678-a8fb-07bcc0cd42fa",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3deb3981-388c-4700-9db8-52ac3102db47",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5d5bb7f3-3ede-4377-9c02-9f3bc3212686",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0ea47a6a-d538-4727-86ad-c6eb2c4a22c2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "86f92502-f3ae-41a4-8b46-8b979f82cddf",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e5b77246-9caa-4b16-b46b-8b5a196e5b5f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "830ed10e-b626-43e6-84c2-0dd5750c2873",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8182a546-04da-4761-bef3-9720c2e0e291",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3cf0e752-a5a6-4fbf-9b90-ea6211896192",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b843e21b-66eb-4830-8bd6-e3522ceadd58",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "37feb3c1-9d0e-44e5-8dec-28adb495a836",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "dbcd27a0-7b28-47b9-b9b0-a56439aff5a8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "67be96aa-2727-4a4a-8557-8e0f4aaa09b8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "917ba6a0-46d6-4a0f-92a6-71afde3e2c97",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "64f996f5-9014-4d7a-bbd7-dbea4f01eae5",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "539c9cde-90d3-4e58-8316-9ab3714eb5f6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a897ae87-f40c-48a0-a8e2-35d2744ebe68",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f1053940-992b-4fec-b863-3c2111b324bf",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "96323bc8-ac71-47fb-bcd3-b87e1c26b345",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ac452289-d00d-40f8-8452-c4aa5e26ef81",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "44b190a9-f620-4bc9-83ba-33d55e70a4e0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7881da2c-9783-4ee6-b0de-fefd0a76e4ce",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0fad373b-dfa9-480b-ae15-45de960ead7d",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "98f7013b-28ef-4ea4-be8e-02f38bd1aa37",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5f5be485-3845-440f-8b2d-3beb6390093f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c8d8cc7e-e2cd-4a0f-b1f4-4b4f6546907c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4b031b3d-61b7-467d-b99b-04d90b9afb10",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b6dc3e16-6fe9-4eb0-ba0b-fe865f06a0de",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "432d9967-c1b8-4aec-8e03-36ce9036e57a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "658e5d3e-7856-4a4b-85f3-557f37b08711",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "04c53480-65b3-4806-88b9-3fc90f4f590e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4360083b-513e-4634-ad6f-6412c7e19fda",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1a944350-c4cc-49da-9f47-43d74a195039",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "34141c67-06c7-442a-8403-2a9e5bbf5db5",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f32c1297-4613-43ec-9553-2cb43fc5b032",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "75439c5a-b116-46be-ba61-eaa7770eefa1",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c542f00c-3b03-4e64-94be-e56a4b17fb36",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "df3f77db-5d20-4768-ad4b-dea48ecd4bf3",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f16ee3bf-afe4-4577-8791-b4172114c96d",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "aaed909f-43eb-46a9-bfff-6bc3431708af",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b2cb9764-4165-4f80-b50a-a806f21ed59b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c9e07378-0a83-4954-8171-4d701c25ceb2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e39da5f1-931d-4b7c-8986-bd11a905fea6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2b91ff31-80b2-47e7-92ab-d6e984e87e50",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b1baeb67-7e8b-4c7c-84c3-5b9f91fefed1",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "acd49c5e-d3f4-48b3-accd-9a22ebb3c307",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "9ed23135-1c52-4178-90c0-d64bcde6ac72",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d5ce47d5-e51a-4ada-add7-a1df4703d13b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6c02e203-27ba-458d-b762-e6b68fd23ddc",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "89793c09-58ce-4436-80d1-3d59fe48b874",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "cb885f29-4f76-425b-be43-42f7615c0708",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ef6165bd-aa8a-40c3-87ef-9749d717a543",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "78b1466e-63c8-4f58-a4c8-cc22d11876bb",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7087f381-55c6-4d79-9902-08208b500b9e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "38e7f729-6d9e-4bab-9bd6-d6bc9d4407f0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6528b2d9-08d6-4fd9-9771-feae0ea54e82",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3f8fcf3f-1037-493a-a4a1-a10aadc2a8c6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4f074d77-bcd1-4423-bcb0-18dda0bfd164",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "cf998de2-c84c-4763-ac73-4fe004894081",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3dc64818-821f-412b-81a8-572cc15791ad",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1b6880bf-2589-40c5-b609-5c251a0cd5ff",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "350b736a-5c2d-4610-a878-75d63f697010",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b30d601d-7821-4ce1-bb09-9a0dab7afc2b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "07a81f10-8e81-4f97-9353-94de86d58009",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5d781cef-c09c-47bb-8ac7-e0f561030cf4",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "58bb34ef-8f43-4e80-91ba-a35808a002ac",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1f251e9b-c563-4fe6-91db-141f4d173bb3",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ea41b91f-9e41-4716-9819-81d9987abfa8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "67ff6d83-8649-4f7c-bb1b-f9edcd9248a0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b4833a87-a3a5-4e78-b53f-f227ecf00522",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a95f2524-363d-4093-8753-9e843813aec2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d4ef8856-2d10-4dbc-bdeb-d078af934bdb",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "34bf663e-c8cf-4b91-914f-275ec882158c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "90426b84-1722-442f-a876-fdb669a2ea5e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3b645b2b-a619-4660-9a9c-3fd3be680e02",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "17b04acd-17f6-4777-b6d7-53675e0a6c11",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5b2d04aa-eb62-48f2-839a-25c09b320e5c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8d075e89-45ab-495a-a7ff-9656f9790401",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "672e0cb7-b787-4687-9d95-dda19e72cdc6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1e4c4f5e-fbb8-4721-be6c-5f42eb557081",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d47a56f2-2156-4068-91a4-06b4f438568a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0dbb0b4b-253d-4f9b-b000-b48dd92f49a2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d91037d0-94c9-42ce-9e90-93d41e49b61b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8675323f-fa96-48e0-af95-ddac0804b113",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7f840a61-ab64-40d3-8f82-1220eebfea7d",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "646cc5cd-332a-49cc-a18c-f618390b4745",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0dc78f14-d35c-4fc2-b6d0-af68b8f7e15f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "623ac953-e06c-491f-832b-23b3a2ff3e65",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "424f62ad-fb6d-4c3b-8199-8df7471bcd0c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b0b7fae3-be04-4949-998b-97857794e3c1",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ffb4858f-82e2-44d8-a9e2-e3380e86012f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d2beea9d-4710-4f7e-a116-07d21f603599",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7a2db7d6-b8ac-4ca6-b7e8-105342ccbb7f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "9bac78b8-1d3a-409c-afac-3fb70e5f99c0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d53c2d95-9544-4d49-9a4c-c69abdf02878",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "447fa9fb-c9bd-4741-802c-a7112e2a6980",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "603b329e-e5e5-402f-839a-a3fd957854a7",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "45874165-faa2-4111-acc5-6397a171793b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8feab428-8e6d-4512-b63a-da52cd93222d",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5c31b6ec-0619-4f63-9913-895dbddcc727",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "13b922eb-5b01-4733-b52b-c3989906f774",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "cf3bade4-6e26-44f1-a772-1c90d144ec2c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "50bb7a25-f26a-4c38-8016-facd860b8a7c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3d59495a-3fc6-41d7-98fc-d9da028bb749",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "952ea72c-8fec-4740-870f-1e270aef433b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4dffe985-5bd6-46c3-851a-9419cb6616b8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d6b3e415-d9b3-4f10-a167-b3042a364042",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4ee0a75c-b36f-4695-9e1f-e39c31fda39e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d409c839-5527-4ee7-bbf6-2685e414f31c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a811bae9-9037-4afc-b3f1-45676af68357",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "076b6362-ba00-4d57-a464-3eb517c83cc0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4a47fb90-e18d-4de4-97db-4051c1e78fbf",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "36169e62-ff99-41f6-af4e-50f8236fe5a9",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8867fb47-8873-4672-86ef-749eef24bdb3",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "35dbc93d-97a2-4cf2-ae00-781b7f7f0a4f",
+          "pathType": "bezier"
+        }
+      ]
     },
     {
       "id": "07d54dd4-0003-4274-8b59-408635af5789",
