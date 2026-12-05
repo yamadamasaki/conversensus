@@ -9,6 +9,7 @@ import {
   recalculateParentBounds,
   toFlowEdges,
   toFlowNodes,
+  withNodeSize,
 } from '../graphTransform';
 import type { GraphEvent } from './GraphEvent';
 
@@ -266,16 +267,7 @@ export function applyEvent(
         nodes: recalculateParentBounds(
           applyLayoutFits(
             nodes.map((n) =>
-              n.id === event.nodeId
-                ? {
-                    ...n,
-                    style: {
-                      ...n.style,
-                      width: event.to.width,
-                      height: event.to.height,
-                    },
-                  }
-                : n,
+              n.id === event.nodeId ? withNodeSize(n, event.to) : n,
             ),
             event.fitted,
           ),

@@ -3378,3 +3378,38 @@ describe('App 結合: timeline view (#73)', () => {
     expect(within(tree).queryByText(/did:plc:/)).toBeNull();
   });
 });
+
+describe('App 結合: ツリーの並べ方 (#443)', () => {
+  /** サイドバーに出ている File の名前を、画面の上から順に */
+  const fileOrder = (names: string[]) =>
+    names
+      .map((name) => ({ name, el: screen.getByText(name, { exact: true }) }))
+      .sort((a, b) =>
+        a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1,
+      )
+      .map(({ name }) => name);
+
+  test('名前順に切り替えると File が名前で並び、再読み込みしても端末が覚えている', async () => {
+    await world.activate('solo');
+    render(<App />);
+    const user = userEvent.setup();
+    await createFile(user, 'beta');
+    await createFile(user, 'alpha');
+    // 既定は作った順
+    expect(fileOrder(['beta', 'alpha'])).toEqual(['beta', 'alpha']);
+
+    await user.selectOptions(
+      screen.getByLabelText('Folder・File・Sheet の並べ方'),
+      'name-asc',
+    );
+    expect(fileOrder(['beta', 'alpha'])).toEqual(['alpha', 'beta']);
+
+    cleanup();
+    await world.activate('solo');
+    render(<App />);
+    await screen.findByText('beta', { exact: true }, WIRING_TIMEOUT);
+    expect(fileOrder(['beta', 'alpha'])).toEqual(['alpha', 'beta']);
+  });
+});

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { ReactNode } from 'react';
 import { IMAGE_PROPERTY_KEY, IMAGE_URL_PROPERTY_KEY } from './images/imageBlob';
 import type { LocalBackend } from './local/backend';
 
@@ -20,6 +21,8 @@ mock.module('@xyflow/react', () => ({
   Handle: mockHandle,
   // biome-ignore lint/suspicious/noExplicitAny: テスト用スタブ
   NodeResizer: (_props: any) => null,
+  // NodeToolbar は React Flow の store を読む。中身 (fit のボタン, #440) だけを描く
+  NodeToolbar: ({ children }: { children: ReactNode }) => <>{children}</>,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
   useReactFlow: () => ({ getNode: mockGetNode }),
 }));
@@ -125,9 +128,54 @@ describe('ImageNode', () => {
 
   beforeEach(() => {
     cleanup();
-    mockGetNode.mockClear();
+    mockGetNode.mockReset();
     mockDispatch.mockClear();
     mockHandle.mockClear();
+  });
+
+  describe('fit (#440)', () => {
+    const fitButton = () => screen.queryByTitle(messages().graph.fitNodeTitle);
+    /** 画像が読めた (元の大きさが分かった) ことにする。happy-dom は画像を読まない */
+    const loaded = (width: number, height: number) => {
+      const img = screen.getByRole('img');
+      Object.defineProperty(img, 'naturalWidth', { value: width });
+      Object.defineProperty(img, 'naturalHeight', { value: height });
+    };
+
+    it('選んだときだけ fit のボタンを出す', () => {
+      const { rerender } = render(<ImageNode {...makeProps()} />);
+      expect(fitButton()).toBeNull();
+      rerender(<ImageNode {...makeProps()} selected />);
+      expect(fitButton()).not.toBeNull();
+    });
+
+    it('押すと、画像の元の大きさ (+ 枠の分) への NODE_RESIZED を出す', () => {
+      // biome-ignore lint/suspicious/noExplicitAny: テスト用 Node スタブ
+      mockGetNode.mockImplementation((): any => ({
+        measured: { width: 200, height: 150 },
+      }));
+      render(<ImageNode {...makeProps()} selected />);
+      loaded(640, 480);
+      fireEvent.click(fitButton() as HTMLElement);
+      // happy-dom は配置を計算しないので枠の分は 0。足し方は nodeFit.test.ts
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'NODE_RESIZED',
+          from: { width: 200, height: 150 },
+          to: { width: 640, height: 480 },
+        }),
+      );
+    });
+
+    it('画像がまだ読めていなければ何もしない', () => {
+      // biome-ignore lint/suspicious/noExplicitAny: テスト用 Node スタブ
+      mockGetNode.mockImplementation((): any => ({
+        measured: { width: 200, height: 150 },
+      }));
+      render(<ImageNode {...makeProps()} selected />);
+      fireEvent.click(fitButton() as HTMLElement);
+      expect(mockDispatch).not.toHaveBeenCalled();
+    });
   });
 
   describe('ghost (削除予定表示)', () => {

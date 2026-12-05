@@ -3,9 +3,9 @@
  * (`GlobalSearchDialog`, #248) で同じに見せる
  */
 
+import type { SearchHit } from '@conversensus/shared';
 import { messages } from '../i18n/messages';
 import { color, font } from '../theme';
-import type { SearchHit } from './searchSheet';
 
 /** 欄の名前。仕様の結果一覧が出す「要素の種類 (node/edge, label/content/property)」 */
 function fieldLabel(field: SearchHit['field']): string {

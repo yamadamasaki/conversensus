@@ -9,10 +9,10 @@
 import type {
   EffectiveEntry,
   KindPropertyLabel,
+  SearchHit,
   TemplatePropertyLabel,
 } from '@conversensus/shared';
 import type { GraphEvent } from '../events/GraphEvent';
-import type { SearchHit } from '../search/searchSheet';
 
 /** 外から呼ぶ操作。`GraphEditor` が描かれている間だけ渡される */
 export type GraphEditorControls = {

@@ -13,9 +13,9 @@ import {
   type LocalStore,
   ReceivedBatchSchema,
   StoredBatchSchema,
+  searchFiles,
 } from '@conversensus/shared';
 import { z } from 'zod';
-import { searchFiles } from '../search/searchFiles';
 import type { LocalBackend } from './backend';
 
 /** 自分が書く batch。知らない op はありえない */

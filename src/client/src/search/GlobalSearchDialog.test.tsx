@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import type {
   FileId,
+  FileSearchHit,
+  FileSearchResult,
   GraphFileListItem,
   NodeId,
   SheetId,
@@ -16,7 +18,6 @@ import {
 import type { FolderTree } from '../folders/folderTree';
 import { messages } from '../i18n/messages';
 import { GlobalSearchDialog } from './GlobalSearchDialog';
-import type { FileSearchHit, FileSearchResult } from './searchFiles';
 
 const GLOBAL_SEARCH_LABEL = messages().search.global;
 

@@ -31,7 +31,7 @@ GraphEvent を React Flow のノード/エッジ配列に適用した結果を�
 | EDGE_RELABELED | label 更新 |
 | NODE_PROPERTIES_CHANGED | data.properties へ **from → to の差分**を当てる。`from` と一致していれば `to` のとおりになり、`from` が知らないプロパティは残る。`to` が空なら `from` にあったものが消える (#208) |
 | NODE_MOVED | position 更新 |
-| NODE_RESIZED | style.width/height 更新 |
+| NODE_RESIZED | style.width/height 更新。手で縮めた後 (`NodeResizer` が node の width/height を直に書いた) でも、それを消して style の大きさを効かせる (#440: fit が再読み込みまで効かなかった) |
 | EDGE_STYLE_CHANGED | data に style マージ・既存 data 保持 |
 | NODE_STYLE_CHANGED | style にマージ・既存 style 保持 |
 | EDGE_LABEL_MOVED | labelOffsetX/Y 更新 |

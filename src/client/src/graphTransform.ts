@@ -179,6 +179,24 @@ export function fromFlowNodes(nodes: Node[]): {
 }
 
 /**
+ * node の大きさを替える。大きさは **`style` だけ**に持たせる (op-log から組み直した node と同じ形)。
+ *
+ * React Flow の `NodeResizer` は手で縮めると node の `width`/`height` を直に書き、そちらが `style` より
+ * 優先される。残すと、後から `style` で替えた大きさ (fit・undo・group の広がり) が画面に出ず、
+ * 再読み込みするまで手で変えた大きさのままになる (#440 の実機で発覚)。だからここで消す
+ */
+export function withNodeSize(
+  node: Node,
+  size: { width?: number; height?: number },
+): Node {
+  const { width: _width, height: _height, ...rest } = node;
+  return {
+    ...rest,
+    style: { ...node.style, width: size.width, height: size.height },
+  };
+}
+
+/**
  * 親 group を広げた分 (#250, `LayoutFit`) を node に当てる。置き場所はそのまま、大きさは
  * 持っているときだけ替える
  */
@@ -196,13 +214,10 @@ export function applyLayoutFits(
   return nodes.map((node) => {
     const box = byId.get(node.id);
     if (!box) return node;
-    return {
-      ...node,
-      position: { x: box.x, y: box.y },
-      ...(box.width !== undefined || box.height !== undefined
-        ? { style: { ...node.style, width: box.width, height: box.height } }
-        : {}),
-    };
+    const moved = { ...node, position: { x: box.x, y: box.y } };
+    return box.width !== undefined || box.height !== undefined
+      ? withNodeSize(moved, box)
+      : moved;
   });
 }
 
@@ -294,14 +309,16 @@ export function recalculateParentBounds(nodes: Node[]): Node[] {
   return nodes.map((node) => {
     const adj = adjustments.get(node.id);
     if (adj) {
-      return {
-        ...node,
-        position: {
-          x: node.position.x - adj.dx,
-          y: node.position.y - adj.dy,
+      return withNodeSize(
+        {
+          ...node,
+          position: {
+            x: node.position.x - adj.dx,
+            y: node.position.y - adj.dy,
+          },
         },
-        style: { ...node.style, width: adj.newWidth, height: adj.newHeight },
-      };
+        { width: adj.newWidth, height: adj.newHeight },
+      );
     }
     if (node.parentId) {
       const padj = adjustments.get(node.parentId);

@@ -20,7 +20,13 @@ import { AuthorAvatars, NODE_AVATAR_CORNER } from './graph/AuthorAvatars';
 import { DiffMark } from './graph/DiffMark';
 import { useGraphNodeHandlers } from './graph/graphNodeContext';
 import { useKindPlaceholder } from './graph/kindLabelContext';
+import {
+  frameMeasurer,
+  NodeFitButton,
+  useNodeFit,
+} from './graph/NodeFitButton';
 import { FloatingNodeLabel, NodeLabel } from './graph/NodeLabel';
+import { goldenFit, MARKDOWN_FIT_BOUNDS } from './graph/nodeFit';
 import { useInlineEdit } from './hooks/useInlineEdit';
 import { useMessages } from './i18n/messages';
 import { MARKDOWN_COMPONENTS } from './markdownComponents';
@@ -63,6 +69,19 @@ export function EditableNode({ id, data, selected }: NodeProps) {
       }
     },
     [dispatch, id],
+  );
+
+  /** 本文の枠。fit (#440) で、幅を変えたときの高さを測る */
+  const frameRef = useRef<HTMLDivElement>(null);
+  const fit = useNodeFit(
+    id,
+    useCallback(
+      () =>
+        frameRef.current
+          ? goldenFit(frameMeasurer(frameRef.current), MARKDOWN_FIT_BOUNDS)
+          : undefined,
+      [],
+    ),
   );
 
   const content = String(data.content ?? '');
@@ -221,12 +240,14 @@ export function EditableNode({ id, data, selected }: NodeProps) {
         onResizeEnd={onResizeEnd}
       />
       <Handle type="source" position={Position.Top} id="source-top" />
+      {selected && !readOnly && !editing && <NodeFitButton onFit={fit} />}
       {!label && <FloatingNodeLabel>{labelSlot}</FloatingNodeLabel>}
       {/* 書いた人 (#354)。右下の角に重ねる (左上は種別の label が浮く) */}
       <AuthorAvatars elementId={id} style={NODE_AVATAR_CORNER} />
       {diffType && <DiffMark diffType={diffType} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: ノードコンテナはダブルクリックで編集を開始する */}
       <div
+        ref={frameRef}
         data-node-body
         data-node-frame
         style={{

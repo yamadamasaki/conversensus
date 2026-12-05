@@ -10,7 +10,7 @@
  * (`storeBackend.searchFiles`) — 全 File を畳み込むので、main に File を運ばない。
  */
 
-import type { FileId, GraphFile, SheetId } from '@conversensus/shared';
+import type { FileId, GraphFile, SheetId } from '../schemas';
 import { type SearchHit, type SearchOptions, searchSheet } from './searchSheet';
 
 /** 当たった 1 件と、それがある File と Sheet */

@@ -172,6 +172,11 @@ export const ja = {
     nameSearchPlaceholder: '名前で探す (File・Sheet・Folder)',
     nameSearchLabel: 'File・Sheet・Folder を名前で探す',
     globalSearch: 'File をまたいで中身も探す (⌘⇧F)',
+    treeOrderLabel: 'Folder・File・Sheet の並べ方',
+    treeOrder: {
+      created: { asc: '作った順', desc: '新しい順' },
+      name: { asc: '名前順', desc: '名前の逆順' },
+    },
     noNameMatch: (query: string) => `「${query}」に当たる名前はありません`,
     logout: 'ログアウト',
     login: 'ATProto ログイン',
@@ -481,6 +486,8 @@ export const ja = {
     graphNode: 'グラフ',
     /** graph node の名前を変える口 (#402)。ダブルクリックは Sheet を開くので、別に出す */
     renameGraphNode: '名前を変える',
+    fitNode: 'fit',
+    fitNodeTitle: '中身に合わせた大きさにする (undo できる)',
     graphNodeHint:
       'ダブルクリックで開く。名前は、選んで「名前を変える」か Enter / F2 で変えられる',
   },

@@ -773,3 +773,10 @@ happy-dom の既定の URL (`about:blank`) では fragment を書けないので
 
 作る途中で、branch の commit の切断面が trunk の actor を含まず、その時点の姿が「見つからない」ことがここで
 見つかった (`buildTimeline.test.md`)。強調が URL に載ることも見るので、Deep Link と同じく fragment を書ける URL で開く。
+
+## ツリーの並べ方 (#443)
+
+1 端末・未ログインで File を beta → alpha の順に作る。既定 (作った順) では beta が上にある。サイドバーの
+並べ方を「名前順」にすると alpha が上に来る。**再読み込みの後も名前順のまま**である (端末の `localStorage`)。
+並べ方の規則 (Folder の入れ子・Sheet・同名の扱い) は `folders/treeOrder.test.ts` で見る。ここでは選択欄・
+`useTreeOrder`・ツリーの描画が一周することだけを見る。

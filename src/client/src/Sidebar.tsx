@@ -45,8 +45,16 @@ import {
   folderPaths,
   isEmptyFolder,
 } from './folders/folderTree';
+import {
+  orderItems,
+  orderTree,
+  TREE_ORDER_DIRECTIONS,
+  TREE_ORDER_KEYS,
+  type TreeOrder,
+} from './folders/treeOrder';
 import { GuideLink } from './GuideLink';
 import { useLocalOnlyFiles } from './hooks/useLocalOnlyFiles';
+import { useTreeOrder } from './hooks/useTreeOrder';
 import { LanguageSwitcher } from './i18n/LanguageSwitcher';
 import { messages, useMessages } from './i18n/messages';
 import { LocalOnlyBanner } from './LocalOnlyBanner';
@@ -216,6 +224,11 @@ function shareTitle(share: FileSharing | null): string {
   return t.participants;
 }
 
+/** 選べる並べ方。鍵 × 向きのすべて */
+const TREE_ORDER_CHOICES: readonly TreeOrder[] = TREE_ORDER_KEYS.flatMap(
+  (key) => TREE_ORDER_DIRECTIONS.map((direction) => ({ key, direction })),
+);
+
 export function Sidebar({
   files,
   folders,
@@ -291,6 +304,11 @@ export function Sidebar({
     files,
     nameQuery,
   );
+  /** ツリーの並べ方 (#443)。Folder・File・Sheet すべてに同じ並びを当てる。端末ごとに覚える */
+  const [treeOrder, setTreeOrder] = useTreeOrder();
+  /** Sheet の並び。並べ替えは毎回元の並び (作った順) から作る (treeOrder.ts) */
+  const orderedSheets = <S extends { name: string }>(sheets: readonly S[]) =>
+    orderItems(sheets, treeOrder, { name: (s) => s.name });
   /** 保存領域が守られていないなら、端末だけの File が消されうる (#263) */
   const storageAtRisk = usePersistenceState() === 'notPersisted';
   const showAlert = (message: string) =>
@@ -520,7 +538,9 @@ export function Sidebar({
             aria-label={t.sidebar.matchedSheets(f.name)}
             style={{ listStyle: 'none', margin: 0, padding: 0 }}
           >
-            {(nameFilter.matchedSheets.get(f.id as FileId) ?? []).map((s) => (
+            {orderedSheets(
+              nameFilter.matchedSheets.get(f.id as FileId) ?? [],
+            ).map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
@@ -551,7 +571,7 @@ export function Sidebar({
         {/* シート一覧 (展開時) */}
         {isExpanded && fileData && (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {fileData.sheets.map((s) => {
+            {orderedSheets(fileData.sheets).map((s) => {
               const isActiveSheet = activeSheetId === s.id;
               const kind = sheetKindOf(s);
               // template graph と metagraph は branch を切れない (仕様。versioning の対象ではない)
@@ -936,11 +956,15 @@ export function Sidebar({
   };
 
   const fileById = new Map(files.map((f) => [f.id, f]));
-  /** 描くツリー。名前で絞っていれば絞った後のもの (#249) */
-  const shownTree = nameFilter?.tree ?? {
-    folders: folders?.tree.folders ?? [],
-    files: folders?.tree.files ?? files.map((f) => f.id as FileId),
-  };
+  /** 描くツリー。名前で絞っていれば絞った後のもの (#249)。選んだ並べ方で並べる (#443) */
+  const shownTree = orderTree(
+    nameFilter?.tree ?? {
+      folders: folders?.tree.folders ?? [],
+      files: folders?.tree.files ?? files.map((f) => f.id as FileId),
+    },
+    treeOrder,
+    (id) => fileById.get(id)?.name ?? '',
+  );
 
   /** Folder の行と、その中身 (下位の Folder → File)。折り畳めば中身を出さない */
   const renderFolder = (
@@ -1156,6 +1180,29 @@ export function Sidebar({
             fontSize: font.body,
           }}
         />
+        {/* 並べ方 (#443)。作成順・名前順 × 昇順・降順の 4 つから選ぶ */}
+        <select
+          aria-label={t.sidebar.treeOrderLabel}
+          title={t.sidebar.treeOrderLabel}
+          value={`${treeOrder.key}-${treeOrder.direction}`}
+          onChange={(e) => {
+            const [key, direction] = e.target.value.split('-');
+            const order = TREE_ORDER_CHOICES.find(
+              (o) => o.key === key && o.direction === direction,
+            );
+            if (order) setTreeOrder(order);
+          }}
+          style={{ fontSize: font.body, maxWidth: '40%' }}
+        >
+          {TREE_ORDER_CHOICES.map((o) => (
+            <option
+              key={`${o.key}-${o.direction}`}
+              value={`${o.key}-${o.direction}`}
+            >
+              {t.sidebar.treeOrder[o.key][o.direction]}
+            </option>
+          ))}
+        </select>
         {/* 中身まで探す口は別のダイアログ (#248)。⌘⇧F でも開く */}
         {onOpenGlobalSearch && (
           <IconButton

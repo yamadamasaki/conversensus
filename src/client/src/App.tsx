@@ -1,3 +1,4 @@
+import type { FileSearchHit } from '@conversensus/shared';
 import {
   addressKey,
   appliedTemplateRefs,
@@ -116,7 +117,6 @@ import type { TemplateDetach, TemplateUpdate } from './SettingsPopup';
 import { type OpenOptions, Sidebar } from './Sidebar';
 import { SidePanel } from './SidePanel';
 import { GlobalSearchDialog } from './search/GlobalSearchDialog';
-import type { FileSearchHit } from './search/searchFiles';
 import { openForksOf } from './sync/forkArrival';
 import {
   carryChecks,

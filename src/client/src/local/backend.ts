@@ -19,15 +19,15 @@ import type {
   BlobCid,
   ConversensusFile,
   FileId,
+  FileSearchResult,
   GraphFile,
   GraphFileListItem,
   Lamport,
   LocalActorBatchCount,
   MimeType,
+  SearchOptions,
   StoredBlob,
 } from '@conversensus/shared';
-import type { FileSearchResult } from '../search/searchFiles';
-import type { SearchOptions } from '../search/searchSheet';
 
 export interface LocalBackend {
   /** 一覧 (削除済み・0 シートを除く) */

@@ -64,6 +64,12 @@ const HANDLE_OF: Record<Position, string> = {
   [Position.Right]: 'source-right',
 };
 
+/** 自己ループの端の辺 (位置は使わない) */
+const SELF_LOOP_SIDES = {
+  source: { position: Position.Top },
+  target: { position: Position.Right },
+} as const;
+
 /** edge の両端の node の、位置と大きさと持っている接続点の id */
 export type NodeShape = { rect: Rect; handleIds: ReadonlySet<string> };
 
@@ -91,7 +97,12 @@ export function withFacingHandles<E extends HandledEdge>(
     const source = shapeOf(e.source);
     const target = shapeOf(e.target);
     if (!source || !target) return e;
-    const anchors = facingAnchors(source.rect, target.rect);
+    // 自己ループは向かい合う辺が無い (中心の差が 0 で右辺 → 左辺になり、線が node を横切って隠れる)。
+    // 上辺から出て右辺に戻す (#438、線の形は selfLoop.ts)
+    const anchors =
+      e.source === e.target
+        ? SELF_LOOP_SIDES
+        : facingAnchors(source.rect, target.rect);
     const sourceHandle = HANDLE_OF[anchors.source.position];
     const targetHandle = HANDLE_OF[anchors.target.position];
     if (

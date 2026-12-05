@@ -825,6 +825,23 @@ describe('NODE_RESIZED', () => {
     expect(nodes[0].style).toMatchObject({ width: 240, height: 120 });
     expect(nodes[1].style).toBeUndefined();
   });
+
+  it('手で縮めた後の node (NodeResizer が width/height を直に書いた) にも効く (#440)', () => {
+    // React Flow は node の width/height を style より優先する。残すと替えた大きさが画面に出ない
+    const resizedByHand = { ...n1, width: 300, height: 200 };
+    const event: GraphEvent = {
+      ...base,
+      category: 'layout',
+      type: 'NODE_RESIZED',
+      nodeId: 'n1' as NodeId,
+      from: { width: 300, height: 200 },
+      to: { width: 240, height: 120 },
+    };
+    const { nodes } = applyEvent(event, [resizedByHand, n2], []);
+    expect(nodes[0].style).toMatchObject({ width: 240, height: 120 });
+    expect(nodes[0].width).toBeUndefined();
+    expect(nodes[0].height).toBeUndefined();
+  });
 });
 
 // --- presentation イベント ---

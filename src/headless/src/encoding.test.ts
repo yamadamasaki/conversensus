@@ -10,7 +10,7 @@ import {
   TemplateSchema,
 } from '@conversensus/shared';
 import fc from 'fast-check';
-import { encodeFile } from './encoding';
+import { encodeFile, encodeSearch, encodeSheet } from './encoding';
 
 // --- テスト専用の読み戻し -----------------------------------------------------------
 // 本体には逆向きを作らない (設計 D4)。ここでは「注釈を除いた行から元が復元できる」ことを
@@ -540,5 +540,70 @@ describe('encodeFile', () => {
     expect(lines[at + 1]?.trim()).toBe('# module の注釈');
     expect(text.match(/# module の注釈/g)).toHaveLength(1);
     expect(encodeFile(example)).not.toContain('# module の注釈');
+  });
+});
+
+describe('encodeSheet (#439)', () => {
+  const OTHER = '88888888-8888-4888-8888-888888888888';
+  const twoSheets = {
+    ...example,
+    sheets: [
+      ...example.sheets,
+      { id: OTHER, name: '別の Sheet', nodes: [], edges: [] },
+    ],
+  } as unknown as GraphFile;
+
+  test('指した Sheet の行だけを、File の見出しと一緒に出す (template の注釈もその Sheet の分だけ)', () => {
+    const templates = (sheet: { id: string }) =>
+      sheet.id === SHEET ? [toulmin] : [];
+    const other = encodeSheet(twoSheets, OTHER, templates) ?? '';
+    expect(other).toContain(`file ${FILE}`);
+    expect(other).toContain(`sheet ${OTHER}`);
+    expect(other).not.toContain(`sheet ${SHEET}`);
+    expect(other).not.toContain('# template');
+    expect(encodeSheet(twoSheets, SHEET, templates)).toContain('# template');
+  });
+
+  test('無い Sheet は undefined', () => {
+    expect(encodeSheet(example, OTHER)).toBeUndefined();
+  });
+
+  test('性質: どの Sheet を読んでも、注釈を除いた行から File の見出しとその Sheet が欠けなく復元できる', () => {
+    fc.assert(
+      fc.property(fileArb, fc.nat(), (file, pick) => {
+        const ids = file.sheets.map((s) => s.id);
+        fc.pre(ids.length > 0 && new Set(ids).size === ids.length);
+        const sheet = file.sheets[pick % file.sheets.length] as Sheet;
+        const text = encodeSheet(file, sheet.id, () => [toulmin]) ?? '';
+        expect(normalize(decode(text))).toEqual(
+          normalize(plain({ ...file, sheets: [sheet] })),
+        );
+      }),
+    );
+  });
+});
+
+describe('encodeSearch (#439)', () => {
+  test('当たった node・edge を、id・Sheet・欄・抜粋とともに 1 件 1 行で出す', () => {
+    const text = encodeSearch(example, '支え');
+    expect(text.split('\n')).toEqual([
+      '# 当たり 1 件',
+      `edge ${EDGE} sheet ${SHEET} "議論" label "支える"`,
+    ]);
+  });
+
+  test('本文は改行を含んでも 1 行に収まり、大文字・小文字を区別しない。system の property には当てない', () => {
+    expect(encodeSearch(example, '落ちない')).toContain(
+      `node ${GROUND} sheet ${SHEET} "議論" content "生産性が\\n落ちない"`,
+    );
+    // app.conversensus.image の値 { cid: 'x' } には当たらない
+    expect(encodeSearch(example, 'cid')).toBe('# 当たり 0 件');
+  });
+
+  test('上限で打ち切ったら見出しでそう言う', () => {
+    // 「る」は本文 (週休 3 日にする) と edge の label (支える) の 2 件に当たる
+    const lines = encodeSearch(example, 'る', 1).split('\n');
+    expect(lines[0]).toContain('打ち切った (上限 1)');
+    expect(lines).toHaveLength(2);
   });
 });

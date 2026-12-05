@@ -23,6 +23,7 @@ import {
   edgeLabelZIndex,
 } from './graph/edgeLabelZIndex';
 import { useEdgeViolation, useKindLabel } from './graph/kindLabelContext';
+import { selfLoopPath } from './graph/selfLoop';
 import { DEFAULT_EDGE_PATH_TYPE } from './graphTransform';
 import { useInlineEdit } from './hooks/useInlineEdit';
 import { useLocale, useMessages } from './i18n/messages';
@@ -77,14 +78,17 @@ export function EditableLabelEdge({
 
   const pathType =
     (data?.pathType as EdgePathType | undefined) ?? DEFAULT_EDGE_PATH_TYPE;
-  const [edgePath, labelX, labelY] = getEdgePath(pathType, {
+  const ends = {
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
-  });
+  };
+  // 自己ループは線の種類によらず node の外を回る弧にする。既定の線は node の裏に隠れる (#438)
+  const [edgePath, labelX, labelY] =
+    source === target ? selfLoopPath(ends) : getEdgePath(pathType, ends);
 
   // label を線と同じ重なり順にする。しないと group の中の edge の label が group の背景に隠れる
   const zIndex = edgeLabelZIndex({

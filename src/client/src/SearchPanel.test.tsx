@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import type { SearchHit } from './search/searchSheet';
+import type { SearchHit } from '@conversensus/shared';
 
 const { render, screen, fireEvent, cleanup } = await import(
   '@testing-library/react'
