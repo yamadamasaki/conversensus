@@ -22,6 +22,7 @@ export * from './events/project';
 export * from './events/properties';
 export * from './events/sheetKind';
 export * from './events/unified';
+export * from './graph/neighborhood';
 export * from './migrations';
 export * from './schemas';
 export * from './search/searchFiles';
