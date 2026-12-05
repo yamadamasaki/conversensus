@@ -38,6 +38,7 @@ const { render, screen, fireEvent, cleanup } = await import(
   '@testing-library/react'
 );
 const { EditableLabelEdge } = await import('./EditableLabelEdge');
+const { selfLoopPath } = await import('./graph/selfLoop');
 const { EdgeViolationProvider, KindLabelProvider } = await import(
   './graph/kindLabelContext'
 );
@@ -274,6 +275,24 @@ describe('EditableLabelEdge', () => {
     render(<EditableLabelEdge {...makeProps('is-part-of')} />);
     const button = screen.getByText('is-part-of').closest('button');
     expect(button?.style.zIndex).toBe('1');
+  });
+
+  it('自己ループは線の種類によらず node の外を回る弧で描き、label もその弧の上に置く (#438)', () => {
+    const props = {
+      ...makeProps('precedes'),
+      target: 'node-a',
+      sourceX: 100,
+      sourceY: 0,
+      sourcePosition: 'top',
+      targetX: 200,
+      targetY: 50,
+      targetPosition: 'right',
+    };
+    render(<EditableLabelEdge {...props} />);
+    const [, x, y] = selfLoopPath(props);
+    const button = screen.getByText('precedes').closest('button');
+    // 既定の線 (getBezierPath の差し替えは (50, 50)) ではなく、弧の真ん中に label が来る
+    expect(button?.style.transform).toContain(`translate(${x}px,${y}px)`);
   });
 
   it('group の外どうしの edge の label は重なり順 0 (node の下)', () => {

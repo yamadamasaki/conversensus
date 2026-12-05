@@ -119,6 +119,17 @@ describe('withFacingHandles (表示だけの接続点、段 2 の実機の確認
     });
   });
 
+  it('自己ループには上辺 → 右辺を当てる (向かい合う辺が無い、#438)', () => {
+    const [loop] = withFacingHandles(
+      [{ source: 'left', target: 'left' }],
+      shapeOf,
+    );
+    expect(loop).toMatchObject({
+      sourceHandle: 'source-top',
+      targetHandle: 'source-right',
+    });
+  });
+
   it('人が選んだ端・測られていない node・接続点の無い node (group) は、そのままのオブジェクトを返す', () => {
     const chosen = {
       source: 'left',
