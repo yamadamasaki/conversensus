@@ -24,6 +24,8 @@ export * from './events/sheetKind';
 export * from './events/unified';
 export * from './migrations';
 export * from './schemas';
+export * from './search/searchFiles';
+export * from './search/searchSheet';
 export * from './template/applied';
 export * from './template/effective';
 export * from './template/fold';

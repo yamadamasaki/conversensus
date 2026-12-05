@@ -7,7 +7,7 @@ import {
   type Sheet,
   SheetIdSchema,
   SYSTEM_PROPERTY_PREFIX,
-} from '@conversensus/shared';
+} from '../index';
 import { SNIPPET_CONTEXT, searchSheet } from './searchSheet';
 
 const SOURCE = NodeIdSchema.parse(crypto.randomUUID());

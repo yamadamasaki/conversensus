@@ -12,12 +12,12 @@
  */
 
 import type { Sheet } from '@conversensus/shared';
+import { type SearchHit, searchSheet } from '@conversensus/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type {
   GraphEditorControls,
   PropertyTarget,
 } from '../graph/editorControls';
-import { type SearchHit, searchSheet } from '../search/searchSheet';
 import { safeLocalStorage } from '../sync/safeStorage';
 import { type GroupAbility, NO_GROUP_ABILITY } from './useGroupNodes';
 

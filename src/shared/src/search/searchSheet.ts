@@ -19,14 +19,9 @@
  * 出てくるが、仕様が対象としているのは自分の projection であって履歴ではない。
  */
 
-import {
-  type GraphEdge,
-  type GraphNode,
-  type PropertyName,
-  type PropertyType,
-  propertyCategory,
-  type Sheet,
-} from '@conversensus/shared';
+import { type PropertyType, propertyCategory } from '../events/properties';
+import type { PropertyName } from '../events/unified';
+import type { GraphEdge, GraphNode, Sheet } from '../schemas';
 
 /** ヒットした場所。仕様の結果一覧が出す「要素の種類」の後半にあたる */
 export type SearchField = 'label' | 'content' | 'property';

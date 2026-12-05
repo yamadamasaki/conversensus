@@ -12,7 +12,12 @@
  * 型は「入力」(visual language §6.1): Esc と外側のクリックで閉じる。
  */
 
-import type { GraphFileListItem } from '@conversensus/shared';
+import type {
+  FileSearchHit,
+  FileSearchResult,
+  GraphFileListItem,
+  SearchOptions,
+} from '@conversensus/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { FolderTree } from '../folders/folderTree';
 import { useMessages } from '../i18n/messages';
@@ -21,8 +26,6 @@ import { Dialog } from '../ui/Dialog';
 import { HitText, hitKeyOf } from './HitText';
 import { NameHighlight } from './NameHighlight';
 import { type NameHit, nameHits } from './nameHits';
-import type { FileSearchHit, FileSearchResult } from './searchFiles';
-import type { SearchOptions } from './searchSheet';
 
 /** 打ち終わりを待つ時間。1 文字ごとに全 File を畳み込まない */
 export const CONTENT_SEARCH_DELAY_MS = 250;

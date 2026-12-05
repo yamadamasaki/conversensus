@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { color, font, radius, shadow } from './theme';
 import { ICON_SIZE_SM } from './ui/Button';
+
 /**
  * シート内検索の画面 (step2 Phase 7 S2)
  *
@@ -21,10 +22,10 @@ import { ICON_SIZE_SM } from './ui/Button';
  * 隅に浮かべ、閉じる操作を人に委ねる。
  */
 
+import type { SearchHit } from '@conversensus/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useMessages } from './i18n/messages';
 import { HitText, hitKeyOf } from './search/HitText';
-import type { SearchHit } from './search/searchSheet';
 
 /** 検索窓と結果一覧の重なり順。ダイアログ (1000) より下、通知 (900) より下 */
 export const SEARCH_Z_INDEX = 800;

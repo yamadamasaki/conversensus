@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
+import fc from 'fast-check';
 import {
   type FileId,
   type GraphFile,
   type GraphNode,
   NodeIdSchema,
   type SheetId,
-} from '@conversensus/shared';
-import fc from 'fast-check';
+} from '../index';
 import { searchFiles } from './searchFiles';
 import { searchSheet } from './searchSheet';
 

@@ -47,7 +47,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { color, font, radius, space } from './theme';
 import '@xyflow/react/dist/style.css';
-import type { FileId, Sheet } from '@conversensus/shared';
+import type { FileId, SearchHit, Sheet } from '@conversensus/shared';
 import { AlertDialog } from './AlertDialog';
 import { EdgeContextMenu } from './EdgeContextMenu';
 import { EdgeKindMenu } from './EdgeKindMenu';
@@ -123,7 +123,6 @@ import { NodeActionMenu } from './nodeActions/NodeActionMenu';
 import { useNodeActions } from './nodeActions/useNodeActions';
 import { addablePropertyNames } from './property/propertyRows';
 import { useReadOnly } from './readOnlyContext';
-import type { SearchHit } from './search/searchSheet';
 
 /** 検索結果から要素へ寄せるときの拡大率 (step2 Phase 7) */
 const REVEAL_ZOOM = 1.2;
