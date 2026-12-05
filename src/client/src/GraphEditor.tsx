@@ -53,6 +53,7 @@ import { EdgeContextMenu } from './EdgeContextMenu';
 import { EdgeKindMenu } from './EdgeKindMenu';
 import { EventDispatchContext } from './EventDispatchContext';
 import { type GraphEvent, makeEventBase } from './events/GraphEvent';
+import { arrangeNodes } from './graph/arrange';
 import { ConnectionsPanel } from './graph/ConnectionsPanel';
 import { contentOf, createChangeGate } from './graph/changeGate';
 import { DuplicateKindsWarning } from './graph/DuplicateKindsWarning';
@@ -1055,6 +1056,16 @@ function GraphEditorInner({
     select: selectIds,
   });
 
+  /** 「整える」(#444): 2 つ以上選んでいればそれら、でなければ Sheet 全体の重なりを解く。undo は 1 回 */
+  const arrangeOverlaps = useCallback(() => {
+    if (readOnly) return;
+    const ns = getNodes();
+    const selected = new Set(ns.filter((n) => n.selected).map((n) => n.id));
+    const boxes = arrangeNodes(ns, selected);
+    if (boxes.length === 0) return;
+    dispatch({ ...makeEventBase('layout'), type: 'NODES_ARRANGED', boxes });
+  }, [readOnly, getNodes, dispatch]);
+
   const handleExportPng = useCallback(() => {
     void exportPng(getNodes(), fileNameRef.current, sheetRef.current.name);
   }, [getNodes]);
@@ -1066,6 +1077,7 @@ function GraphEditorInner({
     redo,
     groupSelectedNodes,
     ungroupSelectedNodes,
+    arrangeOverlaps,
     handleExportPng,
     handleReveal,
     applyPropertyChange,
@@ -1083,6 +1095,7 @@ function GraphEditorInner({
       redo: () => latestRef.current.redo(),
       groupSelected: () => latestRef.current.groupSelectedNodes(),
       ungroupSelected: () => latestRef.current.ungroupSelectedNodes(),
+      arrange: () => latestRef.current.arrangeOverlaps(),
       exportPng: () => latestRef.current.handleExportPng(),
       reveal: (hit) => latestRef.current.handleReveal(hit),
       setProperty: (name, value) =>

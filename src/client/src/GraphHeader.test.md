@@ -22,6 +22,11 @@
 - 狭い画面では「PNG で書き出す」を `Ellipsis` の「その他の操作」メニューに入れ、選べば働き、
   メニューは閉じる
 
+### 整える (#444)
+
+- 「整える」は group の操作 (まとめる・解く) の隣にあり、押せば `controls.arrange` を呼ぶ。何を動かすかは
+  `graph/arrange.test.md` が見る
+
 ### 幅に合わせた畳み (利用者の指摘 2026-10-12)
 
 - 幅が十分なら何も畳まず、「…」も出さない
@@ -61,4 +66,4 @@ iPhone の幅では、文字のボタンを並べるとヘッダが溢れ、右�
 
 - `GraphHeader` だけを描き、`compact` を切り替えて比べる。幅の段の判定は
   `layout/viewportTier.test.ts` が見ている
-- `controls` は使う口 (`exportPng`) だけを持つ偽物にする
+- `controls` は使う口 (`exportPng`・`arrange`) だけを持つ偽物にする

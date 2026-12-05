@@ -15,7 +15,10 @@ afterEach(() => {
 const noop = () => {};
 
 function controls(): GraphEditorControls {
-  return { exportPng: mock(noop) } as unknown as GraphEditorControls;
+  return {
+    exportPng: mock(noop),
+    arrange: mock(noop),
+  } as unknown as GraphEditorControls;
 }
 
 const BRANCH: HeaderBranch = {
@@ -89,6 +92,14 @@ describe('GraphHeader の狭い画面 (visual language §9.2)', () => {
     expect(c.exportPng).toHaveBeenCalledTimes(1);
     // 選んだらメニューは閉じる
     expect(screen.queryByRole('menu', { name: 'その他の操作' })).toBeNull();
+  });
+});
+
+describe('GraphHeader の「整える」(#444)', () => {
+  test('group の操作の隣にあり、押せば重なりを解くよう頼む', () => {
+    const c = renderHeader(false);
+    fireEvent.click(screen.getByRole('button', { name: '整える' }));
+    expect(c.arrange).toHaveBeenCalledTimes(1);
   });
 });
 

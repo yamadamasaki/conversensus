@@ -252,6 +252,16 @@ export type NodeResizedEvent = EventBase & {
   /** 親 group を広げた分 (#250) */
   fitted?: LayoutFit[];
 };
+/**
+ * 「整える」(#444)。重なりを解くために動かした node と、広がった group の、前と後の置き場所。
+ * **1 つの event にまとめて undo を 1 回にする** — node ごとの `NODE_MOVED` に割ると、戻すのに押した数だけ
+ * undo が要る。op-log には node ごとの layout op として 1 つの batch に書く (op の種類は増やさない)
+ */
+export type NodesArrangedEvent = EventBase & {
+  category: 'layout';
+  type: 'NODES_ARRANGED';
+  boxes: LayoutFit[];
+};
 
 // --- 線種と label の位置は layout (共有する、#409)。node の大きさは presentation の名前のまま ---
 export type EdgeStyleChangedEvent = EventBase & {
@@ -396,6 +406,7 @@ export type GraphEvent =
   | EdgePropertiesChangedEvent
   | NodeMovedEvent
   | NodeResizedEvent
+  | NodesArrangedEvent
   | EdgeStyleChangedEvent
   | NodeStyleChangedEvent
   | EdgeLabelMovedEvent

@@ -28,6 +28,7 @@ export const ja = {
     redo: 'やり直す',
     group: 'group にまとめる',
     ungroup: 'group を解く',
+    tidy: '整える',
     exportPng: 'PNG で書き出す',
     more: 'その他の操作',
     commit: 'commit',

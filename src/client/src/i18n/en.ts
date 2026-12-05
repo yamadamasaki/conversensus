@@ -26,6 +26,7 @@ export const en: Messages = {
     redo: 'Redo',
     group: 'Group',
     ungroup: 'Ungroup',
+    tidy: 'Tidy up',
     exportPng: 'Export as PNG',
     more: 'More actions',
     commit: 'commit',

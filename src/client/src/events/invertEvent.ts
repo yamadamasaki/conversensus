@@ -184,6 +184,13 @@ export function invertEvent(event: GraphEvent): GraphEvent {
         to: event.from,
         ...invertFitted(event.fitted),
       };
+    case 'NODES_ARRANGED':
+      return {
+        ...base,
+        type: 'NODES_ARRANGED',
+        category: 'layout',
+        boxes: invertFitted(event.boxes).fitted ?? [],
+      };
     case 'EDGE_STYLE_CHANGED':
       return {
         ...base,

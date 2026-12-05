@@ -22,6 +22,7 @@ import {
   Group,
   History,
   ImageDown,
+  LayoutGrid,
   Link,
   Map as MapIcon,
   PanelRight,
@@ -492,6 +493,13 @@ export function GraphHeader({
             label={t.header.ungroup}
             onClick={() => controls?.ungroupSelected()}
             disabled={!ready || !groupAbility.canUngroup}
+          />
+          <LabeledButton
+            compact={iconsOnly}
+            icon={LayoutGrid}
+            label={t.header.tidy}
+            onClick={() => controls?.arrange()}
+            disabled={!ready}
             style={{ marginRight: GROUP_GAP }}
           />
         </>
@@ -713,6 +721,9 @@ function FoldedItem({
           })}
           {item(Ungroup, t.header.ungroup, () => controls?.ungroupSelected(), {
             disabled: !ready || !groupAbility.canUngroup,
+          })}
+          {item(LayoutGrid, t.header.tidy, () => controls?.arrange(), {
+            disabled: !ready,
           })}
         </>
       );
