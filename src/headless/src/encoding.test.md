@@ -44,3 +44,11 @@ CS KnowledgeGraph は約 66 万字あり、`read_file` の出力が 1 回の文�
   の 1 行で出す。行の id は `read_sheet` や書く道具にそのまま渡せる。改行を含む本文も 1 行に収まる。
   当て方は画面の検索 (`searchFiles`、shared に移した) と同じなので、system の property には当てない。
   上限で打ち切ったら見出しでそう言う (黙って欠けると、無いと誤解する)
+- `encodeNode` (例、#439 `read_node`): 基点と近傍を、File と Sheet の見出し (template の注釈もその Sheet の分)
+  の下に `read_file` と同じ行で出す。段数を超える node は出ない。node ごとに最も近い段を `# 段 k` の注釈で添える
+  (行の順は木の順なので、段は注釈で言う)。node は Sheet をまたいで探し、無ければ undefined (道具の側で断る)
+- `encodeNode` (性質): 注釈を除いた行は、基点と近傍の node・edge を、property・layout まで**欠けなく**
+  復元する。どの node・edge を選ぶかは `neighborhood` (shared) の性質のテストが見るので、ここでは期待値を
+  `neighborhood` から作り、「選んだものを `read_file` と同じだけ書いたか」に絞る。生成器は `fileArb`
+  (自己ループ・端の無い edge・group の親子も出る) に段数 1〜3 を足し、node の id が Sheet をまたいで重なる File は
+  除く (重なると基点の Sheet が決まらない)

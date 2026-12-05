@@ -40,3 +40,9 @@ alice が書いた File に agent が参加し、`read_sheet` で Sheet 1 枚を
 `read_sheet` は `isError` で断る。符号化と当て方の細部は `encoding.test.ts` で見る。
 
 どちらも読むだけの道具なので、依頼に答える起動に許す道具 (`ANSWERING_CORE_TOOLS`) にも入れた。
+
+## read_node (#439)
+
+agent が `search` で引いた node の id を `read_node` に渡し、近傍の見出しと基点の段 (`# 段 0`) と本文が出ることを
+見る。無い node は `isError` で断る。読むだけの道具なので `ANSWERING_CORE_TOOLS` にも入れた。近傍の選び方は
+`neighborhood.test.ts` (shared)、行の形は `encoding.test.ts` で見る。

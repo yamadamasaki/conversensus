@@ -99,6 +99,7 @@ import { lockDataDir } from './dataDirLock';
 import {
   type AnnotateNode,
   encodeFile,
+  encodeNode,
   encodeSearch,
   encodeSheet,
 } from './encoding';
@@ -285,6 +286,29 @@ export class Headless {
     );
     if (text === undefined)
       throw new ToolError(`File ${fileId} に Sheet ${sheetId} は無い`);
+    return text;
+  }
+
+  /**
+   * trunk の node 1 つと、edge で `depth` 段までつながる近傍を `encode` と同じ形で出す (#439 `read_node`)。
+   * node は Sheet をまたいで id で探す。無ければ `ToolError`
+   */
+  encodeNode(
+    fileId: FileId,
+    nodeId: string,
+    depth?: number,
+    annotate?: AnnotateNode,
+  ): string {
+    const trunk = this.store.events.getBatches(fileId);
+    const text = encodeNode(
+      projectFile(trunk, fileId),
+      nodeId,
+      depth,
+      (sheet) => resolveTemplates(appliedTemplateRefs(sheet), trunk, fileId),
+      annotate,
+    );
+    if (text === undefined)
+      throw new ToolError(`File ${fileId} に node ${nodeId} は無い`);
     return text;
   }
 

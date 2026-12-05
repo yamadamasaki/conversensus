@@ -41,6 +41,9 @@ import {
   type GraphNode,
   isKindProperty,
   kindPropertyOf,
+  type NeighborStep,
+  type NodeId,
+  neighborhood,
   propertyCategory,
   type Sheet,
   searchFiles,
@@ -249,6 +252,28 @@ function edgeLines(
   ];
 }
 
+/** Sheet の見出しの行 (id・名前・説明・template とその注釈・Sheet の property) */
+function sheetHeaderLines(
+  sheet: Sheet,
+  templates: readonly Template[],
+): string[] {
+  return [
+    `sheet ${sheet.id}`,
+    `${INDENT}name ${value(sheet.name)}`,
+    ...(sheet.description !== undefined
+      ? [`${INDENT}description ${value(sheet.description)}`]
+      : []),
+    ...(sheet.templateIds ?? []).map(
+      (ref) => `${INDENT}template-ref ${value(ref)}`,
+    ),
+    ...templates.flatMap((t) => [
+      `${INDENT}${templateNote(t)}`,
+      ...kindDescriptionNotes(t, INDENT),
+    ]),
+    ...propertyLines(sheet.properties, INDENT, templates),
+  ];
+}
+
 function sheetLines(
   sheet: Sheet,
   templates: readonly Template[],
@@ -264,19 +289,7 @@ function sheetLines(
     (l) => !sheet.edges.some((e) => e.id === l.edgeId),
   );
   return [
-    `sheet ${sheet.id}`,
-    `${INDENT}name ${value(sheet.name)}`,
-    ...(sheet.description !== undefined
-      ? [`${INDENT}description ${value(sheet.description)}`]
-      : []),
-    ...(sheet.templateIds ?? []).map(
-      (ref) => `${INDENT}template-ref ${value(ref)}`,
-    ),
-    ...templates.flatMap((t) => [
-      `${INDENT}${templateNote(t)}`,
-      ...kindDescriptionNotes(t, INDENT),
-    ]),
-    ...propertyLines(sheet.properties, INDENT, templates),
+    ...sheetHeaderLines(sheet, templates),
     ...sheet.nodes.flatMap((n) =>
       nodeLines(n, nodeLayouts.get(n.id), templates, sheet.edges, annotate),
     ),
@@ -329,6 +342,74 @@ export function encodeSheet(
   return [
     ...fileHeaderLines(file),
     ...sheetLines(sheet, templatesOf(sheet), annotate),
+  ].join('\n');
+}
+
+/** `read_node` の段数の既定と上限 (#439)。画面のつながりのダイアログ (#441) と同じ 1〜3 */
+export const NODE_NEIGHBORHOOD_DEFAULT_DEPTH = 1;
+export const NODE_NEIGHBORHOOD_MAX_DEPTH = 3;
+
+/**
+ * node 1 つとその近傍 (`neighborhood`) を、`encodeFile` と同じ形の行で落とす (#439 `read_node`)。
+ * node は File の Sheet をまたいで id で探す。無ければ undefined。
+ *
+ * ```text
+ * file <fileId>
+ *   name "…"
+ * sheet <sheetId>              (その Sheet の見出しと template の注釈)
+ *   # 近傍: node <id> から 1 段 (node 3 個、edge 2 本)
+ *   node <id>                  (基点。# 段 0)
+ *   node <id>                  (近傍の node。# 段 k は最も近い段)
+ *   edge <id> <source> -> <target>
+ * ```
+ *
+ * node と edge の行は `read_file` と同じなので、id をそのまま書く道具に渡せる。出る edge は、
+ * 段数未満の node に接するものすべて (段数ちょうどの node どうしの edge は出ない)。
+ * 他の Sheet への Deep Link はたどらない
+ */
+export function encodeNode(
+  file: GraphFile,
+  nodeId: string,
+  depth = NODE_NEIGHBORHOOD_DEFAULT_DEPTH,
+  templatesOf: TemplatesOf = () => [],
+  annotate: AnnotateNode = NO_NOTES,
+): string | undefined {
+  const sheet = file.sheets.find((s) => s.nodes.some((n) => n.id === nodeId));
+  const root = sheet?.nodes.find((n) => n.id === nodeId);
+  if (!sheet || !root) return undefined;
+  const templates = templatesOf(sheet);
+  const steps = neighborhood(sheet, root.id as NodeId, depth);
+
+  // node は最も近い段で 1 度だけ、edge は木の順に出す
+  const level = new Map<string, number>([[root.id, 0]]);
+  const nodes: GraphNode[] = [root];
+  const edges: GraphEdge[] = [];
+  const visit = (ss: NeighborStep[], k: number) => {
+    for (const step of ss) {
+      edges.push(step.edge);
+      const known = level.get(step.node.id);
+      if (known === undefined) nodes.push(step.node);
+      if (known === undefined || k < known) level.set(step.node.id, k);
+      visit(step.children, k + 1);
+    }
+  };
+  visit(steps, 1);
+
+  const nodeLayouts = new Map(sheet.layouts?.map((l) => [l.nodeId, l]));
+  const edgeLayouts = new Map(sheet.edgeLayouts?.map((l) => [l.edgeId, l]));
+  return [
+    ...fileHeaderLines(file),
+    ...sheetHeaderLines(sheet, templates),
+    `${INDENT}# 近傍: node ${root.id} から ${depth} 段 (node ${nodes.length - 1} 個、edge ${edges.length} 本)`,
+    ...nodes.flatMap((n) =>
+      nodeLines(n, nodeLayouts.get(n.id), templates, sheet.edges, (m, es) => [
+        `段 ${level.get(m.id)}`,
+        ...annotate(m, es),
+      ]),
+    ),
+    ...edges.flatMap((e) =>
+      edgeLines(e, edgeLayouts.get(e.id), templates, sheet.nodes),
+    ),
   ].join('\n');
 }
 
