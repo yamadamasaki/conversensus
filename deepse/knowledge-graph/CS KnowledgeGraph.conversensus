@@ -13684,91 +13684,46 @@
           "id": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
           "content": "lexicon (app.conversensus.v2.*)",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "35074370-9c5c-4f94-97d8-3b3223f32795"
-          },
-          "nodeType": "group"
+          }
         },
         {
           "id": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
           "content": "認証と identity",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "35074370-9c5c-4f94-97d8-3b3223f32795"
-          },
-          "nodeType": "group"
+          }
         },
         {
           "id": "948b3b5b-bdca-437d-810f-74fbc8c38928",
           "content": "レコードの読み書き",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "35074370-9c5c-4f94-97d8-3b3223f32795"
-          },
-          "nodeType": "group"
+          }
         },
         {
           "id": "894041f9-1658-48e9-9e24-e1268565b96f",
           "content": "firehose (ライブ同期の合図)",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "35074370-9c5c-4f94-97d8-3b3223f32795"
-          },
-          "nodeType": "group"
+          }
         },
         {
           "id": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
           "content": "blob (画像)",
           "label": "Category",
+          "nodeType": "group",
           "properties": {
             "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "35074370-9c5c-4f94-97d8-3b3223f32795"
-          },
-          "nodeType": "group"
-        },
-        {
-          "id": "23f3dbb8-d850-4431-8ada-df6fa83a906e",
-          "content": "**app.conversensus.v2.batch**\n\nグラフの op-log。1 batch = 1 レコード。本文: id・fileId・actor・clock・seq・deps (と差分の基 depsBase)・timestamp・ops (JSON)・copyOf・mergedIn・sheetId・createdAt。\ncollection は repo 全体で 1 つなので、fileId を本文に必ず持つ。v1 (`app.conversensus.graph.*`) は読みも書きもしない (互換性を持たないと決めた)",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc"
-        },
-        {
-          "id": "219f3885-c35f-4aae-8498-24e5b2efdd08",
-          "content": "**app.conversensus.v2.judgment**\n\n判断ログ (名簿)。batch と同じ形で sheetId を持たない (判断は File 単位)。clock と seq はグラフの op-log と同じ空間を共有する。rkey も同じスキーム (collection が違うので衝突しない) — 相手の repo から 1 File 分の名簿だけを prefix で取るため",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc"
-        },
-        {
-          "id": "c1763a4a-efd5-41d4-8c8e-2d310dee3ce3",
-          "content": "**batch の rkey**\n\n`<fileId>~<actor の # を : にしたもの>~<seq を 12 桁ゼロ詰め>`\n- fileId が先頭: 同じ File の rkey が辞書順で連続し、prefix で範囲取得できる\n- 点 (actor, seq) で一意: batchId は rkey に入れず本文に持つ\n- 決定論的: 同じ batch は必ず同じ rkey → putRecord がべき等 (再送してよい)",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc"
-        },
-        {
-          "id": "bf0d601b-4087-428a-89bd-398925dc539b",
-          "content": "**app.conversensus.v2.folder / filePlacement / noticeDismissal**\n\nactor 固有の state で、**自分の repo だけを読む**。\n- folder: 1 Folder 1 レコード (rkey = FolderId)\n- filePlacement: File の置き場。1 File 1 レコード (rkey = FileId)\n- noticeDismissal: 閉じた通知。足すだけの集合。rkey = `<fileId>~<鍵の SHA-256>` (鍵は rkey に使えない文字を含むので本文に持つ)",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc"
-        },
-        {
-          "id": "564df7ec-49ed-4fec-9ce1-fb4ba86d5f68",
-          "content": "**app.conversensus.v2.agentProfile / operatedAgent**\n\n- agentProfile: agent の宣言。agent の repo に 1 つ (rkey = `self`)。operator・model・説明\n- operatedAgent: operator の裏付け。operator の repo に、自分の agent 1 つにつき 1 つ (rkey = agent の DID)\n裏付けは宣言が指す operator の repo からだけ読む",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc"
+          }
         },
         {
           "id": "54285839-71d8-4c90-8e87-fa4d6cc33382",
@@ -13787,145 +13742,6 @@
           }
         },
         {
-          "id": "16ce89f6-8185-48d0-ad47-b0186c41aee1",
-          "content": "**ATProto OAuth (ブラウザ)**\n\nscope は `atproto transition:generic` (自分の repo に書くため)。\n- 本番: client metadata を配信元の `/client-metadata.json` から読む (client_id = その URL)\n- 開発: loopback client。戻り先は `http://127.0.0.1:<port>/` (`localhost` で開くと origin が変わり、保存領域も別になる)\nhandle の解決は自分たちの PDS に頼む (Bluesky の公開サービスに handle と IP を渡さない)",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "915427a5-8f24-4a0a-b21f-b2e2d6f3bbbf",
-          "content": "**handle を入れてログインする**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "87eebaec-9e90-4a3b-ae38-ac84c1289692",
-          "content": "**signIn**\n\nPDS の同意画面へ移る (ここには戻らない)。同意すると戻り先で開き直し、次の「セッションを戻す」が受ける",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "1df21e04-a571-4f01-bd81-d43dab77811d",
-          "content": "**起動 / 同意から戻る**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "9ae4c28b-f58b-4698-bb34-b23acf6248c6",
-          "content": "**セッションを戻す (resume)**\n\nOAuth client の `init` を 1 回だけ呼ぶ (StrictMode で 2 回 mount されても)。開発で `localhost` から開いたときは戻さない",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "7038704d-568d-4396-8cc8-2201c7cb74a5",
-          "content": "**SignedIn**\n\nagent (XRPC の窓口)・session (DID を含む)・自分の PDS の URL",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "978e788d-edb7-4e78-9cfb-abb5012ded90",
-          "content": "**認証の口 (AuthBackend)**\n\n`client.ts` の窓口 (getAgent・currentDid・login・resumeSession・logout) は形を変えず、中身を使う側が `setAuthBackend` で入れる:\n- ブラウザ: OAuth\n- headless: OAuth の loopback client か app password\n- App 結合テスト: 偽の PDS にパスワード\nブラウザの OAuth の部品は headless でも読む `client.ts` から import しない",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "189058d4-74b0-4347-bcdb-2eb63b8a5a37",
-          "content": "**headless の認証**\n\n- OAuth の loopback client: `http://127.0.0.1:<port>/callback` を開き、ブラウザで一度だけ同意する (`gh auth login` の形)。public client なのでセッションは最長 2 週間。DPoP の秘密鍵を含むセッションは置き場所の JSON (持ち主だけが読める)\n- app password (`com.atproto.server.createSession`): 常駐の agent 用。取り消すまで失効しない",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "419de731-6b9e-4727-9b33-84d04794adad",
-          "content": "**identity の解決**\n\nUI の入力はハンドル名だが、参加コードと名簿に載るのは DID (ハンドルは付け替えられる)。`describeRepo` の結果は DID ごとに覚える",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "6328f90c-754a-462b-822d-6630eee34e67",
-          "content": "**handle → DID**\n\n`com.atproto.identity.resolveHandle` を自分たちの PDS に問う。解決できなければ null",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "b6b95ad9-34cd-4ddc-9916-db22564f0670",
-          "content": "**この PDS の DID か**\n\n`com.atproto.repo.describeRepo` が答えればこの PDS に属する (DID の書式からは判定できない。他 PDS の実在の DID も RepoNotFound になる)。名簿を畳む**前に**まとめて解決し、確定した答えだけを畳み込みに渡す (決定論を保つため)。解決できなければ「属さない」として落とす",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "5bbd2251-ab4c-44b2-b638-0b9307549720",
-          "content": "**DID** (`did:plc:…`)",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "6ae45eb6-d1b0-40e4-a589-79403992dc08",
-          "content": "**isLocalDid** (同期の述語)",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "0f6d84ee-e144-4180-8712-10968a2fb23b",
-          "content": "**参加依頼の相手の handle を入れる**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
-          "id": "19a82ea7-756a-4eac-b99f-873ab8c9bb74",
-          "content": "**名簿を畳む前**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a"
-        },
-        {
           "id": "d77ae1ad-fcfd-4700-b680-7c78f8cbb74f",
           "content": "**認証と identity**\n\n- [auth.ts (認証の口)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/auth.ts)\n- [client.ts (窓口)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/client.ts)\n- [oauthAuth.ts (ブラウザの OAuth)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/oauthAuth.ts)\n- [passwordAuth.ts (app password・テスト)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/passwordAuth.ts)\n- [headless/oauthLoopback.ts (loopback client)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/headless/src/oauthLoopback.ts)\n- [identity.ts (handle と DID・所属)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/identity.ts)",
           "label": "toConstruction",
@@ -13940,127 +13756,6 @@
           "properties": {
             "template.1a6406fa-1d51-485a-bcdf-57e22f072aab.kind": "c6dd8593-ef6a-4bca-8dcf-bb291083e16e"
           }
-        },
-        {
-          "id": "42a5f997-5681-4192-98a4-e9470778edcf",
-          "content": "**送信 (自分の repo へ)**\n\n書き込みは 2 系統に配る: 手元の正典 (待つ。編集の唯一の成功条件) と remote の再送キュー (待たない)。PDS が落ちていても編集も undo も途切れない。\nキューに積む前に落とすもの: presentation の op (端末だけ)・他の actor が書いた batch (自分の repo には自分の batch だけ)",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "8832dfb1-d6ad-477a-98dc-4f76f6234a4d",
-          "content": "**batch が手元の正典に載る**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "7ec1df8f-1350-4537-9281-5a9c407afd58",
-          "content": "**batch を putRecord**\n\n`com.atproto.repo.putRecord` (collection = batch、rkey = 点から決まる)。rkey が決定論的なので、送れたか分からないものを送り直してよい。成功したらキューから除き、失敗したら残す (捨てない)",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "9a93fe8c-812f-44bb-8878-1ca5d517bd14",
-          "content": "**deps を差分にする**\n\n同じ File の、同じ actor のこの端末が送れた前の batch を基 (depsBase) に、基より大きい項目だけを送る。deps は増えるだけなので、受け手は actor ごとに seq の順に畳んで全体に戻せる。手元の正典と因果の判定は全体のまま",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "dfb00ba4-7af8-48c7-82a0-9fab3fd0ff0f",
-          "content": "**差分の deps と depsBase**",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "9597209a-2904-4da9-a41b-c041ff646e3d",
-          "content": "**未送信のキュー**\n\n送れていない batch。画面に「クラウド未同期: N 件」として出る",
-          "label": "State",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "8598f8ee-5b78-4875-bbef-a701403ef692",
-          "content": "**同期のサイクル (File ごと)**\n\n開いている File 1 つにつき 1 つ。送信の catch-up (remote に無い手元の batch を積み直す) と受信を、この順で回す: 自分の repo (別の端末の分) → 名簿 (判断ログ) → 参加者の repo。名簿が先 — 誰の repo を、いつからいつまで読むかは名簿しか答えられない",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "1478df21-ae11-4b2f-a24c-980b4b170890",
-          "content": "**開いた・定期・再接続 (online)・可視に戻った・別のタブの書き込み・firehose の合図**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "142aae7f-c608-4a8a-b5ee-ccb6c7c73f7d",
-          "content": "**1 File 分を範囲取得する**\n\n`com.atproto.repo.listRecords` の cursor だけを使い、rkey が `<fileId>~` で始まるものだけを読む。相手の repo は自分のより大きいのが普通なので、全部は読まない",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "3dde905b-e389-49d9-94a8-a6f34ec05083",
-          "content": "**batch レコードの列**",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "6bb44f15-19d8-4fc0-b42b-63c3e8fba8cf",
-          "content": "**検査して取り込む**\n\n- 本文の (fileId, actor, seq) が rkey と食い違えば読まない (本文が権威、rkey は索引)\n- 語彙と clock の上限に合わないものは読まない\n- 参加期間の外の batch を落とす (取り込む**前に**)\n- 手元に無いものだけを追記 (べき等)。送信のキューは通さない (送り返さない)。自分の clock を観測で進める",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "0d82d881-71f6-4732-9137-ae0f960bef63",
-          "content": "**File の発見**\n\n自分の repo にある File を列挙し (1 File 1 リクエスト・各 1 レコード)、手元に無いものだけを取得して作る。受信した genesis がそのまま File の起源になる。列挙の 1 レコードで削除済み (tombstone) かも分かる",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
-        },
-        {
-          "id": "00b5adea-83ac-49c6-a522-fe3ab4dcf3b6",
-          "content": "**actor 固有の state の読み書き**\n\nFolder・File の置き場・閉じた通知は自分の repo にだけ書き、自分の repo だけを読む。Folder と置き場は再送キューを通さず、項目ごとの最新値を送る (送れなかったものは写しが持ち続けて次に送り直す)。壊れたレコードは数えて警告し、読み飛ばす",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928"
         },
         {
           "id": "18ebc7d7-6cec-40a0-958d-6e04ea82a979",
@@ -14079,189 +13774,12 @@
           }
         },
         {
-          "id": "0f6b2067-827a-4911-b393-dd32147e6beb",
-          "content": "**PDS の firehose (com.atproto.sync.subscribeRepos)**\n\n参加者の PDS へ直接 WebSocket で繋ぐ (wss、cursor は付けない — 今から先だけ)。リレーや Jetstream は使わない: 小さなサーバがたくさん連合する前提で、全ネットワークを 1 か所に集めて配り直す形はそれと向きが逆。\nPDS の全員の書き込みが record の中身ごと流れるので、絞り込みはこちらでしかできない",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "3ca70c9a-d525-4301-8829-1fe17a600d7f",
-          "content": "**フレームが届く**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "0406d1d3-53bb-4de1-91c4-d87e2a0c9cdf",
-          "content": "**フレームを解く**\n\nDAG-CBOR の値 2 つ (ヘッダ `{op, t}` と本文)。commit の `repo` (DID) と `ops[].path` (`<collection>/<rkey>`) だけを読み、record の中身 (blocks の CAR) は解かない。commit でないもの (#identity・#account・#sync・#info・エラー) や崩れた形は null (投げない)",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "8be0e8f7-38fb-46aa-ae4f-9f802baaa585",
-          "content": "**合図を配る**\n\ncollection が batch か judgment のもの (どちらも File の受信を要る) を、rkey の中の fileId で絞って配る。DID では絞らない — 参加者でない人の書き込みで合図が来ても、受信の検査が取り込まないので、名簿をここに持ち込まない",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "5c746dae-6fd3-43c8-9b69-48597c240816",
-          "content": "**合図 (LiveSignal)**\n\n`fileId`: その File に書き込みがあった。`null`: 取りこぼしたかもしれない (繋がった・切れたときに出す。繋がるまでの間の書き込みは流れに載らない)。**中身は載せない** — 中身はいつもの受信の経路 (listRecords と検査) で取る",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "1e8c13f2-7fc3-482d-a962-3d2e0116877c",
-          "content": "**流れへの接続**\n\nブラウザは画面が見えていて回線があるときだけ繋ぐ (細いネットワークで無駄に受けない)。常駐の agent はいつも繋ぐ (合図を待つのが仕事)",
-          "label": "State Machine",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "a94519be-cb2c-4edf-8c78-b87331aa9957"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "0f344e75-a85e-4a26-b637-cc0cbe49da99",
-          "content": "**繋がっている**\n\n定期の同期は 5 分ごとに延ばす (合図が主、ポーリングは抜けを拾うだけ)",
-          "label": "State",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "9dbc927a-6d10-44c5-a555-eb81d51b8de4",
-          "content": "**切れている (背後のタブ・オフライン・失敗)**\n\n定期の同期は 30 秒ごと。失敗で切れたら間隔を延ばしながら繋ぎ直す (1 秒から倍々、上限 60 秒。繋がったら最初に戻す)",
-          "label": "State",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "d1a36c19-5de3-49db-9433-4087d3cbd266",
-          "content": "**可視・回線の変化 (visibilitychange・online・offline)**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "4ef788c1-661d-46e1-b439-5c2687fb6e31",
-          "content": "**繋ぐ / 切る**",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
-          "id": "1fbde958-54da-4a5c-a6b9-19e8b18e2463",
-          "content": "**常駐の agent の同期の契機**\n\n始めたとき (参加している File を見つけて全部)・合図 (知らない File の合図なら見つけ直す、null なら全部)・遅いポーリング。同期は 1 本ずつ回し、溜まった契機はまとめる。同期の後に、届いた依頼を探す",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f"
-        },
-        {
           "id": "80b50ffd-82c5-4a32-92ec-b42383973b5e",
           "content": "**firehose**\n\n- [atproto/firehose.ts (フレームを解く)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/atproto/firehose.ts)\n- [sync/liveChannel.ts (合図を配る・繋ぎ直し)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/sync/liveChannel.ts)\n- [config.ts (ポーリングの間隔)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/client/src/config.ts)\n- [headless resident/watch.ts (常駐の契機)](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/headless/src/resident/watch.ts)\n- [headless resident/liveSocket.ts](https://github.com/yamadamasaki/conversensus/blob/v1.5.0/src/headless/src/resident/liveSocket.ts)",
           "label": "toConstruction",
           "properties": {
             "template.1a6406fa-1d51-485a-bcdf-57e22f072aab.kind": "d10e7b4e-06b3-4c6b-b0c9-20e48845c014"
           }
-        },
-        {
-          "id": "38a0ee21-400a-4ead-b46c-ae676ea2adb5",
-          "content": "**画像の blob**\n\n画像は貼った人の repo の blob。node の property `app.conversensus.image` に **ATProto の blob ref そのもの** (`{$type:'blob', ref:{$link}, mimeType, size}`) を置く。batch の ops (lexicon 上は unknown) に埋めておけば、PDS はレコードを書くときに blob を pin する。\n`{cid, mimeType}` の 2 キーだけの形を置いてはならない (lexicon の部品がそれも blob ref と誤認する)",
-          "label": "Interface",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "f89360c2-3b1a-4fab-ad3a-12c45abe549c",
-          "content": "**画像を drop / 貼る**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "222dcfbe-fa61-4322-994c-71572434d7cc",
-          "content": "**手元の blob ストアに保存する**\n\nPDS は触らない (未ログインでも画像を使える)。CID はバイト列から決まるので、ここで作った参照は後から書き換えずに送れる",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "53b379c8-e19f-4444-bfdd-ef58105e4f18",
-          "content": "**blob ref**",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "fa604807-8ac0-4a17-95ea-ef74cacdb4f2",
-          "content": "**batch を送る前に blob を上げる (uploadBlob)**\n\n**順序が要件**: blob ref を含むレコードを先に書くと PDS が `Could not find blob` で拒む。上げ済みの cid はセッションの間覚える。手元に実体が無くて上げられない cid は返し、それを参照する batch だけを送らずに飛ばす (他の batch の送信を止めない)",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "80caf695-ff11-4899-bd65-117c6c96091d",
-          "content": "**Image node を描く**",
-          "label": "Event",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "496fe212-6bb9-4657-ba4f-f6889baf72cd",
-          "content": "**画像の実体を解決する**\n\n1. 上げた直後のメモリ\n2. 手元の blob ストア (PDS もログインも要らない)\n3. PDS (`com.atproto.sync.getBlob`)。ログインしているときだけ。引きに行く先は**由来の DID** (他の人が貼った画像は自分の repo に無い)。取れたら手元へ書き戻す (次からオフラインでも出る)\nどこにも無ければ無し (例外にしない — 他の端末が作った画像で普通に起こる)",
-          "label": "Action",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
-        },
-        {
-          "id": "c2739367-1f57-4e22-867d-e8f94dc9f88c",
-          "content": "**表示用の blob: URL**\n\n型はラスタ形式のときだけその MIME、それ以外は `application/octet-stream`。MIME は他人が書いた property が決めるので、そのままだと app の origin に text/html や SVG (script を持てる) の文書を作れてしまう",
-          "label": "Value",
-          "properties": {
-            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
-          },
-          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b"
         },
         {
           "id": "cde4d5bb-56e1-447c-bdb1-5bec59ca9edc",
@@ -14277,6 +13795,488 @@
           "label": "toAbstraction",
           "properties": {
             "template.1a6406fa-1d51-485a-bcdf-57e22f072aab.kind": "c6dd8593-ef6a-4bca-8dcf-bb291083e16e"
+          }
+        },
+        {
+          "id": "23f3dbb8-d850-4431-8ada-df6fa83a906e",
+          "content": "**app.conversensus.v2.batch**\n\nグラフの op-log。1 batch = 1 レコード。本文: id・fileId・actor・clock・seq・deps (と差分の基 depsBase)・timestamp・ops (JSON)・copyOf・mergedIn・sheetId・createdAt。\ncollection は repo 全体で 1 つなので、fileId を本文に必ず持つ。v1 (`app.conversensus.graph.*`) は読みも書きもしない (互換性を持たないと決めた)",
+          "label": "Interface",
+          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "219f3885-c35f-4aae-8498-24e5b2efdd08",
+          "content": "**app.conversensus.v2.judgment**\n\n判断ログ (名簿)。batch と同じ形で sheetId を持たない (判断は File 単位)。clock と seq はグラフの op-log と同じ空間を共有する。rkey も同じスキーム (collection が違うので衝突しない) — 相手の repo から 1 File 分の名簿だけを prefix で取るため",
+          "label": "Interface",
+          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "c1763a4a-efd5-41d4-8c8e-2d310dee3ce3",
+          "content": "**batch の rkey**\n\n`<fileId>~<actor の # を : にしたもの>~<seq を 12 桁ゼロ詰め>`\n- fileId が先頭: 同じ File の rkey が辞書順で連続し、prefix で範囲取得できる\n- 点 (actor, seq) で一意: batchId は rkey に入れず本文に持つ\n- 決定論的: 同じ batch は必ず同じ rkey → putRecord がべき等 (再送してよい)",
+          "label": "Value",
+          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "bf0d601b-4087-428a-89bd-398925dc539b",
+          "content": "**app.conversensus.v2.folder / filePlacement / noticeDismissal**\n\nactor 固有の state で、**自分の repo だけを読む**。\n- folder: 1 Folder 1 レコード (rkey = FolderId)\n- filePlacement: File の置き場。1 File 1 レコード (rkey = FileId)\n- noticeDismissal: 閉じた通知。足すだけの集合。rkey = `<fileId>~<鍵の SHA-256>` (鍵は rkey に使えない文字を含むので本文に持つ)",
+          "label": "Interface",
+          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "564df7ec-49ed-4fec-9ce1-fb4ba86d5f68",
+          "content": "**app.conversensus.v2.agentProfile / operatedAgent**\n\n- agentProfile: agent の宣言。agent の repo に 1 つ (rkey = `self`)。operator・model・説明\n- operatedAgent: operator の裏付け。operator の repo に、自分の agent 1 つにつき 1 つ (rkey = agent の DID)\n裏付けは宣言が指す operator の repo からだけ読む",
+          "label": "Interface",
+          "parentId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "16ce89f6-8185-48d0-ad47-b0186c41aee1",
+          "content": "**ATProto OAuth (ブラウザ)**\n\nscope は `atproto transition:generic` (自分の repo に書くため)。\n- 本番: client metadata を配信元の `/client-metadata.json` から読む (client_id = その URL)\n- 開発: loopback client。戻り先は `http://127.0.0.1:<port>/` (`localhost` で開くと origin が変わり、保存領域も別になる)\nhandle の解決は自分たちの PDS に頼む (Bluesky の公開サービスに handle と IP を渡さない)",
+          "label": "Interface",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "915427a5-8f24-4a0a-b21f-b2e2d6f3bbbf",
+          "content": "**handle を入れてログインする**",
+          "label": "Event",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "87eebaec-9e90-4a3b-ae38-ac84c1289692",
+          "content": "**signIn**\n\nPDS の同意画面へ移る (ここには戻らない)。同意すると戻り先で開き直し、次の「セッションを戻す」が受ける",
+          "label": "Action",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "1df21e04-a571-4f01-bd81-d43dab77811d",
+          "content": "**起動 / 同意から戻る**",
+          "label": "Event",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "9ae4c28b-f58b-4698-bb34-b23acf6248c6",
+          "content": "**セッションを戻す (resume)**\n\nOAuth client の `init` を 1 回だけ呼ぶ (StrictMode で 2 回 mount されても)。開発で `localhost` から開いたときは戻さない",
+          "label": "Action",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "7038704d-568d-4396-8cc8-2201c7cb74a5",
+          "content": "**SignedIn**\n\nagent (XRPC の窓口)・session (DID を含む)・自分の PDS の URL",
+          "label": "Value",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "978e788d-edb7-4e78-9cfb-abb5012ded90",
+          "content": "**認証の口 (AuthBackend)**\n\n`client.ts` の窓口 (getAgent・currentDid・login・resumeSession・logout) は形を変えず、中身を使う側が `setAuthBackend` で入れる:\n- ブラウザ: OAuth\n- headless: OAuth の loopback client か app password\n- App 結合テスト: 偽の PDS にパスワード\nブラウザの OAuth の部品は headless でも読む `client.ts` から import しない",
+          "label": "Interface",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "189058d4-74b0-4347-bcdb-2eb63b8a5a37",
+          "content": "**headless の認証**\n\n- OAuth の loopback client: `http://127.0.0.1:<port>/callback` を開き、ブラウザで一度だけ同意する (`gh auth login` の形)。public client なのでセッションは最長 2 週間。DPoP の秘密鍵を含むセッションは置き場所の JSON (持ち主だけが読める)\n- app password (`com.atproto.server.createSession`): 常駐の agent 用。取り消すまで失効しない",
+          "label": "Interface",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "419de731-6b9e-4727-9b33-84d04794adad",
+          "content": "**identity の解決**\n\nUI の入力はハンドル名だが、参加コードと名簿に載るのは DID (ハンドルは付け替えられる)。`describeRepo` の結果は DID ごとに覚える",
+          "label": "Interface",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "6328f90c-754a-462b-822d-6630eee34e67",
+          "content": "**handle → DID**\n\n`com.atproto.identity.resolveHandle` を自分たちの PDS に問う。解決できなければ null",
+          "label": "Action",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
+          }
+        },
+        {
+          "id": "b6b95ad9-34cd-4ddc-9916-db22564f0670",
+          "content": "**この PDS の DID か**\n\n`com.atproto.repo.describeRepo` が答えればこの PDS に属する (DID の書式からは判定できない。他 PDS の実在の DID も RepoNotFound になる)。名簿を畳む**前に**まとめて解決し、確定した答えだけを畳み込みに渡す (決定論を保つため)。解決できなければ「属さない」として落とす",
+          "label": "Action",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
+          }
+        },
+        {
+          "id": "5bbd2251-ab4c-44b2-b638-0b9307549720",
+          "content": "**DID** (`did:plc:…`)",
+          "label": "Value",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "6ae45eb6-d1b0-40e4-a589-79403992dc08",
+          "content": "**isLocalDid** (同期の述語)",
+          "label": "Value",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "0f6d84ee-e144-4180-8712-10968a2fb23b",
+          "content": "**参加依頼の相手の handle を入れる**",
+          "label": "Event",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "19a82ea7-756a-4eac-b99f-873ab8c9bb74",
+          "content": "**名簿を畳む前**",
+          "label": "Event",
+          "parentId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "42a5f997-5681-4192-98a4-e9470778edcf",
+          "content": "**送信 (自分の repo へ)**\n\n書き込みは 2 系統に配る: 手元の正典 (待つ。編集の唯一の成功条件) と remote の再送キュー (待たない)。PDS が落ちていても編集も undo も途切れない。\nキューに積む前に落とすもの: presentation の op (端末だけ)・他の actor が書いた batch (自分の repo には自分の batch だけ)",
+          "label": "Interface",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "8832dfb1-d6ad-477a-98dc-4f76f6234a4d",
+          "content": "**batch が手元の正典に載る**",
+          "label": "Event",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "7ec1df8f-1350-4537-9281-5a9c407afd58",
+          "content": "**batch を putRecord**\n\n`com.atproto.repo.putRecord` (collection = batch、rkey = 点から決まる)。rkey が決定論的なので、送れたか分からないものを送り直してよい。成功したらキューから除き、失敗したら残す (捨てない)",
+          "label": "Action",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "9a93fe8c-812f-44bb-8878-1ca5d517bd14",
+          "content": "**deps を差分にする**\n\n同じ File の、同じ actor のこの端末が送れた前の batch を基 (depsBase) に、基より大きい項目だけを送る。deps は増えるだけなので、受け手は actor ごとに seq の順に畳んで全体に戻せる。手元の正典と因果の判定は全体のまま",
+          "label": "Action",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
+          }
+        },
+        {
+          "id": "dfb00ba4-7af8-48c7-82a0-9fab3fd0ff0f",
+          "content": "**差分の deps と depsBase**",
+          "label": "Value",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "9597209a-2904-4da9-a41b-c041ff646e3d",
+          "content": "**未送信のキュー**\n\n送れていない batch。画面に「クラウド未同期: N 件」として出る",
+          "label": "State",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
+          }
+        },
+        {
+          "id": "8598f8ee-5b78-4875-bbef-a701403ef692",
+          "content": "**同期のサイクル (File ごと)**\n\n開いている File 1 つにつき 1 つ。送信の catch-up (remote に無い手元の batch を積み直す) と受信を、この順で回す: 自分の repo (別の端末の分) → 名簿 (判断ログ) → 参加者の repo。名簿が先 — 誰の repo を、いつからいつまで読むかは名簿しか答えられない",
+          "label": "Interface",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "1478df21-ae11-4b2f-a24c-980b4b170890",
+          "content": "**開いた・定期・再接続 (online)・可視に戻った・別のタブの書き込み・firehose の合図**",
+          "label": "Event",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "142aae7f-c608-4a8a-b5ee-ccb6c7c73f7d",
+          "content": "**1 File 分を範囲取得する**\n\n`com.atproto.repo.listRecords` の cursor だけを使い、rkey が `<fileId>~` で始まるものだけを読む。相手の repo は自分のより大きいのが普通なので、全部は読まない",
+          "label": "Action",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
+          }
+        },
+        {
+          "id": "3dde905b-e389-49d9-94a8-a6f34ec05083",
+          "content": "**batch レコードの列**",
+          "label": "Value",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "6bb44f15-19d8-4fc0-b42b-63c3e8fba8cf",
+          "content": "**検査して取り込む**\n\n- 本文の (fileId, actor, seq) が rkey と食い違えば読まない (本文が権威、rkey は索引)\n- 語彙と clock の上限に合わないものは読まない\n- 参加期間の外の batch を落とす (取り込む**前に**)\n- 手元に無いものだけを追記 (べき等)。送信のキューは通さない (送り返さない)。自分の clock を観測で進める",
+          "label": "Action",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "0d82d881-71f6-4732-9137-ae0f960bef63",
+          "content": "**File の発見**\n\n自分の repo にある File を列挙し (1 File 1 リクエスト・各 1 レコード)、手元に無いものだけを取得して作る。受信した genesis がそのまま File の起源になる。列挙の 1 レコードで削除済み (tombstone) かも分かる",
+          "label": "Interface",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "00b5adea-83ac-49c6-a522-fe3ab4dcf3b6",
+          "content": "**actor 固有の state の読み書き**\n\nFolder・File の置き場・閉じた通知は自分の repo にだけ書き、自分の repo だけを読む。Folder と置き場は再送キューを通さず、項目ごとの最新値を送る (送れなかったものは写しが持ち続けて次に送り直す)。壊れたレコードは数えて警告し、読み飛ばす",
+          "label": "Interface",
+          "parentId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "0f6b2067-827a-4911-b393-dd32147e6beb",
+          "content": "**PDS の firehose (com.atproto.sync.subscribeRepos)**\n\n参加者の PDS へ直接 WebSocket で繋ぐ (wss、cursor は付けない — 今から先だけ)。リレーや Jetstream は使わない: 小さなサーバがたくさん連合する前提で、全ネットワークを 1 か所に集めて配り直す形はそれと向きが逆。\nPDS の全員の書き込みが record の中身ごと流れるので、絞り込みはこちらでしかできない",
+          "label": "Interface",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "3ca70c9a-d525-4301-8829-1fe17a600d7f",
+          "content": "**フレームが届く**",
+          "label": "Event",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "0406d1d3-53bb-4de1-91c4-d87e2a0c9cdf",
+          "content": "**フレームを解く**\n\nDAG-CBOR の値 2 つ (ヘッダ `{op, t}` と本文)。commit の `repo` (DID) と `ops[].path` (`<collection>/<rkey>`) だけを読み、record の中身 (blocks の CAR) は解かない。commit でないもの (#identity・#account・#sync・#info・エラー) や崩れた形は null (投げない)",
+          "label": "Action",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "pure"
+          }
+        },
+        {
+          "id": "8be0e8f7-38fb-46aa-ae4f-9f802baaa585",
+          "content": "**合図を配る**\n\ncollection が batch か judgment のもの (どちらも File の受信を要る) を、rkey の中の fileId で絞って配る。DID では絞らない — 参加者でない人の書き込みで合図が来ても、受信の検査が取り込まないので、名簿をここに持ち込まない",
+          "label": "Action",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "5c746dae-6fd3-43c8-9b69-48597c240816",
+          "content": "**合図 (LiveSignal)**\n\n`fileId`: その File に書き込みがあった。`null`: 取りこぼしたかもしれない (繋がった・切れたときに出す。繋がるまでの間の書き込みは流れに載らない)。**中身は載せない** — 中身はいつもの受信の経路 (listRecords と検査) で取る",
+          "label": "Value",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "1e8c13f2-7fc3-482d-a962-3d2e0116877c",
+          "content": "**流れへの接続**\n\nブラウザは画面が見えていて回線があるときだけ繋ぐ (細いネットワークで無駄に受けない)。常駐の agent はいつも繋ぐ (合図を待つのが仕事)",
+          "label": "State Machine",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "a94519be-cb2c-4edf-8c78-b87331aa9957"
+          }
+        },
+        {
+          "id": "0f344e75-a85e-4a26-b637-cc0cbe49da99",
+          "content": "**繋がっている**\n\n定期の同期は 5 分ごとに延ばす (合図が主、ポーリングは抜けを拾うだけ)",
+          "label": "State",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
+          }
+        },
+        {
+          "id": "9dbc927a-6d10-44c5-a555-eb81d51b8de4",
+          "content": "**切れている (背後のタブ・オフライン・失敗)**\n\n定期の同期は 30 秒ごと。失敗で切れたら間隔を延ばしながら繋ぎ直す (1 秒から倍々、上限 60 秒。繋がったら最初に戻す)",
+          "label": "State",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "6a641a59-2a9a-4b5e-8076-a9005e371da6"
+          }
+        },
+        {
+          "id": "d1a36c19-5de3-49db-9433-4087d3cbd266",
+          "content": "**可視・回線の変化 (visibilitychange・online・offline)**",
+          "label": "Event",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "4ef788c1-661d-46e1-b439-5c2687fb6e31",
+          "content": "**繋ぐ / 切る**",
+          "label": "Action",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "1fbde958-54da-4a5c-a6b9-19e8b18e2463",
+          "content": "**常駐の agent の同期の契機**\n\n始めたとき (参加している File を見つけて全部)・合図 (知らない File の合図なら見つけ直す、null なら全部)・遅いポーリング。同期は 1 本ずつ回し、溜まった契機はまとめる。同期の後に、届いた依頼を探す",
+          "label": "Interface",
+          "parentId": "894041f9-1658-48e9-9e24-e1268565b96f",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "38a0ee21-400a-4ead-b46c-ae676ea2adb5",
+          "content": "**画像の blob**\n\n画像は貼った人の repo の blob。node の property `app.conversensus.image` に **ATProto の blob ref そのもの** (`{$type:'blob', ref:{$link}, mimeType, size}`) を置く。batch の ops (lexicon 上は unknown) に埋めておけば、PDS はレコードを書くときに blob を pin する。\n`{cid, mimeType}` の 2 キーだけの形を置いてはならない (lexicon の部品がそれも blob ref と誤認する)",
+          "label": "Interface",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3abff51d-0883-44f1-b71b-d2f959f5e6de"
+          }
+        },
+        {
+          "id": "f89360c2-3b1a-4fab-ad3a-12c45abe549c",
+          "content": "**画像を drop / 貼る**",
+          "label": "Event",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "222dcfbe-fa61-4322-994c-71572434d7cc",
+          "content": "**手元の blob ストアに保存する**\n\nPDS は触らない (未ログインでも画像を使える)。CID はバイト列から決まるので、ここで作った参照は後から書き換えずに送れる",
+          "label": "Action",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "53b379c8-e19f-4444-bfdd-ef58105e4f18",
+          "content": "**blob ref**",
+          "label": "Value",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
+          }
+        },
+        {
+          "id": "fa604807-8ac0-4a17-95ea-ef74cacdb4f2",
+          "content": "**batch を送る前に blob を上げる (uploadBlob)**\n\n**順序が要件**: blob ref を含むレコードを先に書くと PDS が `Could not find blob` で拒む。上げ済みの cid はセッションの間覚える。手元に実体が無くて上げられない cid は返し、それを参照する batch だけを送らずに飛ばす (他の batch の送信を止めない)",
+          "label": "Action",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "80caf695-ff11-4899-bd65-117c6c96091d",
+          "content": "**Image node を描く**",
+          "label": "Event",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "61bee545-683d-4387-a68e-336146ec3e75"
+          }
+        },
+        {
+          "id": "496fe212-6bb9-4657-ba4f-f6889baf72cd",
+          "content": "**画像の実体を解決する**\n\n1. 上げた直後のメモリ\n2. 手元の blob ストア (PDS もログインも要らない)\n3. PDS (`com.atproto.sync.getBlob`)。ログインしているときだけ。引きに行く先は**由来の DID** (他の人が貼った画像は自分の repo に無い)。取れたら手元へ書き戻す (次からオフラインでも出る)\nどこにも無ければ無し (例外にしない — 他の端末が作った画像で普通に起こる)",
+          "label": "Action",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "32d96ee1-8c06-493a-b558-a74312f04516",
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.effect": "side-effect"
+          }
+        },
+        {
+          "id": "c2739367-1f57-4e22-867d-e8f94dc9f88c",
+          "content": "**表示用の blob: URL**\n\n型はラスタ形式のときだけその MIME、それ以外は `application/octet-stream`。MIME は他人が書いた property が決めるので、そのままだと app の origin に text/html や SVG (script を持てる) の文書を作れてしまう",
+          "label": "Value",
+          "parentId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
+          "properties": {
+            "template.701f6944-68a8-423d-a650-c4ed3a7d1007.kind": "3feb01f7-66d2-4809-8cdd-e4ebc9ba2ac8"
           }
         }
       ],
@@ -15068,468 +15068,817 @@
       "layouts": [
         {
           "nodeId": "2b9276b8-10fb-445d-b9eb-a6233627f1cc",
-          "x": 0,
+          "x": -0.6497434567124856,
           "y": 0,
-          "width": 160,
-          "height": 80
+          "width": 1312.2741020984938,
+          "height": 648.2690311247036
         },
         {
           "nodeId": "4a9b7530-5d9b-48b6-8b0e-166cc6993d9a",
-          "x": 0,
-          "y": 1000,
-          "width": 160,
-          "height": 80
+          "x": -42.70752482599892,
+          "y": 770.8763515973114,
+          "width": 1354,
+          "height": 1465.529488787248
         },
         {
           "nodeId": "948b3b5b-bdca-437d-810f-74fbc8c38928",
-          "x": 0,
-          "y": 2000,
-          "width": 160,
-          "height": 80
+          "x": 2.6087226125405323,
+          "y": 2374.4863354761733,
+          "width": 1272,
+          "height": 1362.637190800218
         },
         {
           "nodeId": "894041f9-1658-48e9-9e24-e1268565b96f",
-          "x": 0,
-          "y": 3400,
-          "width": 160,
-          "height": 80
+          "x": 54.836756641419015,
+          "y": 3946.5530173814554,
+          "width": 1380,
+          "height": 1143
         },
         {
           "nodeId": "8f6bfcc7-cccc-4aef-8f16-375e0e93b47b",
-          "x": 0,
-          "y": 4600,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "23f3dbb8-d850-4431-8ada-df6fa83a906e",
-          "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "219f3885-c35f-4aae-8498-24e5b2efdd08",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "c1763a4a-efd5-41d4-8c8e-2d310dee3ce3",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "bf0d601b-4087-428a-89bd-398925dc539b",
-          "x": 40,
-          "y": 300,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "564df7ec-49ed-4fec-9ce1-fb4ba86d5f68",
-          "x": 300,
-          "y": 300,
-          "width": 160,
-          "height": 80
+          "x": 45.013583346768314,
+          "y": 5232.908551023904,
+          "width": 1303.3280774834998,
+          "height": 850.4960581126252
         },
         {
           "nodeId": "54285839-71d8-4c90-8e87-fa4d6cc33382",
-          "x": 1300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 1791.14914469605,
+          "y": 63.441623909452076,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "098d76c6-c3ab-45b3-ad1a-4f4910fa987c",
-          "x": 1300,
-          "y": 360,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "16ce89f6-8185-48d0-ad47-b0186c41aee1",
-          "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "915427a5-8f24-4a0a-b21f-b2e2d6f3bbbf",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "87eebaec-9e90-4a3b-ae38-ac84c1289692",
-          "x": 560,
-          "y": 60,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "1df21e04-a571-4f01-bd81-d43dab77811d",
-          "x": 300,
-          "y": 260,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "9ae4c28b-f58b-4698-bb34-b23acf6248c6",
-          "x": 560,
-          "y": 260,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "7038704d-568d-4396-8cc8-2201c7cb74a5",
-          "x": 820,
-          "y": 260,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "978e788d-edb7-4e78-9cfb-abb5012ded90",
-          "x": 40,
-          "y": 460,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "189058d4-74b0-4347-bcdb-2eb63b8a5a37",
-          "x": 40,
-          "y": 660,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "419de731-6b9e-4727-9b33-84d04794adad",
-          "x": 40,
-          "y": 860,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "6328f90c-754a-462b-822d-6630eee34e67",
-          "x": 560,
-          "y": 860,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "b6b95ad9-34cd-4ddc-9916-db22564f0670",
-          "x": 560,
-          "y": 1060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "5bbd2251-ab4c-44b2-b638-0b9307549720",
-          "x": 820,
-          "y": 860,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "6ae45eb6-d1b0-40e4-a589-79403992dc08",
-          "x": 820,
-          "y": 1060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "0f6d84ee-e144-4180-8712-10968a2fb23b",
-          "x": 300,
-          "y": 860,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "19a82ea7-756a-4eac-b99f-873ab8c9bb74",
-          "x": 300,
-          "y": 1060,
-          "width": 160,
-          "height": 80
+          "x": 1783.1186889073285,
+          "y": 334.7614246640181,
+          "width": 365,
+          "height": 226
         },
         {
           "nodeId": "d77ae1ad-fcfd-4700-b680-7c78f8cbb74f",
-          "x": 1300,
-          "y": 1060,
-          "width": 160,
-          "height": 80
+          "x": 1767.900782984471,
+          "y": 1065.1270428374835,
+          "width": 365,
+          "height": 226
         },
         {
           "nodeId": "52bfdcf5-bbf1-46a1-bc63-3fc220d3abfb",
-          "x": 1300,
-          "y": 1460,
-          "width": 160,
-          "height": 80
+          "x": 1769.1825436938423,
+          "y": 1516.3974712123188,
+          "width": 331,
+          "height": 205
+        },
+        {
+          "nodeId": "18ebc7d7-6cec-40a0-958d-6e04ea82a979",
+          "x": 1750.3019514991765,
+          "y": 2883.485114830338,
+          "width": 499,
+          "height": 309
+        },
+        {
+          "nodeId": "9a4fc5bf-566c-4262-b91a-b241c7e44e97",
+          "x": 1799.4520680914468,
+          "y": 3275.6719558537447,
+          "width": 399,
+          "height": 247
+        },
+        {
+          "nodeId": "80b50ffd-82c5-4a32-92ec-b42383973b5e",
+          "x": 1707.493785434941,
+          "y": 4378.614372750861,
+          "width": 331,
+          "height": 205
+        },
+        {
+          "nodeId": "cde4d5bb-56e1-447c-bdb1-5bec59ca9edc",
+          "x": 1474.1318399680267,
+          "y": 5438.141907272094,
+          "width": 297,
+          "height": 184
+        },
+        {
+          "nodeId": "6178fa53-c287-4944-8a8b-bab6f587351b",
+          "x": 1479.0482393434097,
+          "y": 5661.598260103796,
+          "width": 230,
+          "height": 143
+        },
+        {
+          "nodeId": "23f3dbb8-d850-4431-8ada-df6fa83a906e",
+          "x": 40.649743456712486,
+          "y": 60,
+          "width": 372,
+          "height": 230
+        },
+        {
+          "nodeId": "219f3885-c35f-4aae-8498-24e5b2efdd08",
+          "x": 460.44162390945206,
+          "y": 60,
+          "width": 331,
+          "height": 205
+        },
+        {
+          "nodeId": "c1763a4a-efd5-41d4-8c8e-2d310dee3ce3",
+          "x": 871.6852702192245,
+          "y": 151.77663758538895,
+          "width": 416,
+          "height": 258
+        },
+        {
+          "nodeId": "bf0d601b-4087-428a-89bd-398925dc539b",
+          "x": 20,
+          "y": 343.1776637585389,
+          "width": 421,
+          "height": 261
+        },
+        {
+          "nodeId": "564df7ec-49ed-4fec-9ce1-fb4ba86d5f68",
+          "x": 460.44162390945206,
+          "y": 334,
+          "width": 366,
+          "height": 227
+        },
+        {
+          "nodeId": "16ce89f6-8185-48d0-ad47-b0186c41aee1",
+          "x": 20,
+          "y": 80.5005369623459,
+          "width": 426,
+          "height": 264
+        },
+        {
+          "nodeId": "915427a5-8f24-4a0a-b21f-b2e2d6f3bbbf",
+          "x": 504.2069878636531,
+          "y": 68.4413975727307,
+          "width": 175,
+          "height": 109
+        },
+        {
+          "nodeId": "87eebaec-9e90-4a3b-ae38-ac84c1289692",
+          "x": 722,
+          "y": 60,
+          "width": 264,
+          "height": 164
+        },
+        {
+          "nodeId": "1df21e04-a571-4f01-bd81-d43dab77811d",
+          "x": 504.2069878636531,
+          "y": 268.4413975727307,
+          "width": 141,
+          "height": 88
+        },
+        {
+          "nodeId": "9ae4c28b-f58b-4698-bb34-b23acf6248c6",
+          "x": 722,
+          "y": 260,
+          "width": 274,
+          "height": 170
+        },
+        {
+          "nodeId": "7038704d-568d-4396-8cc8-2201c7cb74a5",
+          "x": 1104,
+          "y": 260,
+          "width": 230,
+          "height": 143
+        },
+        {
+          "nodeId": "978e788d-edb7-4e78-9cfb-abb5012ded90",
+          "x": 106.67411006441057,
+          "y": 407.15969260933275,
+          "width": 424,
+          "height": 263
+        },
+        {
+          "nodeId": "189058d4-74b0-4347-bcdb-2eb63b8a5a37",
+          "x": 103.65550802321269,
+          "y": 752.811249496619,
+          "width": 405,
+          "height": 251
+        },
+        {
+          "nodeId": "419de731-6b9e-4727-9b33-84d04794adad",
+          "x": 102.37374731384179,
+          "y": 1118.5068241181768,
+          "width": 298,
+          "height": 185
+        },
+        {
+          "nodeId": "6328f90c-754a-462b-822d-6630eee34e67",
+          "x": 722,
+          "y": 969.8225818311544,
+          "width": 266,
+          "height": 165
+        },
+        {
+          "nodeId": "b6b95ad9-34cd-4ddc-9916-db22564f0670",
+          "x": 722,
+          "y": 1218.529488787248,
+          "width": 366,
+          "height": 227
+        },
+        {
+          "nodeId": "5bbd2251-ab4c-44b2-b638-0b9307549720",
+          "x": 1104,
+          "y": 969.8225818311544,
+          "width": 143,
+          "height": 89
+        },
+        {
+          "nodeId": "6ae45eb6-d1b0-40e4-a589-79403992dc08",
+          "x": 1139.8892998623846,
+          "y": 1219.811249496619,
+          "width": 172,
+          "height": 107
+        },
+        {
+          "nodeId": "0f6d84ee-e144-4180-8712-10968a2fb23b",
+          "x": 463.28176070937093,
+          "y": 1019.811249496619,
+          "width": 175,
+          "height": 109
+        },
+        {
+          "nodeId": "19a82ea7-756a-4eac-b99f-873ab8c9bb74",
+          "x": 462,
+          "y": 1218.529488787248,
+          "width": 141,
+          "height": 88
         },
         {
           "nodeId": "42a5f997-5681-4192-98a4-e9470778edcf",
           "x": 40,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 365,
+          "height": 226
         },
         {
           "nodeId": "8832dfb1-d6ad-477a-98dc-4f76f6234a4d",
-          "x": 300,
+          "x": 421,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 175,
+          "height": 109
         },
         {
           "nodeId": "7ec1df8f-1350-4537-9281-5a9c407afd58",
-          "x": 560,
+          "x": 681,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 325,
+          "height": 201
         },
         {
           "nodeId": "9a93fe8c-812f-44bb-8878-1ca5d517bd14",
-          "x": 560,
-          "y": 260,
-          "width": 160,
-          "height": 80
+          "x": 673.0725618399564,
+          "y": 292.85487632008744,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "dfb00ba4-7af8-48c7-82a0-9fab3fd0ff0f",
-          "x": 820,
-          "y": 260,
-          "width": 160,
-          "height": 80
+          "x": 1066.3936536962444,
+          "y": 307.12426500816537,
+          "width": 175,
+          "height": 109
         },
         {
           "nodeId": "9597209a-2904-4da9-a41b-c041ff646e3d",
-          "x": 820,
+          "x": 1022,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 230,
+          "height": 143
         },
         {
           "nodeId": "8598f8ee-5b78-4875-bbef-a701403ef692",
           "x": 40,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "y": 498,
+          "width": 338,
+          "height": 209
         },
         {
           "nodeId": "1478df21-ae11-4b2f-a24c-980b4b170890",
-          "x": 300,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 421,
+          "y": 498,
+          "width": 220,
+          "height": 136
         },
         {
           "nodeId": "142aae7f-c608-4a8a-b5ee-ccb6c7c73f7d",
-          "x": 560,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 684.1709752640174,
+          "y": 524.9532897441486,
+          "width": 300,
+          "height": 186
         },
         {
           "nodeId": "3dde905b-e389-49d9-94a8-a6f34ec05083",
-          "x": 820,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 1060.0517031682093,
+          "y": 524.9532897441482,
+          "width": 144,
+          "height": 89
         },
         {
           "nodeId": "6bb44f15-19d8-4fc0-b42b-63c3e8fba8cf",
-          "x": 560,
-          "y": 660,
-          "width": 160,
-          "height": 80
+          "x": 681,
+          "y": 766.1759681763751,
+          "width": 392,
+          "height": 243
         },
         {
           "nodeId": "0d82d881-71f6-4732-9137-ae0f960bef63",
-          "x": 40,
-          "y": 860,
-          "width": 160,
-          "height": 80
+          "x": 44.75646289602619,
+          "y": 837.7514699836684,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "00b5adea-83ac-49c6-a522-fe3ab4dcf3b6",
-          "x": 40,
-          "y": 1060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "18ebc7d7-6cec-40a0-958d-6e04ea82a979",
-          "x": 1300,
-          "y": 2060,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "9a4fc5bf-566c-4262-b91a-b241c7e44e97",
-          "x": 1300,
-          "y": 2560,
-          "width": 160,
-          "height": 80
+          "x": 36.82902473598256,
+          "y": 1131.295240272183,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "0f6b2067-827a-4911-b393-dd32147e6beb",
           "x": 40,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 365,
+          "height": 226
         },
         {
           "nodeId": "3ca70c9a-d525-4301-8829-1fe17a600d7f",
-          "x": 300,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 466.49321377939793,
+          "y": 72.40724012165356,
+          "width": 141,
+          "height": 88
         },
         {
           "nodeId": "0406d1d3-53bb-4de1-91c4-d87e2a0c9cdf",
-          "x": 560,
+          "x": 681,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 355,
+          "height": 220
         },
         {
           "nodeId": "8be0e8f7-38fb-46aa-ae4f-9f802baaa585",
-          "x": 560,
-          "y": 260,
-          "width": 160,
-          "height": 80
+          "x": 681,
+          "y": 296,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "5c746dae-6fd3-43c8-9b69-48597c240816",
-          "x": 820,
-          "y": 260,
-          "width": 160,
-          "height": 80
+          "x": 1028,
+          "y": 296,
+          "width": 332,
+          "height": 206
         },
         {
           "nodeId": "1e8c13f2-7fc3-482d-a962-3d2e0116877c",
           "x": 40,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "y": 518,
+          "width": 297,
+          "height": 184
         },
         {
           "nodeId": "0f344e75-a85e-4a26-b637-cc0cbe49da99",
-          "x": 820,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 1028,
+          "y": 518,
+          "width": 245,
+          "height": 152
         },
         {
           "nodeId": "9dbc927a-6d10-44c5-a555-eb81d51b8de4",
-          "x": 820,
-          "y": 660,
-          "width": 160,
-          "height": 80
+          "x": 1028,
+          "y": 718,
+          "width": 287,
+          "height": 178
         },
         {
           "nodeId": "d1a36c19-5de3-49db-9433-4087d3cbd266",
-          "x": 300,
-          "y": 660,
-          "width": 160,
-          "height": 80
+          "x": 421,
+          "y": 718,
+          "width": 209,
+          "height": 130
         },
         {
           "nodeId": "4ef788c1-661d-46e1-b439-5c2687fb6e31",
-          "x": 560,
-          "y": 660,
-          "width": 160,
-          "height": 80
+          "x": 681,
+          "y": 718,
+          "width": 141,
+          "height": 88
         },
         {
           "nodeId": "1fbde958-54da-4a5c-a6b9-19e8b18e2463",
           "x": 40,
-          "y": 860,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "80b50ffd-82c5-4a32-92ec-b42383973b5e",
-          "x": 1300,
-          "y": 3460,
-          "width": 160,
-          "height": 80
+          "y": 918,
+          "width": 331,
+          "height": 205
         },
         {
           "nodeId": "38a0ee21-400a-4ead-b46c-ae676ea2adb5",
-          "x": 40,
-          "y": 60,
-          "width": 160,
-          "height": 80
+          "x": 32.847786920375995,
+          "y": 200.2073995028777,
+          "width": 403,
+          "height": 250
         },
         {
           "nodeId": "f89360c2-3b1a-4fab-ad3a-12c45abe549c",
-          "x": 300,
+          "x": 322.0473026485032,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 141,
+          "height": 88
         },
         {
           "nodeId": "222dcfbe-fa61-4322-994c-71572434d7cc",
-          "x": 560,
+          "x": 582.0473026485032,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 284,
+          "height": 176
         },
         {
           "nodeId": "53b379c8-e19f-4444-bfdd-ef58105e4f18",
-          "x": 820,
+          "x": 1006.5118256621257,
           "y": 60,
-          "width": 160,
-          "height": 80
+          "width": 141,
+          "height": 88
         },
         {
           "nodeId": "fa604807-8ac0-4a17-95ea-ef74cacdb4f2",
-          "x": 560,
-          "y": 260,
-          "width": 160,
-          "height": 80
+          "x": 582.0473026485032,
+          "y": 360.4960581126252,
+          "width": 332,
+          "height": 206
         },
         {
           "nodeId": "80caf695-ff11-4899-bd65-117c6c96091d",
-          "x": 300,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 322.0473026485032,
+          "y": 560.4960581126252,
+          "width": 144,
+          "height": 89
         },
         {
           "nodeId": "496fe212-6bb9-4657-ba4f-f6889baf72cd",
-          "x": 560,
-          "y": 460,
-          "width": 160,
-          "height": 80
+          "x": 535.3280774834997,
+          "y": 582.4960581126252,
+          "width": 400,
+          "height": 248
         },
         {
           "nodeId": "c2739367-1f57-4e22-867d-e8f94dc9f88c",
-          "x": 820,
-          "y": 460,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "cde4d5bb-56e1-447c-bdb1-5bec59ca9edc",
-          "x": 1300,
-          "y": 4660,
-          "width": 160,
-          "height": 80
-        },
-        {
-          "nodeId": "6178fa53-c287-4944-8a8b-bab6f587351b",
-          "x": 1300,
-          "y": 4960,
-          "width": 160,
-          "height": 80
+          "x": 951.3280774834997,
+          "y": 584.832019370876,
+          "width": 332,
+          "height": 206
         }
       ],
-      "edgeLayouts": []
+      "edgeLayouts": [
+        {
+          "edgeId": "575c2607-78dd-4d83-af4d-cbbda97f1763",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "780a66b1-2aae-4adf-a374-e3a57ba2f867",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "fe21167f-f7b4-4d1d-bb7e-39e6ae32af2e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ec7a4344-6107-4a84-9f2d-f6af0fb45816",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "17482df1-c82b-40e6-a38a-95652ca8723f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5272f4a3-7e45-475c-822f-a4f9d328d9ac",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c1f38e0b-0a5a-4410-982d-5ee13c0053e6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "86fb1f6a-5c82-403b-bc19-af60bf2e6d4c",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c725bd5a-5959-4148-a849-4383da96be83",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "39bb5f2d-0443-4615-b1ec-73577c43e376",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "9502502b-2193-43c9-b991-259fca7ca9d9",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a2c6de39-f2f1-4468-bc37-7f137de7d6ef",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4f843d7a-ad7e-4f34-8824-cb3f88297e07",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "bfd8856e-97f6-4e1f-9e46-b71075478a2f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "53c86762-c1ad-4613-be1b-764ac567dfc5",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5a009018-6074-4048-8b28-04c4cb64d601",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c2cd28ad-42a1-47fd-9a61-a0a5d380bb57",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "abb724f0-2d2f-4d44-ae0f-58bfe86c94de",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b3a1d4cd-e62a-4b4f-9fa2-63f56b8341dc",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5e159ac5-8021-4c14-b2d7-938e9bcce8ed",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "43b5adee-6f7d-410a-99dd-612261d496a9",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8731461d-4572-4537-82da-0a3ef334e439",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a9e2d4a3-1480-42f4-9b45-546b7e8eb324",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f03f71fd-910e-48bc-a8bd-f6675a84d120",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "acbaaf59-a49d-44db-94f4-86ba2cdd99b6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "805ce337-b935-4dfa-9af6-ca7e3cc0856f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "2e051944-b247-4631-b01c-40db2493a0b8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6f2b013c-c3a9-468e-ba45-5d38f661c946",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e0d4d42c-04df-4b14-93fd-44dd27246af5",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c9571084-3c5b-4b89-9cb6-8f322d89a271",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0701d352-f904-45ee-b4dd-8b804c20db22",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "464877ca-19bd-4300-9bfe-0cb60c5e80eb",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "45302335-f17f-4d46-b5f5-b48247af4efb",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "60eb0184-4914-4d53-af43-4d92c0a79353",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "759d0b71-694a-4546-95be-ffb6d6b5c9fe",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "fb1949ab-d1a9-4467-aee4-f7b665dde8e0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "56181898-7eda-4f90-983a-19373b7be887",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3632b035-b9a5-4ac8-ae38-cc435b943e9e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e3fd49c7-e5f8-44a4-9242-4aff57379822",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0f888499-ef20-4191-af77-c12fdb2d8de4",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7597dd1d-664f-4351-8e26-1021c3e9c764",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "aab8a268-dc64-4c49-800c-92e4c051b873",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "f5675831-3dc8-4de0-96ef-550e8bb1a735",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1a20ef01-ff1a-4f62-841f-a595ec56b0c4",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "bed68f95-2c33-4982-8da5-9d8cb7e6aa62",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7fec05ae-8376-4695-b5fd-466e7b211a3f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "85cc23d0-1bf3-4f27-bf4f-bcf93c326785",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8865df60-cdf8-499b-8f19-7661d5e63d80",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5a772879-8799-456f-9430-d66e65a7c218",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1dbc5a2d-3d88-4176-a167-8e76bca76d32",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "1e5c2096-df9d-46f4-8ff5-8f382346e738",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ba1e1c51-1717-4c18-a9ef-9ac47ffe3336",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "40cf4a06-e734-4802-81ec-0b6f710d0a5a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b2952ced-f6d6-4e1b-a784-88b4e00599ee",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b8577456-d717-4d3c-8b50-af41892afc07",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "08d30cb1-866d-494c-89df-7100662f7a28",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "9b57d689-755a-4e44-ab1c-6f1c058ae925",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8bd5ceaa-06ad-417f-8350-3784031350c8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b1a3146d-7e99-42af-a130-f1a01fcb80f6",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c086d540-1859-4d70-ba2e-d1acf663ce7a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "fdf72af0-4ff0-4439-8b8f-0bcd3a7af11b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "ce66b6b9-042e-4916-bce1-884718292f43",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "5547f5af-71a3-4dda-b2e0-e3f1b8a9937f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3501f28c-b14a-47e6-9f99-3aa52cec6ee2",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "cdc2efd9-9ad4-437c-8fdf-55e03321deb0",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e5c3fccd-4ae7-4358-8a84-18eb97018b67",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "adbc1ea3-e53c-450d-8481-e53d79b9b4ee",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b9286e0f-543f-4482-b077-199c413e7624",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d8ae4825-3827-458c-87da-8122c107542f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "7424773e-de0a-4623-9540-f3f58742956e",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "d9c348e7-4175-4d44-8f9f-040a55490765",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a6be1817-ee79-465c-bcd0-ea488443e394",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6cfca399-1bfb-4165-b6d1-5f32d6151de1",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "0cb52aa8-ea59-45c6-a826-f716d520676b",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e4a634c5-828a-4128-9716-03510a6167e8",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "c64a2018-4c52-4e8f-adc1-006702ad6a17",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "4f9d8d4d-ba51-4619-b872-6b70bb22da06",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6dfd3bae-74f3-49c9-81bd-4f4839e1aeca",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "eecd26ec-4d39-47bf-a649-ee4df00053da",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "a2b4863d-903a-4453-af30-ad9d46d0efcf",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "3ae19bef-bb28-46d9-bd62-e44d358180eb",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "6991867e-3147-44ef-8ae9-bb86bd4e84a7",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "e703456e-2ad8-48bc-a939-a350f706884f",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "899fd60a-afc2-44fa-9ffd-75df45791694",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "8ed6be68-541d-4e63-aa34-416b686e71db",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "58340c0c-f247-480e-8c87-fbeafc8a557a",
+          "pathType": "bezier"
+        },
+        {
+          "edgeId": "b5cda118-02c0-498e-87b9-b7b476924d33",
+          "pathType": "bezier"
+        }
+      ]
     },
     {
       "id": "586bf58d-b5fe-4964-b38e-2feef4daab24",
