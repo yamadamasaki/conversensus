@@ -1,0 +1,70 @@
+/**
+ * つながりのダイアログ (#441) の行。近傍の木 (`neighborhood`、shared) を、字下げの段を持つ行の並びに平らにする。
+ * 計算だけで、描くのは `ConnectionsPanel`
+ */
+
+import type {
+  EdgeId,
+  GraphNode,
+  NeighborDirection,
+  NeighborStep,
+  NodeId,
+} from '@conversensus/shared';
+
+/** 相手の本文の先頭を何文字まで出すか。CS KnowledgeGraph の node は本文が長いので先頭だけ */
+export const SUMMARY_MAX_CHARS = 40;
+
+const ELLIPSIS = '…';
+
+export type ConnectionRow = {
+  /** 行の key。edge は一度しか出ないので edge の id で足りる */
+  key: EdgeId;
+  /** 字下げの段 (1 段目が 1) */
+  level: number;
+  direction: NeighborDirection;
+  edgeLabel: string | undefined;
+  nodeId: NodeId;
+  /** 相手の label (種別の名前など)。無ければ undefined */
+  nodeLabel: string | undefined;
+  /** 相手の本文の先頭 1 行 (`summaryOf`) */
+  summary: string;
+};
+
+/**
+ * 本文の先頭の、空でない 1 行。markdown の見出しや箇条の印は落とし、長ければ切って省略記号を付ける
+ */
+export function summaryOf(content: string): string {
+  const first =
+    content
+      .split('\n')
+      .map((line) => line.replace(/^\s*(#{1,6}\s+|[-*+]\s+|>\s*)/, '').trim())
+      .find((line) => line.length > 0) ?? '';
+  const chars = [...first];
+  return chars.length > SUMMARY_MAX_CHARS
+    ? `${chars.slice(0, SUMMARY_MAX_CHARS).join('')}${ELLIPSIS}`
+    : first;
+}
+
+/** 近傍の木を、深さ優先 (木の順) の行に平らにする */
+export function connectionRows(
+  steps: readonly NeighborStep[],
+  level = 1,
+): ConnectionRow[] {
+  return steps.flatMap((step) => [
+    rowOf(step, level),
+    ...connectionRows(step.children, level + 1),
+  ]);
+}
+
+function rowOf(step: NeighborStep, level: number): ConnectionRow {
+  const node: GraphNode = step.node;
+  return {
+    key: step.edge.id,
+    level,
+    direction: step.direction,
+    edgeLabel: step.edge.label || undefined,
+    nodeId: node.id,
+    nodeLabel: node.label || undefined,
+    summary: summaryOf(node.content),
+  };
+}

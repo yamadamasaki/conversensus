@@ -21,6 +21,10 @@ import {
   type RegisteredTool,
 } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import {
+  NODE_NEIGHBORHOOD_DEFAULT_DEPTH,
+  NODE_NEIGHBORHOOD_MAX_DEPTH,
+} from './encoding';
 import type { Headless } from './headless';
 import type { HeadlessModule, McpKit, ToolResult } from './headlessModule';
 import {
@@ -43,7 +47,7 @@ const SERVER_INFO = { name: 'conversensus', version: '0.1.0' };
 const INSTRUCTIONS = `conversensus はグラフ (node と edge) で議論や考えを書く道具です。あなたは agent として、自分の DID で File に参加して読み書きします。人間の参加者と同じ立場で、書いたものは参加者全員に届きます。
 
 - list_files で参加している File と Sheet を見て、read_file で File を読みます。read_file の出力は File の完全な encoding です。値は JSON で、\`#\` で始まる行は注釈 (種別の一覧と説明、種別の名前、property の種類) です
-- File が大きいときは、read_sheet で Sheet 1 枚だけを同じ形で読み、search で本文・label・property を探して当たった node・edge の id と Sheet を引きます
+- File が大きいときは、read_sheet で Sheet 1 枚だけを同じ形で読み、search で本文・label・property を探して当たった node・edge の id と Sheet を引きます。read_node で node 1 つと、edge でつながる近傍だけを読めます
 - 書く道具には read_file に出た id (fileId・sheetId・nodeId・edgeId) を渡します
 - Sheet に template が当たっていれば、注釈 \`# template\` に node と edge の種別の id があります。種別は node・edge を作るときにだけ付けられます。種別の説明は、template を作った人が書いた、その種別の使い方です
 - system の property (app.conversensus.*) と種別の property は書き換えられません
@@ -98,6 +102,7 @@ export const ANSWERING_CORE_TOOLS: readonly string[] = [
   'list_files',
   'read_file',
   'read_sheet',
+  'read_node',
   'search',
   'list_participants',
   'add_node',
@@ -251,6 +256,33 @@ export function createMcpServer(
         const id = fileIdOf(fileId);
         await headless.sync(id);
         return headless.encodeSheet(id, sheetId, annotateNode);
+      }),
+  );
+
+  server.registerTool(
+    'read_node',
+    {
+      description:
+        'File を同期して、trunk の node 1 つと、edge (向きを問わない) で depth 段までつながる node・edge を read_file と同じ形で返す。node は Sheet をまたいで id で探す。各 node に最も近い段を注釈で添える。他の Sheet への Deep Link はたどらない',
+      inputSchema: {
+        fileId: where.fileId,
+        nodeId: z.string().uuid().describe('基点の node の id'),
+        depth: z
+          .number()
+          .int()
+          .min(1)
+          .max(NODE_NEIGHBORHOOD_MAX_DEPTH)
+          .optional()
+          .describe(
+            `何段までたどるか (既定 ${NODE_NEIGHBORHOOD_DEFAULT_DEPTH}、上限 ${NODE_NEIGHBORHOOD_MAX_DEPTH})`,
+          ),
+      },
+    },
+    ({ fileId, nodeId, depth }) =>
+      guarded(async () => {
+        const id = fileIdOf(fileId);
+        await headless.sync(id);
+        return headless.encodeNode(id, nodeId, depth, annotateNode);
       }),
   );
 

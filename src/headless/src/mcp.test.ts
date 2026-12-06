@@ -84,6 +84,7 @@ describe('MCP server (M3)', () => {
         'list_files',
         'move_node',
         'read_file',
+        'read_node',
         'read_sheet',
         'remove_edge',
         'remove_node',
@@ -187,6 +188,25 @@ describe('MCP server (M3)', () => {
     const missing = await c.call('read_sheet', {
       fileId,
       sheetId: '99999999-9999-4999-8999-999999999999',
+    });
+    expect(missing.isError).toBe(true);
+  });
+
+  it('read_node で node 1 つと近傍を読む。無い node は isError (#439)', async () => {
+    const { fileId, code } = await aliceInvitesAgent();
+    const c = await connectAgent();
+    await c.call('accept_invitation', { code });
+
+    const found = await c.call('search', { fileId, query: 'alice の主張' });
+    const nodeId = found.text.match(/^node ([0-9a-f-]{36})/m)?.[1] ?? '';
+    const read = await c.call('read_node', { fileId, nodeId, depth: 2 });
+    expect(read.text).toContain(`# 近傍: node ${nodeId} から 2 段`);
+    expect(read.text).toContain(`node ${nodeId}\n    # 段 0`);
+    expect(read.text).toContain('content "alice の主張"');
+
+    const missing = await c.call('read_node', {
+      fileId,
+      nodeId: '99999999-9999-4999-8999-999999999999',
     });
     expect(missing.isError).toBe(true);
   });

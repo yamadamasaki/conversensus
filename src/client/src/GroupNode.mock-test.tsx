@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { ReactNode } from 'react';
 
 // bun では mock.module() はホイストされないため, await import() の前に呼ぶ
 // **本物を再エクスポートし、差分だけを替える** (#265)。替えなかった名前 (`MarkerType` など) が
 // 欠けると、この部品が間接に読むモジュールの読み込みが壊れる。差し替えはプロセス全体に効くので、
 // このファイルは他のテストと別のプロセスで走らせる (`*.mock-test.tsx`, `bun run test:mock`)
 const realReactFlow = await import('@xyflow/react');
+const mockFitView = mock((_options: unknown) => Promise.resolve(true));
 mock.module('@xyflow/react', () => ({
   ...realReactFlow,
   // biome-ignore lint/suspicious/noExplicitAny: テスト用スタブ
   NodeResizer: (_props: any) => null,
-  useReactFlow: () => ({ getNode: () => undefined }),
+  // NodeToolbar は React Flow の store を読む。中身 (focus のボタン, #440) だけを描く
+  NodeToolbar: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useReactFlow: () => ({ getNode: () => undefined, fitView: mockFitView }),
 }));
 
 const mockDispatch = mock((_event: unknown) => {});
@@ -29,7 +33,11 @@ mock.module('./NodeCreationContext', () => ({
   useNodeCreation: () => ({ openNodeTypeMenu: mockOpenNodeTypeMenu }),
 }));
 
-const { render, fireEvent, cleanup } = await import('@testing-library/react');
+const { render, fireEvent, cleanup, screen } = await import(
+  '@testing-library/react'
+);
+const { ja } = await import('./i18n/ja');
+const { FOCUS_PADDING } = await import('./graph/NodeBottomBar');
 const { GroupNode } = await import('./GroupNode');
 const { ReadOnlyProvider } = await import('./readOnlyContext');
 
@@ -162,6 +170,34 @@ describe('GroupNode', () => {
         </ReadOnlyProvider>,
       );
       expect(readOnly.container.querySelector('[data-node-label]')).toBeNull();
+    });
+  });
+
+  describe('focus (#440)', () => {
+    const focusButton = () => screen.queryByTitle(ja.graph.focusGroupTitle);
+
+    it('選んだときだけ focus のボタンを出す。読み取り専用でも出す (見るだけの操作)', () => {
+      const { rerender } = render(<GroupNode {...makeProps()} />);
+      expect(focusButton()).toBeNull();
+      rerender(
+        <ReadOnlyProvider value={true}>
+          <GroupNode {...makeProps()} selected />
+        </ReadOnlyProvider>,
+      );
+      expect(focusButton()).not.toBeNull();
+    });
+
+    it('押すと、その group だけを余白付きで画面に収める。event は出さない (undo は要らない)', () => {
+      mockFitView.mockClear();
+      render(<GroupNode {...makeProps()} selected />);
+      fireEvent.click(focusButton() as HTMLElement);
+      expect(mockFitView).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nodes: [{ id: GROUP_ID }],
+          padding: FOCUS_PADDING,
+        }),
+      );
+      expect(mockDispatch).not.toHaveBeenCalled();
     });
   });
 });

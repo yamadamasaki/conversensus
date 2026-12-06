@@ -3,14 +3,16 @@ import {
   appliedTemplatePropertyOf,
   type EdgeId,
   type GraphFile,
+  type NeighborStep,
   type NodeId,
+  neighborhood,
   type Sheet,
   type SheetId,
   type Template,
   TemplateSchema,
 } from '@conversensus/shared';
 import fc from 'fast-check';
-import { encodeFile, encodeSearch, encodeSheet } from './encoding';
+import { encodeFile, encodeNode, encodeSearch, encodeSheet } from './encoding';
 
 // --- テスト専用の読み戻し -----------------------------------------------------------
 // 本体には逆向きを作らない (設計 D4)。ここでは「注釈を除いた行から元が復元できる」ことを
@@ -579,6 +581,119 @@ describe('encodeSheet (#439)', () => {
           normalize(plain({ ...file, sheets: [sheet] })),
         );
       }),
+    );
+  });
+});
+
+describe('encodeNode (#439 read_node)', () => {
+  const THIRD = '99999999-9999-4999-8999-999999999999';
+  const FAR_EDGE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const OTHER = '88888888-8888-4888-8888-888888888888';
+  const OTHER_NODE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  // GROUND -> CLAIM -> THIRD。別の Sheet に OTHER_NODE
+  const chain = {
+    ...example,
+    sheets: [
+      {
+        ...example.sheets[0],
+        nodes: [
+          ...(example.sheets[0]?.nodes ?? []),
+          { id: THIRD, content: '遠い' },
+        ],
+        edges: [
+          ...(example.sheets[0]?.edges ?? []),
+          { id: FAR_EDGE, source: CLAIM, target: THIRD },
+        ],
+      },
+      {
+        id: OTHER,
+        name: '別の Sheet',
+        nodes: [{ id: OTHER_NODE, content: '別' }],
+        edges: [],
+      },
+    ],
+  } as unknown as GraphFile;
+
+  test('基点と 1 段の近傍を、File と Sheet の見出しの下に read_file と同じ行で出す', () => {
+    const text = encodeNode(chain, GROUND, 1, () => [toulmin]) ?? '';
+    expect(text).toContain(`file ${FILE}`);
+    expect(text).toContain(`sheet ${SHEET}`);
+    expect(text).toContain('# template');
+    expect(text).toContain(
+      `# 近傍: node ${GROUND} から 1 段 (node 1 個、edge 1 本)`,
+    );
+    expect(text).toContain(`node ${GROUND}`);
+    expect(text).toContain(`node ${CLAIM}`);
+    expect(text).toContain(`edge ${EDGE} ${GROUND} -> ${CLAIM}`);
+    // 2 段目の node と、そこへの edge は出ない
+    expect(text).not.toContain(THIRD);
+    expect(text).not.toContain(OTHER);
+  });
+
+  test('node ごとに最も近い段を注釈で添える', () => {
+    const lines = (encodeNode(chain, GROUND, 2) ?? '').split('\n');
+    const levelAfter = (id: string) => lines[lines.indexOf(`  node ${id}`) + 1];
+    expect(levelAfter(GROUND)).toBe('    # 段 0');
+    expect(levelAfter(CLAIM)).toBe('    # 段 1');
+    expect(levelAfter(THIRD)).toBe('    # 段 2');
+  });
+
+  test('node は Sheet をまたいで探す。無ければ undefined', () => {
+    expect(encodeNode(chain, OTHER_NODE)).toContain(`sheet ${OTHER}`);
+    expect(encodeNode(chain, THIRD.replace('9', '0'))).toBeUndefined();
+  });
+
+  test('性質: 注釈を除いた行は、基点と近傍の node・edge を欠けなく (property・layout も) 復元する', () => {
+    fc.assert(
+      fc.property(
+        fileArb,
+        fc.nat(),
+        fc.nat(),
+        fc.integer({ min: 1, max: 3 }),
+        (file, pickSheet, pickNode, depth) => {
+          const allIds = file.sheets.flatMap((s) => s.nodes.map((n) => n.id));
+          fc.pre(new Set(allIds).size === allIds.length);
+          const sheet =
+            file.sheets[pickSheet % Math.max(1, file.sheets.length)];
+          fc.pre(sheet !== undefined && sheet.nodes.length > 0);
+          if (!sheet) return;
+          const root = sheet.nodes[pickNode % sheet.nodes.length];
+          if (!root) return;
+
+          const steps = neighborhood(sheet, root.id as NodeId, depth);
+          const flat = (ss: NeighborStep[]): NeighborStep[] =>
+            ss.flatMap((x) => [x, ...flat(x.children)]);
+          const nodeIds = new Set([
+            root.id,
+            ...flat(steps).map((x) => x.node.id),
+          ]);
+          const edgeIds = new Set(flat(steps).map((x) => x.edge.id));
+          const byId = (a: { id: string }, b: { id: string }) =>
+            a.id.localeCompare(b.id);
+          const expected = plain({
+            ...file,
+            sheets: [
+              {
+                ...sheet,
+                nodes: sheet.nodes.filter((n) => nodeIds.has(n.id)).sort(byId),
+                edges: sheet.edges.filter((e) => edgeIds.has(e.id)).sort(byId),
+                layouts: (sheet.layouts ?? []).filter((l) =>
+                  nodeIds.has(l.nodeId),
+                ),
+                edgeLayouts: (sheet.edgeLayouts ?? []).filter((l) =>
+                  edgeIds.has(l.edgeId),
+                ),
+              },
+            ],
+          });
+          const decoded = decode(encodeNode(file, root.id, depth) ?? '');
+          for (const s of decoded.sheets) {
+            s.nodes.sort(byId);
+            s.edges.sort(byId);
+          }
+          expect(normalize(decoded)).toEqual(normalize(expected));
+        },
+      ),
     );
   });
 });

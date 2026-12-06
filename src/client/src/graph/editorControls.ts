@@ -20,6 +20,8 @@ export type GraphEditorControls = {
   redo: () => void;
   groupSelected: () => void;
   ungroupSelected: () => void;
+  /** 重なりを解く (#444「整える」)。2 つ以上選んでいればそれら、でなければ Sheet 全体 */
+  arrange: () => void;
   exportPng: () => void;
   /**
    * 検索の結果 1 件をグラフで示す (選んで、そこへ寄せる)。**その要素がまだ描かれていなければ

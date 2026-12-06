@@ -123,3 +123,13 @@ graph node のダブルクリックは Sheet を開くので、名前 (本文) �
 happy-dom は配置を計算しない (高さが 0) ので、`to` は最も狭い幅 (80 × 50) になる。本物の本文の高さを
 測る部分 (`frameMeasurer`) は実機で確かめる。`NodeToolbar` は React Flow の store を読むので、中身だけを描く
 差し替えにしてある。
+
+### つながり (#441)
+
+fit と同じ node の下の帯 (`graph/NodeBottomBar.tsx`) に出る。ダイアログの中身は `graph/ConnectionsPanel.test.tsx` で見るので、
+ここでは**ボタンを出す条件と口の呼び方**だけを見る。
+
+| テスト | 確かめること |
+|---|---|
+| 開く口があれば、選んだときにボタンを出す | 口 (`NodeConnectionsContext`) が無い・選んでいないときは出ない。読み取り専用でも出る (読むだけの操作)。そのとき fit は出ない |
+| 押すと、その node の id と押した所で口を呼ぶ | 開く node と、ダイアログを出す場所 (押した点の近く) を GraphEditor に伝える |

@@ -39,7 +39,7 @@ function isFittable(event: GraphEvent): event is FittableEvent {
 }
 
 /** 大きさは画面が測った値と指定の大きい方 (`recalculateParentBounds` と同じ見方) */
-function sizeOf(
+export function sizeOf(
   style: number | string | undefined,
   measured: number | undefined,
 ): number | undefined {
@@ -53,7 +53,7 @@ function sizeOf(
  * 置き場所と大きさ。**大きさは group の枠だけ**に付ける — 広がるのは group だけで、ずれるだけの
  * 兄弟に大きさを書くと、中身に合わせて伸びる node の大きさが固定されてしまう
  */
-function boxOf(node: Node): NodeBox {
+export function boxOf(node: Node): NodeBox {
   if (node.type !== RF_GROUP_NODE_TYPE) {
     return { x: node.position.x, y: node.position.y };
   }
@@ -73,7 +73,7 @@ function boxOf(node: Node): NodeBox {
   };
 }
 
-function sameBox(a: NodeBox, b: NodeBox): boolean {
+export function sameBox(a: NodeBox, b: NodeBox): boolean {
   return (
     a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
   );

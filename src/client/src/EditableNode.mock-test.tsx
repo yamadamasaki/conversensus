@@ -19,7 +19,7 @@ mock.module('@xyflow/react', () => ({
   Handle: mockHandle,
   // biome-ignore lint/suspicious/noExplicitAny: テスト用スタブ
   NodeResizer: (_props: any) => null,
-  // NodeToolbar は React Flow の store を読む。中身 (fit のボタン, #440) だけを描く
+  // NodeToolbar は React Flow の store を読む。中身 (fit・つながりのボタン, #440 #441) だけを描く
   NodeToolbar: ({ children }: { children: ReactNode }) => <>{children}</>,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
   useReactFlow: () => ({ getNode: mockGetNode }),
@@ -51,6 +51,9 @@ const { MARKDOWN_COMPONENTS } = await import('./markdownComponents');
 const { ReadOnlyProvider } = await import('./readOnlyContext');
 const { GraphNodeProvider } = await import('./graph/graphNodeContext');
 const { ja } = await import('./i18n/ja');
+const { NodeConnectionsContext } = await import(
+  './graph/NodeConnectionsContext'
+);
 const { DERIVED_FROM_SHEET_PROPERTY, GRAPH_NODE_LABEL } = await import(
   '@conversensus/shared'
 );
@@ -457,6 +460,45 @@ describe('EditableNode', () => {
       render(<EditableNode {...makeProps()} selected />);
       fireEvent.click(fitButton() as HTMLElement);
       expect(mockDispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('つながり (#441)', () => {
+    const connectionsButton = () =>
+      screen.queryByTitle(ja.graph.connectionsTitle);
+    const open = mock((_id: string) => {});
+
+    it('開く口があれば、選んだときにつながりのボタンを出す。読み取り専用でも出す (読むだけの操作)', () => {
+      const { rerender } = render(<EditableNode {...makeProps()} selected />);
+      expect(connectionsButton()).toBeNull();
+      rerender(
+        <NodeConnectionsContext.Provider value={open}>
+          <EditableNode {...makeProps()} />
+        </NodeConnectionsContext.Provider>,
+      );
+      expect(connectionsButton()).toBeNull();
+      rerender(
+        <NodeConnectionsContext.Provider value={open}>
+          <ReadOnlyProvider value={true}>
+            <EditableNode {...makeProps()} selected />
+          </ReadOnlyProvider>
+        </NodeConnectionsContext.Provider>,
+      );
+      expect(connectionsButton()).not.toBeNull();
+      expect(screen.queryByTitle(ja.graph.fitNodeTitle)).toBeNull();
+    });
+
+    it('押すと、その node の id と押した所で口を呼ぶ', () => {
+      render(
+        <NodeConnectionsContext.Provider value={open}>
+          <EditableNode {...makeProps()} selected />
+        </NodeConnectionsContext.Provider>,
+      );
+      fireEvent.click(connectionsButton() as HTMLElement, {
+        clientX: 300,
+        clientY: 200,
+      });
+      expect(open).toHaveBeenCalledWith('node-1', { x: 300, y: 200 });
     });
   });
 

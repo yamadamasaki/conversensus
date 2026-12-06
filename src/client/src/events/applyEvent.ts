@@ -275,6 +275,12 @@ export function applyEvent(
         edges,
       };
 
+    case 'NODES_ARRANGED':
+      return {
+        nodes: recalculateParentBounds(applyLayoutFits(nodes, event.boxes)),
+        edges,
+      };
+
     case 'EDGE_STYLE_CHANGED':
       return {
         nodes,

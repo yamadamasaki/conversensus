@@ -285,6 +285,8 @@ export function graphEventToOps(event: GraphEvent): Op[] {
         }),
         ...fittedOps(event.fitted),
       ];
+    case 'NODES_ARRANGED':
+      return fittedOps(event.boxes);
     case 'NODE_STYLE_CHANGED': {
       // 実体は width/height の変更 → layout に正規化する
       const ops: Op[] = [];
