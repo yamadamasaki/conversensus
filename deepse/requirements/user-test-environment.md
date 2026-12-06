@@ -1051,7 +1051,7 @@ gh release create vX.Y.Z --title "..." --notes-file <説明> --verify-tag
 | v1.3.0 | 2026-11-05 | `f311b7c` | 入門へのリンク (左サイドバー)、metagraph の graph node に label `graph`、import で label が落ちる・graph node が二重になるのを直す、branch の Sheet に他の Sheet の batch が混ざるのを直す。入門と文書のサイト (docs.conversensus.site) |
 | v1.4.0 | 2026-11-12 | `ea9aa1a` | agent を actor にする (headless・MCP・常駐の agent、宣言と operator の裏付け)、依頼・相談の node と node の操作、書いた人の avatar、既にある Sheet に template を当てる、種類の名前を見る人の言語で、読み取り専用の property を表示するトグル。入門の更新 |
 | v1.5.0 | 2026-11-25 | `5afdd78` | template の仕様補強と動的適用 (種類の見た目・名前の重なり・任意の端の edge・property の型と編集の可否・既定値は読むときに補う・本文の案内、新しい版の知らせと最新の版にする・外す・違反の印)、edge の線種と label の位置を共有する、タブを戻っても表示を保つ、group にカーソルで入れる、graph node の名前を変える口、選んだ edge を一番上に。入門の更新 |
-| v1.6.0 | (出した日) | (出した commit) | 大きなグラフを扱う道具: node の下の帯 (markdown・画像の fit、group の focus、つながりのダイアログ)、重なりを解く「整える」、自己ループの edge を弧で描く、左サイドバーのツリーを作成順・名前順で並べる、検索の結果を group の中でも中央に、group の中の edge の label が隠れないように、MCP の read_sheet・search・read_node。入門と CS Knowledge Graph の更新 |
+| v1.6.0 | 2026-12-06 | `48c4f14` | 大きなグラフを扱う道具: node の下の帯 (markdown・画像の fit、group の focus、つながりのダイアログ)、重なりを解く「整える」、自己ループの edge を弧で描く、左サイドバーのツリーを作成順・名前順で並べる、検索の結果を group の中でも中央に、group の中の edge の label が隠れないように、MCP の read_sheet・search・read_node。入門と CS Knowledge Graph の更新 |
 
 ### 11.4 一度だけの作業 (済んだもの)
 
