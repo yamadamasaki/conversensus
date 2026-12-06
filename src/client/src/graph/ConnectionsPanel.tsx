@@ -13,7 +13,7 @@
 
 import { type NodeId, neighborhood, type Sheet } from '@conversensus/shared';
 import { X } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMessages } from '../i18n/messages';
 import { color, font, radius, shadow } from '../theme';
 import { ICON_SIZE_SM } from '../ui/Button';
@@ -66,6 +66,10 @@ export function ConnectionsPanel({
       ),
     );
   }, [at, depth]);
+  // 開いたらパネルにフォーカスを移す。でないと Esc がパネルの中を一度押すまで効かない
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
   const root = sheet.nodes.find((n) => n.id === nodeId);
   const rows = connectionRows(neighborhood(sheet, nodeId, depth));
   const rootSummary = root ? summaryOf(root.content) : '';
@@ -73,6 +77,7 @@ export function ConnectionsPanel({
   return (
     <section
       ref={ref}
+      tabIndex={-1}
       aria-label={t.graph.connectionsRegion}
       // canvas の上に浮かぶので、キー操作 (Delete など) を canvas へ流さない
       onKeyDown={(e) => {
@@ -81,6 +86,8 @@ export function ConnectionsPanel({
       }}
       style={{
         position: 'fixed',
+        // フォーカスはキーを受けるためだけに持つので、枠は描かない
+        outline: 'none',
         top: place.y,
         left: place.x,
         width: PANEL_WIDTH,

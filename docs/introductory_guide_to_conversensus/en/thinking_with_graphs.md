@@ -56,6 +56,17 @@ Double-click an empty part of the screen to create a node. You can create the fo
 
 You can drag a node to move it, and drag its border or its corner points to resize it.
 
+When you select a node, buttons appear below it.
+
+- fit (markdown and image nodes): resizes the node to its contents. A markdown node gets the smallest golden-ratio (landscape) size that shows the whole text without scrolling. An image node gets the original size of the image. Undo brings back the previous size
+- focus (group nodes): zooms so that the group fills the screen. Only the view changes; the graph does not
+- links: lists the nodes linked to this node by edges (see "Following links" below)
+
+<figure>
+	<img src="../images/en/thinking_with_graphs-node-buttons.webp" alt="Buttons below a node">
+	<figcaption>Buttons below a node</figcaption>
+</figure>
+
 Multiple selection, deletion, copy/paste, and so on work as in an ordinary OS.
 
 A node can have a label. When you select a node, a "label" slot appears on its top edge; click it to enter a label. You can change the label later (but labels decided by a template cannot be changed).
@@ -64,7 +75,7 @@ At the bottom right of a node, avatars of the people who wrote it overlap (a cir
 
 ### edge
 
-The white circles at the middle of each side of a node are the points for connecting nodes with edges. Drag from a connection point of one node and drop on a connection point of another node (or the same node), and the nodes are connected with a direction.
+The white circles at the middle of each side of a node are the points for connecting nodes with edges. Drag from a connection point of one node and drop on a connection point of another node (or the same node), and the nodes are connected with a direction. An edge to the node itself is drawn as an arc around the outside of the node.
 
 Double-click an edge to give it a label. As with node labels, you can change it later.
 
@@ -73,6 +84,23 @@ When you select an edge, the person who wrote it is shown below its label (it is
 Right-click an edge to choose the kind of line.
 
 You can reattach either end of an edge to another node, but an edge cannot exist without nodes at both ends.
+
+### Following links
+
+Press "links" below a node, and a list of the nodes linked to it by edges appears next to where you pressed. Each row is one edge: "→ edge label → partner" is an outgoing edge, and "← edge label ← partner" is an incoming one. The partner is shown by its label and the beginning of its text.
+
+Set "Depth" to 2 or 3, and the links further on are listed, indented. Press a row, and that node is selected and brought to the center of the screen. The list stays open, so you can follow one link after another. Close it with Esc or the close button.
+
+<figure>
+	<img src="../images/en/thinking_with_graphs-connections.webp" alt="The list of links">
+	<figcaption>The list of links</figcaption>
+</figure>
+
+### Tidying up overlaps
+
+When nodes overlap, press "Tidy up" in the header. The overlapping nodes move right or down, without changing their sizes, until nothing overlaps. Each moves in the direction that needs the smaller move. Nodes to the right of (or below) a moved node move by the same amount, so the existing spacing is kept.
+
+Nodes inside a group are tidied too, and the group grows to wrap its contents. If you select two or more nodes before pressing it, only overlaps among the selected nodes are tidied. Otherwise the whole Sheet is tidied. One undo brings everything back.
 
 ## header
 
@@ -88,6 +116,7 @@ The header shows basic information such as the name of the graph on the left, an
   - show/hide who wrote what (avatars)
   - undo/redo
   - group/ungroup
+  - tidy up (remove overlaps)
   - export as PNG
   - copy a hyperlink
 
@@ -122,6 +151,7 @@ At the bottom left of the graph are buttons to zoom in/out and to fit the view t
 - graph
   - add/delete nodes and edges
   - group/ungroup the selected nodes
+  - tidy up overlapping nodes (among the selected nodes, or the whole Sheet)
   - show the map
   - show or hide who wrote each node/edge (avatars)
   - zoom in/out
@@ -134,6 +164,9 @@ At the bottom left of the graph are buttons to zoom in/out and to fit the view t
   - edit the content (depends on the kind of node)
   - move
   - resize
+  - resize to the contents (fit)
+  - zoom so that a group fills the screen (focus)
+  - list and follow the nodes linked by edges (links)
   - put into/take out of an existing group node
   - show properties
   - show the change history

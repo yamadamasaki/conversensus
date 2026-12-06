@@ -53,6 +53,28 @@ test('左サイドバー、グラフの画面、node の作成', async ({ page }
   await fitAndZoomOut(page);
   await shoot(page, 'thinking_with_graphs-graph');
 
+  // --- 4 章: node の下のボタンと、つながりの一覧 (#440 #441)。edge が 3 本ある主張の node で ---
+  // 本文は markdown なので、強調の印の前までで探す
+  const claim = page
+    .locator(NODE)
+    .filter({ hasText: S.claim.split('**')[0]?.trim() });
+  await claim.click();
+  const connections = page.getByRole('button', {
+    name: t.graph.connections,
+    exact: true,
+  });
+  await connections.waitFor();
+  await shootAround(
+    page,
+    [claim, page.getByRole('button', { name: t.graph.fitNode, exact: true })],
+    'thinking_with_graphs-node-buttons',
+  );
+  await connections.click();
+  const panel = page.getByRole('region', { name: t.graph.connectionsRegion });
+  await panel.waitFor();
+  await shootAround(page, [claim, panel], 'thinking_with_graphs-connections');
+  await panel.getByRole('button', { name: t.graph.connectionsClose }).click();
+
   // --- 4 章: node の作成。空の Sheet で行う ---
   await page.getByRole('button', { name: t.sidebar.addSheet }).click();
   await expect(page.locator(NODE)).toHaveCount(0);

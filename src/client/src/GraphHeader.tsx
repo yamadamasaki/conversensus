@@ -499,7 +499,7 @@ export function GraphHeader({
             icon={LayoutGrid}
             label={t.header.tidy}
             onClick={() => controls?.arrange()}
-            disabled={!ready}
+            disabled={!ready || !groupAbility.canArrange}
             style={{ marginRight: GROUP_GAP }}
           />
         </>
@@ -723,7 +723,7 @@ function FoldedItem({
             disabled: !ready || !groupAbility.canUngroup,
           })}
           {item(LayoutGrid, t.header.tidy, () => controls?.arrange(), {
-            disabled: !ready,
+            disabled: !ready || !groupAbility.canArrange,
           })}
         </>
       );

@@ -24,6 +24,7 @@ import { z } from 'zod';
 import {
   NODE_NEIGHBORHOOD_DEFAULT_DEPTH,
   NODE_NEIGHBORHOOD_MAX_DEPTH,
+  SEARCH_HIT_LIMIT,
 } from './encoding';
 import type { Headless } from './headless';
 import type { HeadlessModule, McpKit, ToolResult } from './headlessModule';
@@ -289,8 +290,7 @@ export function createMcpServer(
   server.registerTool(
     'search',
     {
-      description:
-        'File を同期して、trunk の本文・label・property (system のものを除く) を部分一致で探す (大文字・小文字は区別しない)。当たった node・edge を 1 件 1 行で、id・Sheet・抜粋とともに返す。上限 100 件',
+      description: `File を同期して、trunk の本文・label・property (system のものを除く) を部分一致で探す (大文字・小文字は区別しない)。当たった node・edge を 1 件 1 行で、id・Sheet・抜粋とともに返す。上限 ${SEARCH_HIT_LIMIT} 件`,
       inputSchema: {
         fileId: where.fileId,
         query: z.string().min(1).describe('探す語'),

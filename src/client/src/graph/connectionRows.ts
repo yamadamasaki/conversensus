@@ -31,13 +31,26 @@ export type ConnectionRow = {
 };
 
 /**
- * 本文の先頭の、空でない 1 行。markdown の見出しや箇条の印は落とし、長ければ切って省略記号を付ける
+ * 行の中の markdown の印を落とす: 強調 (`**`・`*`・`__`)・打ち消し (`~~`)・コード (`` ` ``)、リンクは文字だけ残す。
+ * `_` 1 つは落とさない (snake_case の名前が本文によく出るので)
+ */
+function plainInline(line: string): string {
+  return line
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*+|__|~~|`/g, '');
+}
+
+/**
+ * 本文の先頭の、空でない 1 行。markdown の見出し・箇条・引用の印と、行の中の強調などの印は落とし、
+ * 長ければ切って省略記号を付ける
  */
 export function summaryOf(content: string): string {
   const first =
     content
       .split('\n')
-      .map((line) => line.replace(/^\s*(#{1,6}\s+|[-*+]\s+|>\s*)/, '').trim())
+      .map((line) =>
+        plainInline(line.replace(/^\s*(#{1,6}\s+|[-*+]\s+|>\s*)/, '')).trim(),
+      )
       .find((line) => line.length > 0) ?? '';
   const chars = [...first];
   return chars.length > SUMMARY_MAX_CHARS

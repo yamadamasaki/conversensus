@@ -23,6 +23,8 @@ When you click a Sheet, the graph drawn on it is shown in a tab in the middle of
 
 From the ▾ next to "+ Add Sheet", you can add special Sheets such as a metagraph or a template graph. If the File has template graphs, you can also choose which template graph to apply to the new Sheet when you use "+ Add Sheet" (see "Graph kata").
 
+With the selector next to the search box in the left sidebar, you can choose how Folders, Files, and Sheets are ordered (oldest first, newest first, name A→Z, name Z→A). The chosen order applies inside Folders as well, and is remembered on your device (it does not affect other participants' screens).
+
 The search box in the left sidebar narrows the list by the names of Files, Sheets, and Folders. The search opened with ⌘⇧F (Ctrl+Shift+F on Windows and others) looks for names and node contents across Files. Neither searches descriptions.
 
 Note that a Folder with contents cannot be deleted, and the last Sheet of a File cannot be deleted.
@@ -55,6 +57,7 @@ Note that a Folder with contents cannot be deleted, and the last Sheet of a File
 - File/Sheet/Folder
   - narrow by name (left sidebar)
   - search names and node contents across Files (⌘⇧F)
+  - change the order (oldest first, by name, and so on) (left sidebar)
 - Folder
   - create
   - delete (empty Folders only)
