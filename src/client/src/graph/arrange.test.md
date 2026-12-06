@@ -17,6 +17,18 @@
 - `NODES_ARRANGED` は当てると動き、逆の event 1 つで元に戻る (undo が 1 回)。op-log には動いた node ごとの
   `node.setLayout` として書く (op の種類を増やさない)
 
+- group が広がるとき: `NODES_ARRANGED` に group の大きさも載り、undo で中身の位置と group の大きさが元に戻り、
+  redo で広がりが二重にならない。op-log には group の大きさを持つ `node.setLayout` が入る (レビュー S3)
+
+### 決めていること (レビューで確かめた)
+
+- **選んで整えると、外側の階層は解かない** (レビュー S1)。group の中の node を選んで整え、group が広がって
+  外の node にめり込んでも、その外は動かさない。「選んでいればそれらだけ」(利用者の決定) を守るためで、
+  外の重なりは Sheet 全体の「整える」(何も選ばずに押す) で解く
+- **ghost は計算に入れないが、当てるときの `recalculateParentBounds` は ghost も包む** (レビュー S4)。ghost が
+  group からはみ出していると、op-log に書いた group の大きさと画面の大きさがずれうる。ghost は消す前に
+  group の内側にあり、整えるは group を広げるだけなので、はみ出すことはまれである
+
 ### 性質 (`resolveOverlaps`)
 
 - 結果に重なりは無い

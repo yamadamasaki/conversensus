@@ -434,9 +434,10 @@ function GraphEditorInner({
 
   const groupAbility = useMemo(() => groupAbilityOf(nodes), [nodes]);
   const { canGroup, canUngroup } = groupAbility;
+  const canArrange = !readOnly;
   useEffect(() => {
-    onGroupAbilityChange?.({ canGroup, canUngroup });
-  }, [canGroup, canUngroup, onGroupAbilityChange]);
+    onGroupAbilityChange?.({ canGroup, canUngroup, canArrange });
+  }, [canGroup, canUngroup, canArrange, onGroupAbilityChange]);
 
   // 結果の 1 件をグラフで示す (仕様「ダブル・クリックにより, グラフ内で対象を
   // ハイライト表示」)。**React Flow の選択に寄せる** — 差分の色 (diffType の緑/橙) と
@@ -481,11 +482,14 @@ function GraphEditorInner({
   useEffect(() => {
     setConnectionsOf(null);
   }, [activeSheet.id]);
-  const shownConnectionsOf =
-    connectionsOf &&
-    activeSheet.nodes.some((n) => n.id === connectionsOf.nodeId)
-      ? connectionsOf
-      : null;
+  const connectionsNodeExists =
+    connectionsOf !== null &&
+    activeSheet.nodes.some((n) => n.id === connectionsOf.nodeId);
+  // 見ていた node が消えたら閉じる (隠すだけだと、undo で node が戻ったときにまた開く)
+  useEffect(() => {
+    if (connectionsOf && !connectionsNodeExists) setConnectionsOf(null);
+  }, [connectionsOf, connectionsNodeExists]);
+  const shownConnectionsOf = connectionsNodeExists ? connectionsOf : null;
 
   // fileId / シートが変わったとき、および受信 swap (receiveEpoch の増加,
   // Phase 4e-3) のとき React Flow の state をリセットする。受信 swap は file.id が
@@ -1283,6 +1287,8 @@ function GraphEditorInner({
                       )}
                       {shownConnectionsOf && (
                         <ConnectionsPanel
+                          // 別の node を開いたら段数などを初めからにする
+                          key={shownConnectionsOf.nodeId}
                           sheet={activeSheet}
                           nodeId={shownConnectionsOf.nodeId}
                           at={shownConnectionsOf.at}

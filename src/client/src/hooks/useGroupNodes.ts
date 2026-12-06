@@ -9,8 +9,16 @@ import { RF_GROUP_NODE_TYPE } from '../graphTransform';
 
 const GROUP_KEY = 'g';
 
-/** ヘッダの「group にまとめる / 解く」を押せるか (#269)。下の 2 つの操作と同じ条件で決める */
-export type GroupAbility = { canGroup: boolean; canUngroup: boolean };
+/**
+ * ヘッダの「group にまとめる / 解く」を押せるか (#269)。下の 2 つの操作と同じ条件で決める。
+ * `canArrange` は同じ並びの「整える」(#444): 見るだけの所 (`readOnly`) では押せない。選択には依らないので
+ * `groupAbilityOf` ではなく `GraphEditor` が付ける (無ければ押せない)
+ */
+export type GroupAbility = {
+  canGroup: boolean;
+  canUngroup: boolean;
+  canArrange?: boolean;
+};
 
 export const NO_GROUP_ABILITY: GroupAbility = {
   canGroup: false,

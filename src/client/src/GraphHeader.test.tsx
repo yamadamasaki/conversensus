@@ -6,7 +6,7 @@ import {
   type HeaderTitle,
 } from './GraphHeader';
 import type { GraphEditorControls } from './graph/editorControls';
-import { NO_GROUP_ABILITY } from './hooks/useGroupNodes';
+import { type GroupAbility, NO_GROUP_ABILITY } from './hooks/useGroupNodes';
 
 afterEach(() => {
   cleanup();
@@ -41,12 +41,13 @@ function renderHeader(
   c = controls(),
   branch: HeaderBranch | null = BRANCH,
   title: HeaderTitle = TITLE,
+  groupAbility: GroupAbility = NO_GROUP_ABILITY,
 ) {
   render(
     <GraphHeader
       controls={c}
       title={title}
-      groupAbility={NO_GROUP_ABILITY}
+      groupAbility={groupAbility}
       searchOpen={false}
       onToggleSearch={noop}
       propertyOpen={false}
@@ -97,9 +98,20 @@ describe('GraphHeader の狭い画面 (visual language §9.2)', () => {
 
 describe('GraphHeader の「整える」(#444)', () => {
   test('group の操作の隣にあり、押せば重なりを解くよう頼む', () => {
-    const c = renderHeader(false);
+    const c = renderHeader(false, controls(), BRANCH, TITLE, {
+      ...NO_GROUP_ABILITY,
+      canArrange: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: '整える' }));
     expect(c.arrange).toHaveBeenCalledTimes(1);
+  });
+
+  test('見るだけの所 (canArrange が無い) では押せない', () => {
+    renderHeader(false);
+    expect(
+      (screen.getByRole('button', { name: '整える' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 });
 

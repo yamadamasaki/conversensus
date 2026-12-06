@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import type { NodeId } from '@conversensus/shared';
 import type { Node } from '@xyflow/react';
 import fc from 'fast-check';
 import { applyEvent } from '../events/applyEvent';
@@ -143,6 +144,58 @@ describe('NODES_ARRANGED', () => {
     ).toEqual([
       ['node.setLayout', 'b'],
       ['node.setLayout', 'c'],
+    ]);
+  });
+});
+
+describe('NODES_ARRANGED (group が広がるとき)', () => {
+  // g の中で c1・c2 が重なり、解くと c2 が g の右端からはみ出すので g が広がる
+  const nodes = [
+    group('g', 0, 0, 300, 200),
+    node('c1', 20, 50, 'g'),
+    node('c2', 120, 50, 'g'),
+  ];
+  const event: NodesArrangedEvent = {
+    ...makeEventBase('layout'),
+    type: 'NODES_ARRANGED',
+    boxes: arrangeNodes(nodes),
+  };
+  const shape = (ns: Node[]) =>
+    ns.map((n) => [n.id, n.position, n.style?.width, n.style?.height]);
+
+  test('group の大きさも載り、undo で中身の位置と group の大きさが元に戻る', () => {
+    const grown = 20 + W + ARRANGE_MARGIN + W + GROUP_PADDING;
+    expect(event.boxes.find((b) => b.nodeId === 'g')?.to).toEqual({
+      x: 0,
+      y: 0,
+      width: grown,
+      height: 200,
+    });
+    const after = applyEvent(event, nodes, []).nodes;
+    expect(after.find((n) => n.id === 'g')?.style?.width).toBe(grown);
+    const back = applyEvent(invertEvent(event), after, []).nodes;
+    expect(shape(back)).toEqual(shape(nodes));
+    // redo でも同じ姿になる (当て直しで広がりが二重にならない)
+    expect(shape(applyEvent(event, back, []).nodes)).toEqual(shape(after));
+  });
+
+  test('op-log には group の大きさを持つ node.setLayout が入る', () => {
+    const grown = 20 + W + ARRANGE_MARGIN + W + GROUP_PADDING;
+    expect(graphEventToOps(event)).toEqual([
+      {
+        kind: 'node.setLayout',
+        target: 'g' as NodeId,
+        x: 0,
+        y: 0,
+        width: grown,
+        height: 200,
+      },
+      {
+        kind: 'node.setLayout',
+        target: 'c2' as NodeId,
+        x: 20 + W + ARRANGE_MARGIN,
+        y: 50,
+      },
     ]);
   });
 });

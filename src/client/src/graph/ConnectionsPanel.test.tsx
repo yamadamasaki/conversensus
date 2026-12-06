@@ -110,6 +110,13 @@ describe('ConnectionsPanel (#441)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('開いたらパネルにフォーカスが移り、そのまま Esc が効く', () => {
+    const region = show();
+    expect(document.activeElement).toBe(region);
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('閉じるボタンと Esc で閉じる', () => {
     const region = show();
     fireEvent.click(

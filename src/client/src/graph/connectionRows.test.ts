@@ -45,6 +45,19 @@ describe('summaryOf', () => {
     expect(summaryOf('')).toBe('');
   });
 
+  test('行の中の強調・打ち消し・コードの印を落とし、リンクは文字だけ残す (入門の図で見つけた形)', () => {
+    expect(summaryOf('社会は **他者への危害** を防ぐ')).toBe(
+      '社会は 他者への危害 を防ぐ',
+    );
+    expect(summaryOf('*斜体* と ~~消した~~ と `code`')).toBe(
+      '斜体 と 消した と code',
+    );
+    expect(summaryOf('[自由論](https://example.com) を読む')).toBe(
+      '自由論 を読む',
+    );
+    expect(summaryOf('read_node と __強調__')).toBe('read_node と 強調');
+  });
+
   test('長い行は上限の文字数で切って省略記号を付ける', () => {
     const long = 'あ'.repeat(SUMMARY_MAX_CHARS + 5);
     expect(summaryOf(long)).toBe(`${'あ'.repeat(SUMMARY_MAX_CHARS)}…`);
