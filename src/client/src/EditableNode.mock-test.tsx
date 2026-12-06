@@ -488,14 +488,17 @@ describe('EditableNode', () => {
       expect(screen.queryByTitle(ja.graph.fitNodeTitle)).toBeNull();
     });
 
-    it('押すと、その node の id で口を呼ぶ', () => {
+    it('押すと、その node の id と押した所で口を呼ぶ', () => {
       render(
         <NodeConnectionsContext.Provider value={open}>
           <EditableNode {...makeProps()} selected />
         </NodeConnectionsContext.Provider>,
       );
-      fireEvent.click(connectionsButton() as HTMLElement);
-      expect(open).toHaveBeenCalledWith('node-1');
+      fireEvent.click(connectionsButton() as HTMLElement, {
+        clientX: 300,
+        clientY: 200,
+      });
+      expect(open).toHaveBeenCalledWith('node-1', { x: 300, y: 200 });
     });
   });
 

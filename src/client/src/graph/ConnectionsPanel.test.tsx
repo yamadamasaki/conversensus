@@ -14,6 +14,7 @@ const { render, screen, fireEvent, cleanup, within } = await import(
 );
 const { ConnectionsPanel } = await import('./ConnectionsPanel');
 const { ja } = await import('../i18n/ja');
+const { PANEL_GAP } = await import('./panelPlacement');
 
 const onReveal = mock((_id: NodeId) => {});
 const onClose = mock(() => {});
@@ -53,11 +54,15 @@ const sheet: Sheet = {
   edges: [edge(a, b, '支える'), edge(b, c), edge(d, a)],
 };
 
+/** 「つながり」を押した所 (画面座標) */
+const AT = { x: 200, y: 150 };
+
 function show(nodeId: NodeId = a.id) {
   render(
     <ConnectionsPanel
       sheet={sheet}
       nodeId={nodeId}
+      at={AT}
       onReveal={onReveal}
       onClose={onClose}
     />,
@@ -114,12 +119,21 @@ describe('ConnectionsPanel (#441)', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('押した所の近く (右下) に出す', () => {
+    const region = show();
+    // happy-dom は配置をせず大きさが 0 と測れるので、押した点の右下にそのまま出る
+    expect(region.style.position).toBe('fixed');
+    expect(region.style.left).toBe(`${AT.x}px`);
+    expect(region.style.top).toBe(`${AT.y + PANEL_GAP}px`);
+  });
+
   it('つながる node が無ければそう言う', () => {
     const lonely = node('ひとり');
     render(
       <ConnectionsPanel
         sheet={{ ...sheet, nodes: [...sheet.nodes, lonely] }}
         nodeId={lonely.id}
+        at={AT}
         onReveal={onReveal}
         onClose={onClose}
       />,

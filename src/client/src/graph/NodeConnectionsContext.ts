@@ -5,8 +5,10 @@
 
 import type { NodeId } from '@conversensus/shared';
 import { createContext, useContext } from 'react';
+import type { Point } from './panelPlacement';
 
-export type OpenConnections = (nodeId: NodeId) => void;
+/** `at` は押した所 (画面座標)。ダイアログはその近くに出る */
+export type OpenConnections = (nodeId: NodeId, at: Point) => void;
 
 export const NodeConnectionsContext = createContext<OpenConnections | null>(
   null,

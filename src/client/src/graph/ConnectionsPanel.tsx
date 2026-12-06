@@ -5,17 +5,20 @@
  * - 段数 (1〜3) はダイアログの中で選ぶ
  * - 行を押すと、その node を選んで画面の中央に寄せる。**ダイアログは開いたまま** — 次々にたどれるように
  *
- * 検索 (`SearchPanel`) と同じく**覆いを敷かず隅に浮かべる**。寄せた先が覆いで隠れないためである。
+ * 検索 (`SearchPanel`) と同じく**覆いを敷かずに浮かべる**。寄せた先が覆いで隠れないためである。
+ * 置き場所は**「つながり」を押した所の近く** (`panelPlacement`、利用者の指摘: 隅だと視点の移動が負担)。
+ * 行を押して画面が寄っても、パネルは動かさない — 目で追う先は押した所のままにする
  * 近傍の計算は shared の `neighborhood` (agent の `read_node` と同じ)。
  */
 
 import { type NodeId, neighborhood, type Sheet } from '@conversensus/shared';
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useMessages } from '../i18n/messages';
 import { color, font, radius, shadow } from '../theme';
 import { ICON_SIZE_SM } from '../ui/Button';
 import { connectionRows, summaryOf } from './connectionRows';
+import { type Point, panelPlacement } from './panelPlacement';
 
 /** 重なり順。検索 (800) と同じ層 (並んで開くことは少なく、開けば後から開いた方が上に来る) */
 export const CONNECTIONS_Z_INDEX = 800;
@@ -32,20 +35,44 @@ const INDENT_PX = 16;
 type Props = {
   sheet: Sheet;
   nodeId: NodeId;
+  /** 「つながり」を押した所 (画面座標)。その近くに出す */
+  at: Point;
   /** 行の node を選んで中央に寄せる */
   onReveal: (nodeId: NodeId) => void;
   onClose: () => void;
 };
 
-export function ConnectionsPanel({ sheet, nodeId, onReveal, onClose }: Props) {
+export function ConnectionsPanel({
+  sheet,
+  nodeId,
+  at,
+  onReveal,
+  onClose,
+}: Props) {
   const t = useMessages();
   const [depth, setDepth] = useState<ConnectionDepth>(1);
+  const ref = useRef<HTMLElement>(null);
+  // 測る前は押した点の右下に置き、描いた大きさを測って画面の内側に収める (段数で高さが変わるので測り直す)
+  const [place, setPlace] = useState<Point>(at);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 段数が変われば高さが変わる
+  useLayoutEffect(() => {
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return;
+    setPlace(
+      panelPlacement(
+        at,
+        { width: rect.width, height: rect.height },
+        { width: window.innerWidth, height: window.innerHeight },
+      ),
+    );
+  }, [at, depth]);
   const root = sheet.nodes.find((n) => n.id === nodeId);
   const rows = connectionRows(neighborhood(sheet, nodeId, depth));
   const rootSummary = root ? summaryOf(root.content) : '';
 
   return (
     <section
+      ref={ref}
       aria-label={t.graph.connectionsRegion}
       // canvas の上に浮かぶので、キー操作 (Delete など) を canvas へ流さない
       onKeyDown={(e) => {
@@ -53,9 +80,9 @@ export function ConnectionsPanel({ sheet, nodeId, onReveal, onClose }: Props) {
         e.stopPropagation();
       }}
       style={{
-        position: 'absolute',
-        top: 12,
-        left: 12,
+        position: 'fixed',
+        top: place.y,
+        left: place.x,
         width: PANEL_WIDTH,
         maxWidth: 'calc(100% - 24px)',
         background: color.bg,

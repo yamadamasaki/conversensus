@@ -81,6 +81,7 @@ import {
   KindPlaceholderProvider,
 } from './graph/kindLabelContext';
 import { NodeConnectionsContext } from './graph/NodeConnectionsContext';
+import type { Point } from './graph/panelPlacement';
 import { type RevealElementKind, revealPointOf } from './graph/revealPoint';
 import {
   canConnectByTemplate,
@@ -468,13 +469,21 @@ function GraphEditorInner({
   );
 
   // つながりのダイアログ (#441) で見ている node。Sheet を替えたら閉じる
-  const [connectionsOf, setConnectionsOf] = useState<NodeId | null>(null);
+  const [connectionsOf, setConnectionsOf] = useState<{
+    nodeId: NodeId;
+    at: Point;
+  } | null>(null);
+  const openConnections = useCallback(
+    (nodeId: NodeId, at: Point) => setConnectionsOf({ nodeId, at }),
+    [],
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: Sheet が替わったときだけ閉じる
   useEffect(() => {
     setConnectionsOf(null);
   }, [activeSheet.id]);
   const shownConnectionsOf =
-    connectionsOf && activeSheet.nodes.some((n) => n.id === connectionsOf)
+    connectionsOf &&
+    activeSheet.nodes.some((n) => n.id === connectionsOf.nodeId)
       ? connectionsOf
       : null;
 
@@ -1120,7 +1129,7 @@ function GraphEditorInner({
             <KindLabelProvider value={kindLabelOf}>
               <KindPlaceholderProvider value={kindPlaceholderOf}>
                 <EdgeViolationProvider value={edgeViolationFor}>
-                  <NodeConnectionsContext.Provider value={setConnectionsOf}>
+                  <NodeConnectionsContext.Provider value={openConnections}>
                     {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target wrapper */}
                     <div
                       ref={fitOnResize.containerRef}
@@ -1275,7 +1284,8 @@ function GraphEditorInner({
                       {shownConnectionsOf && (
                         <ConnectionsPanel
                           sheet={activeSheet}
-                          nodeId={shownConnectionsOf}
+                          nodeId={shownConnectionsOf.nodeId}
+                          at={shownConnectionsOf.at}
                           onReveal={(id) => reveal('node', id)}
                           onClose={() => setConnectionsOf(null)}
                         />

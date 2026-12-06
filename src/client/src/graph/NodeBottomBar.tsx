@@ -46,7 +46,9 @@ export function NodeBottomBar({
             className="cs-btn--sm nodrag nopan"
             icon={Network}
             title={t.graph.connectionsTitle}
-            onClick={() => openConnections(id as NodeId)}
+            onClick={(e) =>
+              openConnections(id as NodeId, { x: e.clientX, y: e.clientY })
+            }
           >
             {t.graph.connections}
           </Button>

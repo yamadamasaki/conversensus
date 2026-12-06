@@ -132,4 +132,4 @@ fit と同じ node の下の帯 (`graph/NodeBottomBar.tsx`) に出る。ダイ�
 | テスト | 確かめること |
 |---|---|
 | 開く口があれば、選んだときにボタンを出す | 口 (`NodeConnectionsContext`) が無い・選んでいないときは出ない。読み取り専用でも出る (読むだけの操作)。そのとき fit は出ない |
-| 押すと、その node の id で口を呼ぶ | 開く node を GraphEditor に伝える |
+| 押すと、その node の id と押した所で口を呼ぶ | 開く node と、ダイアログを出す場所 (押した点の近く) を GraphEditor に伝える |
