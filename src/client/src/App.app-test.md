@@ -437,6 +437,27 @@ File を作って index を開く (Sheet 1 と index 自身が graph node とし
 **変異はリポジトリの直下から走らせる。**`src/client/src` から `bun test` を走らせると、直下の設定
 (happy-dom の準備) が読まれず、変異と関係ない件まで全部落ちて「全部捕まった」ように見える (S4-2b で実際に起きた)
 
+## 参照の graph node (#347)
+
+### なぜ
+
+ふつうの sheet に、同じ File の sheet を指す graph node を置けるようにした (CS KnowledgeGraph の Interaction を
+sub-aspect の目次にする)。置く (サイドバーからの drop)・開く・改名・消す は、それぞれ GraphEditor・App の
+読み替え (`splitMetagraphEvent`)・sheet の一覧での引き直し (`resolveSheetRefs`) を一周するので、部品のテストでは
+つながりを見られない。
+
+### テストケース
+
+- **サイドバーの sheet を落とすと、その sheet を指す graph node が置かれ、op-log に載る** (指す先と label `graph`)
+- **ダブルクリックすると、指す sheet を開く**
+- 🔴 **選んで F2 で名前を変えると sheet の名前が変わり、参照もその名前で出る**。名前の正は sheet の 1 か所。
+  自分の書き込みでは projection し直さないので、画面の側で sheet の一覧から引き直さないと古い名前のまま
+- 🔴 **消すと参照だけが消え、指していた sheet は残る**。metagraph では graph node を消すと sheet が消える
+  (確認のダイアログが出る) が、ここではそうしない
+
+drop の座標: happy-dom では React Flow が寸法を測れず、画面の座標からの変換が NaN を返した。NaN の位置の op は
+検査で batch ごと送れなくなるので、置く側で原点に寄せる (`sheetRefDrop.test.ts`)。
+
 ## merger (step3 Phase 5 S5-1a)
 
 ### なぜ

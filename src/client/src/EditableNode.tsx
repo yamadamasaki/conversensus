@@ -3,6 +3,7 @@ import {
   hasTemplateKind,
   type NodeId,
   type SheetId,
+  sheetRefOf,
 } from '@conversensus/shared';
 import {
   Handle,
@@ -115,11 +116,17 @@ export function EditableNode({ id, data, selected }: NodeProps) {
    * 選択中にだけ出る「ラベル」の口が、押しても何も起きない形で現れていた (実機で発覚)
    */
   const readOnly = useReadOnly();
-  const derivedFrom = (
-    data.properties as Record<string, unknown> | undefined
-  )?.[DERIVED_FROM_SHEET_PROPERTY];
+  const nodeProperties = data.properties as Record<string, unknown> | undefined;
+  const derivedFrom = nodeProperties?.[DERIVED_FROM_SHEET_PROPERTY];
+  /** metagraph の導出 node か、ふつうの sheet に置いた参照の graph node (#347) なら、指す sheet */
   const graphNodeSheet =
-    typeof derivedFrom === 'string' ? (derivedFrom as SheetId) : undefined;
+    typeof derivedFrom === 'string'
+      ? (derivedFrom as SheetId)
+      : sheetRefOf({ properties: nodeProperties });
+  /** 指す sheet が消えた参照の graph node。開けず、名前も変えられない (変える先の sheet が無い) */
+  const vanished =
+    graphNodeSheet !== undefined &&
+    (graphNodes?.isVanished(graphNodeSheet) ?? false);
   /** graph node の label (`graph`) は導出で、保存しないので変えられない (step4) */
   const labelLocked =
     kindFromTemplate || readOnly || graphNodeSheet !== undefined;
@@ -259,7 +266,11 @@ export function EditableNode({ id, data, selected }: NodeProps) {
             ? diffType === 'add'
               ? `2px solid ${color.diffAdd}`
               : `2px solid ${color.diffUpdate}`
-            : `1px solid ${color.border}`,
+            : vanished
+              ? // 消えた参照 (#347)。破線は「規則に合わない edge」の印と同じ語彙 (ここに在るが、効いていない)
+                `1px dashed ${color.textMuted}`
+              : `1px solid ${color.border}`,
+          ...(vanished && { color: color.textMuted }),
           background: diffType
             ? diffType === 'add'
               ? color.diffAddBg
@@ -271,13 +282,18 @@ export function EditableNode({ id, data, selected }: NodeProps) {
           overflow: 'auto',
           cursor: 'default',
         }}
-        // graph node はダブルクリックで開くので、名前の変え方を hover で出す (#402)
-        {...(graphNodeSheet && graphNodes && { title: t.graph.graphNodeHint })}
+        // graph node はダブルクリックで開くので、名前の変え方を hover で出す (#402)。消えた参照は、そのことを出す
+        {...(graphNodeSheet &&
+          graphNodes && {
+            title: vanished ? t.graph.vanishedSheetRef : t.graph.graphNodeHint,
+          })}
         onDoubleClick={
           editing
             ? undefined
             : graphNodeSheet && graphNodes
-              ? () => graphNodes.openSheet(graphNodeSheet)
+              ? vanished
+                ? undefined
+                : () => graphNodes.openSheet(graphNodeSheet)
               : readOnly
                 ? undefined
                 : startEdit
@@ -286,28 +302,33 @@ export function EditableNode({ id, data, selected }: NodeProps) {
         {label && labelSlot}
         {/* graph node の名前を変える口 (#402)。ダブルクリックは開くに使うので、選んだときに出す。
             Enter / F2 だけでは見つけられなかった */}
-        {graphNodeSheet && graphNodes && selected && !readOnly && !editing && (
-          <button
-            type="button"
-            className="nodrag nopan"
-            onClick={(e) => {
-              e.stopPropagation();
-              startEdit();
-            }}
-            style={{
-              marginLeft: 6,
-              fontSize: font.caption,
-              padding: '0 6px',
-              borderRadius: radius.sm,
-              border: `1px solid ${color.border}`,
-              background: color.bg,
-              color: color.text,
-              cursor: 'pointer',
-            }}
-          >
-            {t.graph.renameGraphNode}
-          </button>
-        )}
+        {graphNodeSheet &&
+          graphNodes &&
+          !vanished &&
+          selected &&
+          !readOnly &&
+          !editing && (
+            <button
+              type="button"
+              className="nodrag nopan"
+              onClick={(e) => {
+                e.stopPropagation();
+                startEdit();
+              }}
+              style={{
+                marginLeft: 6,
+                fontSize: font.caption,
+                padding: '0 6px',
+                borderRadius: radius.sm,
+                border: `1px solid ${color.border}`,
+                background: color.bg,
+                color: color.text,
+                cursor: 'pointer',
+              }}
+            >
+              {t.graph.renameGraphNode}
+            </button>
+          )}
         {/* 印は module が決める (依頼の状態など、計画 node-actions-request-module.md N3) */}
         <NodeBadges
           nodeId={id}

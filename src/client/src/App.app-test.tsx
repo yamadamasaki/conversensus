@@ -5,10 +5,12 @@ import {
   type Did,
   type EdgeId,
   type FileId,
+  GRAPH_NODE_LABEL,
   kindPropertyOf,
   type NodeId,
   type Op,
   projectFile,
+  SHEET_REF_PROPERTY,
   type SheetId,
   sheetKindOf,
   TEMPLATE_SHEET_KIND,
@@ -1723,6 +1725,116 @@ describe('App 結合: metagraph (step3 Phase 4 S4-2b)', () => {
         ).toBe(`${FILE_NAME} / Sheet 1`),
       WIRING_TIMEOUT,
     );
+  });
+});
+
+describe('App 結合: 参照の graph node (#347)', () => {
+  const nodeNamed = (name: string) =>
+    [...document.querySelectorAll('.react-flow__node')].find((n) =>
+      n.textContent?.includes(name),
+    ) as HTMLElement | undefined;
+  const fileNow = () => {
+    const store = world.localStore();
+    const fileId = store.listFiles()[0]?.id as FileId;
+    return projectFile(store.getBatches(fileId), fileId);
+  };
+
+  /** サイドバーの sheet を、開いている canvas へドラッグして落とす */
+  function dragSheetToCanvas(sheetButton: HTMLElement) {
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? '',
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: 'all',
+      dropEffect: 'none',
+      files: [],
+    };
+    fireEvent.dragStart(sheetButton, { dataTransfer });
+    const target = document.querySelector('.react-flow')?.parentElement;
+    if (!target) throw new Error('canvas が描かれていない');
+    fireEvent.dragOver(target, { dataTransfer, clientX: 50, clientY: 50 });
+    fireEvent.drop(target, { dataTransfer, clientX: 50, clientY: 50 });
+  }
+
+  /** File を作り、Sheet 1 に index を指す参照の graph node を置く */
+  async function placeIndexRef() {
+    await world.activate('solo');
+    render(<App />);
+    const user = userEvent.setup();
+    await createFile(user, FILE_NAME);
+    await waitFor(() => expect(renderedNodeCount()).toBe(0), WIRING_TIMEOUT);
+    dragSheetToCanvas(screen.getByRole('button', { name: /^index/ }));
+    await waitFor(
+      () => expect(nodeNamed('index')).toBeDefined(),
+      WIRING_TIMEOUT,
+    );
+    return user;
+  }
+
+  test('サイドバーの sheet を落とすと、その sheet を指す graph node が置かれ、op-log に載る', async () => {
+    await placeIndexRef();
+    const file = fileNow();
+    const index = file.sheets.find((s) => s.name === 'index');
+    const ref = file.sheets.find((s) => s.name === 'Sheet 1')?.nodes[0];
+    expect(ref?.properties?.[SHEET_REF_PROPERTY]).toBe(index?.id);
+    expect(ref?.label).toBe(GRAPH_NODE_LABEL);
+  });
+
+  test('ダブルクリックすると、指す sheet を開く', async () => {
+    await placeIndexRef();
+    const body = nodeNamed('index')?.querySelector('[data-node-body]');
+    if (!body) throw new Error('参照の graph node の本文が無い');
+    fireEvent.doubleClick(body);
+    await waitFor(
+      () =>
+        expect(
+          screen
+            .getAllByRole('tab')
+            .find((t) => t.getAttribute('aria-selected') === 'true')
+            ?.textContent,
+        ).toBe(`${FILE_NAME} / index`),
+      WIRING_TIMEOUT,
+    );
+  });
+
+  test('🔴 選んで F2 で名前を変えると sheet の名前が変わり、参照もその名前で出る', async () => {
+    const user = await placeIndexRef();
+    const node = nodeNamed('index');
+    if (!node) throw new Error('参照の graph node が無い');
+    fireEvent.click(node);
+    fireEvent.keyDown(window, { key: 'F2' });
+    const input = await waitFor(() => {
+      const el = nodeNamed('index')?.querySelector('textarea');
+      if (!el) throw new Error('名前の編集が始まらない');
+      return el;
+    }, WIRING_TIMEOUT);
+    await user.clear(input);
+    await user.type(input, '目次');
+    fireEvent.blur(input);
+    await waitFor(
+      () => expect(fileNow().sheets.map((s) => s.name)).toContain('目次'),
+      WIRING_TIMEOUT,
+    );
+    // 名前の正は sheet の 1 か所。参照の node は op-log の本文ではなく sheet の名前で出る
+    await waitFor(
+      () => expect(nodeNamed('目次')).toBeDefined(),
+      WIRING_TIMEOUT,
+    );
+  });
+
+  test('🔴 消すと参照だけが消え、指していた sheet は残る (metagraph とは違う)', async () => {
+    await placeIndexRef();
+    const node = nodeNamed('index');
+    if (!node) throw new Error('参照の graph node が無い');
+    fireEvent.click(node);
+    fireEvent.keyDown(window, { key: 'Delete' });
+    await waitFor(() => expect(renderedNodeCount()).toBe(0), WIRING_TIMEOUT);
+    // 確認のダイアログ (sheet の削除) は出ない
+    expect(screen.queryByRole('button', { name: '削除' })).toBeNull();
+    expect(fileNow().sheets.map((s) => s.name)).toEqual(['Sheet 1', 'index']);
   });
 });
 

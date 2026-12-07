@@ -54,9 +54,8 @@ const { ja } = await import('./i18n/ja');
 const { NodeConnectionsContext } = await import(
   './graph/NodeConnectionsContext'
 );
-const { DERIVED_FROM_SHEET_PROPERTY, GRAPH_NODE_LABEL } = await import(
-  '@conversensus/shared'
-);
+const { DERIVED_FROM_SHEET_PROPERTY, GRAPH_NODE_LABEL, SHEET_REF_PROPERTY } =
+  await import('@conversensus/shared');
 
 // NodeProps の最小スタブ
 // biome-ignore lint/suspicious/noExplicitAny: テスト用 NodeProps スタブ
@@ -351,6 +350,7 @@ describe('EditableNode', () => {
         <GraphNodeProvider
           value={{
             openSheet,
+            isVanished: () => false,
             renameRequest: null,
             clearRenameRequest: () => {},
           }}
@@ -391,6 +391,58 @@ describe('EditableNode', () => {
           <ReadOnlyProvider value={true}>{graphNode(true)}</ReadOnlyProvider>,
         );
         expect(renameButton()).toBeNull();
+      });
+    });
+
+    describe('参照の graph node (#347)', () => {
+      const sheetId = '00000000-0000-4000-8000-000000000002';
+      const refNode = (
+        vanished: boolean,
+        openSheet = mock((_sheetId: string) => {}),
+      ) => (
+        <GraphNodeProvider
+          value={{
+            openSheet,
+            isVanished: () => vanished,
+            renameRequest: null,
+            clearRenameRequest: () => {},
+          }}
+        >
+          <EditableNode
+            {...plain(true, {
+              content: 'ATProto',
+              label: GRAPH_NODE_LABEL,
+              properties: { [SHEET_REF_PROPERTY]: sheetId },
+            })}
+          />
+        </GraphNodeProvider>
+      );
+
+      it('ダブルクリックで指す sheet を開き、名前を変える口を出す (metagraph の graph node と同じ)', () => {
+        const openSheet = mock((_sheetId: string) => {});
+        const { container } = render(refNode(false, openSheet));
+        const body = container.querySelector('[data-node-body]');
+        if (!body) throw new Error('node の本体が無い');
+        fireEvent.doubleClick(body);
+        expect(openSheet).toHaveBeenCalledWith(sheetId);
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).not.toBeNull();
+      });
+
+      it('🔴 指す sheet が消えていれば開かず、名前を変える口も出さず、消えたことを hover で出す', () => {
+        // 消えた sheet を開こうとすると、無い sheet のタブができる。改名も変える先が無い
+        const openSheet = mock((_sheetId: string) => {});
+        const { container } = render(refNode(true, openSheet));
+        const body = container.querySelector('[data-node-body]');
+        if (!body) throw new Error('node の本体が無い');
+        fireEvent.doubleClick(body);
+        expect(openSheet).not.toHaveBeenCalled();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).toBeNull();
+        expect(body.getAttribute('title')).toBe(ja.graph.vanishedSheetRef);
       });
     });
 

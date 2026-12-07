@@ -82,4 +82,24 @@ describe('splitMetagraphEvent', () => {
       intents: [],
     });
   });
+
+  test('参照の graph node (#347, removesSheet: false) の削除は sheet を消さず、node の削除のまま流す', () => {
+    const event = deleted([GRAPH_NODE, PLAIN]);
+    expect(
+      splitMetagraphEvent(event, sheetOf, { removesSheet: false }),
+    ).toEqual({ rest: event, intents: [] });
+  });
+
+  test('参照の graph node の改名は、metagraph と同じく sheet の改名になる', () => {
+    const changed: GraphEvent = {
+      ...makeEventBase('content'),
+      type: 'NODE_CONTENT_CHANGED',
+      nodeId: GRAPH_NODE,
+      from: '一',
+      to: '改名',
+    };
+    expect(
+      splitMetagraphEvent(changed, sheetOf, { removesSheet: false }).intents,
+    ).toEqual([{ kind: 'renameSheet', sheetId: SHEET, name: '改名' }]);
+  });
 });

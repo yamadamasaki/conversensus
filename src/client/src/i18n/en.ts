@@ -497,6 +497,8 @@ export const en: Messages = {
     connectionsEmptyContent: '(no content)',
     graphNodeHint:
       'Double-click to open. To rename, select it and press "Rename", or Enter / F2',
+    vanishedSheetRef:
+      'The sheet this node pointed to has been deleted. Delete this node if it is no longer needed',
   },
   image: {
     blocked:

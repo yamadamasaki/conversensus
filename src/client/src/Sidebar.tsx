@@ -53,6 +53,7 @@ import {
   type TreeOrder,
 } from './folders/treeOrder';
 import { GuideLink } from './GuideLink';
+import { SHEET_DRAG_MIME } from './graph/sheetRefDrop';
 import { useLocalOnlyFiles } from './hooks/useLocalOnlyFiles';
 import { useTreeOrder } from './hooks/useTreeOrder';
 import { LanguageSwitcher } from './i18n/LanguageSwitcher';
@@ -612,6 +613,12 @@ export function Sidebar({
                         padding: 0,
                       }}
                       onClick={(e) => onSelectSheet(s.id, openOptionsOf(e))}
+                      // canvas へ落とすと、この sheet を指す参照の graph node になる (#347)
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(SHEET_DRAG_MIME, s.id);
+                        e.dataTransfer.effectAllowed = 'link';
+                      }}
                     >
                       <NameHighlight name={s.name} query={nameQuery} />
                       {kind &&

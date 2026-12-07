@@ -500,6 +500,8 @@ export const ja = {
     connectionsEmptyContent: '(本文なし)',
     graphNodeHint:
       'ダブルクリックで開く。名前は、選んで「名前を変える」か Enter / F2 で変えられる',
+    vanishedSheetRef:
+      '指していたシートは消えています。要らなければこの node を消してください',
   },
   image: {
     blocked:

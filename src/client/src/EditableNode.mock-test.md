@@ -108,6 +108,14 @@ graph node のダブルクリックは Sheet を開くので、名前 (本文) �
 - **hover で開き方と名前の変え方を出す** (本文の枠の `title`)
 - **読み取り専用の画面では出さない** (押しても何も起きない口を作らない)
 
+## 参照の graph node (#347)
+
+ふつうの sheet に置いた、同じ File の sheet を指す graph node。指す先は `app.conversensus.sheetRef` にある。
+
+- **ダブルクリックで指す sheet を開き、名前を変える口を出す** (metagraph の graph node と同じ振る舞い)
+- 🔴 **指す sheet が消えていれば、開かず、名前を変える口も出さず、消えたことを hover で出す**。開くと無い sheet の
+  タブができ、改名は変える先が無い。消えたかどうかは context の `isVanished` (sheet の一覧で引く) で受け取る
+
 ## fit (#440)
 
 選んだ node の下に fit のボタンを出し、押すと本文がスクロール無しで全部見える黄金比の大きさへ
