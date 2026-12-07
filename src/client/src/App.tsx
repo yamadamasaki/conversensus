@@ -24,11 +24,13 @@ import {
   type PropertyName,
   placeDerivedNodes,
   refreshDerivedNodes,
+  resolveSheetRefs,
   SHEET_KIND_PROPERTY,
   type Sheet,
   type SheetId,
   type SheetKind,
   sheetKindOf,
+  sheetRefOf,
   TEMPLATE_SHEET_KIND,
   TEMPLATE_VERSION,
   type TemplateGraphContent,
@@ -893,9 +895,15 @@ export default function App() {
     () =>
       isMetagraphView && shownSheet && fileSheets
         ? placeDerivedNodes(refreshDerivedNodes(shownSheet, fileSheets))
-        : shownSheet,
+        : // 参照の graph node (#347) の名前も、いまの sheet の一覧で引き直す (理由は上と同じ)
+          shownSheet && fileSheets
+          ? resolveSheetRefs(shownSheet, fileSheets)
+          : shownSheet,
     [isMetagraphView, shownSheet, fileSheets],
   );
+  /** ふつうの sheet に参照の graph node (#347) があるか。あれば sheet の一覧の変化で描き直す */
+  const hasSheetRefs =
+    shownSheet?.nodes.some((n) => sheetRefOf(n) !== undefined) ?? false;
   /**
    * metagraph の描き直しの合図。sheet の一覧 (id と名前) が変わったら canvas を seed し直す —
    * `GraphEditor` は props のシートが変わっただけでは React Flow の state を入れ替えない
@@ -903,7 +911,9 @@ export default function App() {
   const sheetListKey = (fileSheets ?? [])
     .map((s) => `${s.id}:${s.name}`)
     .join('|');
-  const metagraphEpoch = useChangeCounter(isMetagraphView ? sheetListKey : '');
+  const metagraphEpoch = useChangeCounter(
+    isMetagraphView || hasSheetRefs ? sheetListKey : '',
+  );
   /**
    * 表示している branch。**開いている File とシートのものに限る** — File を開き替えた直後の
    * 1 回の描画では、branch の state はまだ前の File のものが残っている (リセットは effect)。
@@ -988,15 +998,24 @@ export default function App() {
   const metagraphTransform = useCallback(
     (event: GraphEvent): GraphEvent | null => {
       const sheetOf = (nodeId: NodeId) => {
-        const value = viewSheet?.nodes.find((n) => n.id === nodeId)
-          ?.properties?.[DERIVED_FROM_SHEET_PROPERTY];
-        return typeof value === 'string' ? (value as SheetId) : undefined;
+        const node = viewSheet?.nodes.find((n) => n.id === nodeId);
+        if (!node) return undefined;
+        const value = node.properties?.[DERIVED_FROM_SHEET_PROPERTY];
+        return typeof value === 'string'
+          ? (value as SheetId)
+          : sheetRefOf(node);
       };
-      const { rest, intents } = splitMetagraphEvent(event, sheetOf);
+      // 参照の graph node (#347) を消すのは参照を外すことで、sheet は消さない。改名は sheet の改名
+      const { rest, intents } = splitMetagraphEvent(event, sheetOf, {
+        removesSheet: isMetagraphView,
+      });
       for (const intent of intents) {
         const target = fileSheets?.find((s) => s.id === intent.sheetId);
         if (!target) continue;
         if (intent.kind === 'renameSheet') {
+          // sheet の改名は trunk に直接書く。branch・merger の結果を見ている間は改名しない
+          // (画面も改名の口を出さない — `renamable`)
+          if (viewingBranch || isMergerResult) continue;
           handleSaveSheetSettings(
             target.id,
             intent.name,
@@ -1017,7 +1036,15 @@ export default function App() {
       }
       return rest;
     },
-    [viewSheet, fileSheets, handleDeleteSheet, handleSaveSheetSettings],
+    [
+      viewSheet,
+      fileSheets,
+      isMetagraphView,
+      viewingBranch,
+      isMergerResult,
+      handleDeleteSheet,
+      handleSaveSheetSettings,
+    ],
   );
   /** metagraph の graph node の口: 開く (Q6) と、足す (シートを作り、その graph node を置いた所に置く) */
   const metagraphSheetId = isMetagraphView ? shownSheet?.id : undefined;
@@ -1077,6 +1104,21 @@ export default function App() {
       trunkRecord,
       setFileState,
     ],
+  );
+  /**
+   * ふつうの sheet の graph node の口 (#347): 参照の graph node を開く・置く。開き方は metagraph と同じ。
+   * sheet の一覧は、サイドバーから落とした sheet を引き、消えた参照を見分けるのに使う
+   */
+  const sheetRefGraphNodes = useMemo(
+    () =>
+      fileSheets
+        ? {
+            onOpen: metagraphGraphNodes.onOpen,
+            sheets: fileSheets.map((s) => ({ id: s.id, name: s.name })),
+            renamable: !(viewingBranch || isMergerResult),
+          }
+        : undefined,
+    [fileSheets, metagraphGraphNodes.onOpen, viewingBranch, isMergerResult],
   );
   // 描いているシートに当てた template の実体 (step3 Phase 4 S4-1b)。template graph の切断面は
   // op-log を読んで解決する。作るときに当てたものと後から当てたもの (#355) の両方
@@ -1509,10 +1551,10 @@ export default function App() {
                     // merge 先が進んだら merge 後を seed し直す (O3)。自分の解決の編集では変わらない
                     (isMergerResult ? (merger?.trunkVersion ?? 0) : 0)
                   }
-                  {...(isMetagraphView && {
-                    transformEvent: metagraphTransform,
-                    graphNodes: metagraphGraphNodes,
-                  })}
+                  transformEvent={metagraphTransform}
+                  {...(isMetagraphView
+                    ? { graphNodes: metagraphGraphNodes }
+                    : sheetRefGraphNodes && { graphNodes: sheetRefGraphNodes })}
                   templates={viewTemplates}
                   onControls={panels.setControls}
                   onSelectionChange={panels.setSelection}

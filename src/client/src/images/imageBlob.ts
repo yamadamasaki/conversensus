@@ -116,7 +116,7 @@ function formatSize(bytes: number): string {
   return `${mib} MiB / ${messages().imageErrors.bytes(bytes.toLocaleString('en-US'))}`;
 }
 
-function toImageBlobRef(stored: StoredBlob): ImageBlobRef {
+export function toImageBlobRef(stored: StoredBlob): ImageBlobRef {
   return {
     $type: 'blob',
     ref: { $link: stored.cid },

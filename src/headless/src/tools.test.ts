@@ -1,24 +1,35 @@
 import { describe, expect, test } from 'bun:test';
 import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
 import { graphEventToOps } from '@conversensus/client/src/events/toUnified';
+import {
+  IMAGE_PROPERTY_KEY,
+  type ImageBlobRef,
+} from '@conversensus/client/src/images/imageBlob';
 import { DEFAULT_NODE_STYLE } from '@conversensus/client/src/nodeGeometry';
 import {
+  GRAPH_NODE_LABEL,
   type NodeId,
+  SHEET_REF_PROPERTY,
   type Sheet,
+  type SheetId,
   type Template,
   TemplateSchema,
 } from '@conversensus/shared';
 import fc from 'fast-check';
 import {
   addEdge,
+  addImageNode,
   addNode,
   autoPlace,
+  imageNodeOf,
   moveNode,
+  prepareImageNode,
   removeEdge,
   removeNode,
   setEdgeLabel,
   setEdgeProperty,
   setNodeContent,
+  setNodeImage,
   setNodeProperty,
   type ToolContext,
   ToolError,
@@ -95,9 +106,16 @@ const sheet = {
   ],
 } as unknown as Sheet;
 
+/** 同じ File のもう 1 枚の Sheet (参照の graph node が指す先、#347) */
+const OTHER_SHEET = '99999999-9999-4999-8999-999999999999' as SheetId;
+
 const ctx = (extraEdge = false): ToolContext => ({
   sheet,
   templates: [toulmin(extraEdge)],
+  sheets: [
+    { id: SHEET as SheetId, name: '議論' },
+    { id: OTHER_SHEET, name: 'ATProto' },
+  ],
 });
 
 /** 道具が出す op の種類 (道具 1 回 = GraphEvent 1 つ = batch 1 つ) */
@@ -395,6 +413,159 @@ describe('検め', () => {
     expect(() =>
       addNode(ctx(), { content: 'x', parentId: PLAIN_NODE }),
     ).toThrow(/group/);
+  });
+});
+
+describe('参照の graph node (#347)', () => {
+  test('sheetRef を渡すと、その Sheet を指す graph node を足す (本文は Sheet の名前、label は graph)', () => {
+    const { event } = addNode(ctx(), { sheetRef: OTHER_SHEET });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.content).toBe('ATProto');
+    expect(event.data.label).toBe(GRAPH_NODE_LABEL);
+    expect(event.data.properties).toEqual({
+      [SHEET_REF_PROPERTY]: OTHER_SHEET,
+    });
+    expect(kinds(event)).toEqual(['node.add', 'node.setLayout']);
+  });
+
+  test('自分の Sheet も指せる (目次に自身を載せる)', () => {
+    const { event } = addNode(ctx(), { sheetRef: SHEET });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.content).toBe('議論');
+  });
+
+  test('同じ File に無い Sheet は指せない', () => {
+    expect(() => addNode(ctx(), { sheetRef: MISSING })).toThrow(
+      /同じ File の Sheet だけ/,
+    );
+  });
+
+  test('種別・本文と一緒には渡せない (黙って捨てずに断る)', () => {
+    expect(() =>
+      addNode(ctx(), { sheetRef: OTHER_SHEET, kind: CLAIM }),
+    ).toThrow(/種別を付けられない/);
+    expect(() =>
+      addNode(ctx(), { sheetRef: OTHER_SHEET, content: '別名' }),
+    ).toThrow(/content は渡さない/);
+  });
+
+  test('content も sheetRef も無ければ断る', () => {
+    expect(() => addNode(ctx(), {})).toThrow(/どちらかが要る/);
+  });
+
+  test('sheetRef を property で直に書くことはできない (system の property)', () => {
+    expect(() =>
+      addNode(ctx(), {
+        content: 'x',
+        properties: { [SHEET_REF_PROPERTY]: OTHER_SHEET },
+      }),
+    ).toThrow(/本体の property/);
+  });
+
+  test('🔴 参照の graph node の本文は set_node_content で変えられない (効かないのに成功と返さない)', () => {
+    // 名前は畳み込みが指す Sheet の名前で上書きするので、書いても画面にも encoding にも出ない
+    const { event } = addNode(ctx(), { sheetRef: OTHER_SHEET });
+    const c: ToolContext = {
+      ...ctx(),
+      sheet: { ...sheet, nodes: [...sheet.nodes, event.data] },
+    };
+    expect(() =>
+      setNodeContent(c, { nodeId: event.nodeId, content: '別名' }),
+    ).toThrow(/Sheet の名前を変える/);
+  });
+});
+
+describe('画像の node (#431)', () => {
+  const image = (cid: string): ImageBlobRef => ({
+    $type: 'blob',
+    ref: { $link: cid as ImageBlobRef['ref']['$link'] },
+    mimeType: 'image/png' as ImageBlobRef['mimeType'],
+    size: 3,
+  });
+
+  test('addImageNode: 見た目が画像で、画像の参照を system の property に持つ node を足す。キャプションは任意', () => {
+    const { event } = addImageNode(ctx(), {
+      image: image('cid-1'),
+      properties: {
+        'diagram.source': 'graph TD; A-->B',
+        'diagram.format': 'mermaid',
+      },
+    });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.nodeType).toBe('image');
+    expect(event.data.content).toBe('');
+    expect(event.data.properties).toEqual({
+      'diagram.source': 'graph TD; A-->B',
+      'diagram.format': 'mermaid',
+      [IMAGE_PROPERTY_KEY]: image('cid-1'),
+    });
+    expect(kinds(event)).toEqual(['node.add', 'node.setLayout']);
+  });
+
+  test('🔴 prepareImageNode: 断る引数は、画像を受け取る前 (blob を置く前) に断る', () => {
+    // 画像を先に置くと、断った呼び出しの blob が手元の正典に残る
+    expect(() => prepareImageNode(ctx(), { kind: DISCUSSION })).toThrow(
+      /group の種類/,
+    );
+    expect(() => prepareImageNode(ctx(), { kind: 'no-such-kind' })).toThrow(
+      /種別/,
+    );
+    const { event } = prepareImageNode(ctx(), {})(image('c'));
+    expect(event.data.nodeType).toBe('image');
+  });
+
+  test('addImageNode: 種別も付けられる (State Machine などの種別の node を図にする)。group の種別は断る', () => {
+    const { event } = addImageNode(ctx(), { image: image('c'), kind: CLAIM });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.label).toBe('主張');
+    expect(event.data.nodeType).toBe('image');
+    expect(() =>
+      addImageNode(ctx(), { image: image('c'), kind: DISCUSSION }),
+    ).toThrow(/group の種類/);
+  });
+
+  test('setNodeImage: 画像の参照とソースを 1 つの event で差し替える (図とソースが食い違わない)', () => {
+    const imageNode = '12121212-1212-4121-8121-121212121212';
+    const c: ToolContext = {
+      ...ctx(),
+      sheet: {
+        ...sheet,
+        nodes: [
+          ...sheet.nodes,
+          {
+            id: imageNode as NodeId,
+            content: '状態遷移',
+            nodeType: 'image',
+            properties: {
+              [IMAGE_PROPERTY_KEY]: image('old'),
+              'diagram.source': '古い',
+              keep: 1,
+            },
+          },
+        ],
+      },
+    };
+    const event = setNodeImage(c, {
+      nodeId: imageNode,
+      image: image('new'),
+      properties: { 'diagram.source': '新しい' },
+    });
+    if (event.type !== 'NODE_PROPERTIES_CHANGED')
+      throw new Error('NODE_PROPERTIES_CHANGED でない');
+    expect(event.to).toEqual({
+      [IMAGE_PROPERTY_KEY]: image('new'),
+      'diagram.source': '新しい',
+      keep: 1,
+    });
+    // 1 つの batch に乗る: 画像と source の 2 つの node.setProperty
+    expect(kinds(event)).toEqual(['node.setProperty', 'node.setProperty']);
+  });
+
+  test('setNodeImage: 画像の node でないもの・system の property は断る', () => {
+    expect(() =>
+      setNodeImage(ctx(), { nodeId: PLAIN_NODE, image: image('x') }),
+    ).toThrow(/画像の node ではない/);
+    expect(() => imageNodeOf(ctx(), MISSING)).toThrow(/無い/);
   });
 });
 

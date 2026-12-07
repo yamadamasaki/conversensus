@@ -32,6 +32,19 @@ remove と、edge の add・setLabel・setProperty・remove、それに位置の
     渡さなければラベルなしで繋ぎ、渡せば付く (template-update K15、UI の「ラベルなしで繋ぐ」と同じ)
   - 種別のある edge の label は変えられない
 - **検め**: 無い node・edge を指すと断る。group でない node の中には入れない
+- **参照の graph node** (#347): `sheetRef` を渡すと、その Sheet を指す graph node を足す。本文は Sheet の名前、
+  label は `graph`、指す先は system の property。自分の Sheet も指せる (目次に自身を載せる)。断るもの:
+  同じ File に無い Sheet (指せるのは同じ File だけ) / 種別や本文と一緒に渡す (graph node は種別と独立で、本文は
+  Sheet から引く。黙って捨てるより、断って理由を返す方が agent に分かる) / content も sheetRef も無い /
+  `sheetRef` を property で直に書く (system の property。指す先を確かめる口を通らない) /
+  🔴 `setNodeContent` で参照の本文を変える (畳み込みが Sheet の名前で上書きするので効かない。成功と返さず、
+  Sheet の名前を変えるよう返す)
+- **画像の node** (#431): `addImageNode` は見た目が画像で、画像の参照 (ATProto の blob ref) を system の
+  property に持つ node を足す。キャプション (本文) は任意。種別も付けられる (State Machine などの種別の node を
+  図にする) が、group の種別は断る。`setNodeImage` は画像の参照と、一緒に渡した property (図のソース) を
+  **1 つの event** で差し替える — 別の batch にすると、片方だけが届いた間に図とソースが食い違う。画像の node で
+  ないものと、system の property は断る。🔴 `prepareImageNode` は**画像を受け取る前に**引数を検める —
+  MCP の `add_image_node` は、検めてから画像を手元に置く。逆だと、断った呼び出しの blob が手元の正典に残る
 - **自動で置く**: 例 (一番下の node の下、空の group は枠の内側から) と、性質:
   **どんな兄弟の並びでも、自動の位置の箱は兄弟の箱と重ならない**。全称命題なので性質で書く
   - 生成器: 兄弟は 0〜6 個、座標は負も含む、高さには数でない値 (`'auto'`) も混ぜる — layout の

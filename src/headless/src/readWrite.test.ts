@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   appliedTemplatePropertyOf,
   appliedTemplateValueOf,
@@ -191,5 +193,43 @@ describe('Headless: 読み書き (H3)', () => {
     expect(encoding).toContain(`# template "依頼の型"`);
     expect(encoding).toContain(`node 種別 "依頼"=${kind}`);
     expect(encoding).toContain('# 後から当てた template "依頼の型"');
+  });
+});
+
+describe('Headless: 画像を手元に置く (#431)', () => {
+  const PNG = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+  ]);
+
+  it('画像のファイルを読み、手元の正典に blob として置き、op に載せる参照を返す', async () => {
+    const agent = await as(agentDir, null);
+    const path = join(world.newDataDir(), 'figure.png');
+    await writeFile(path, PNG);
+    const ref = await agent.storeImage(path);
+    expect(ref.mimeType).toBe('image/png' as never);
+    expect(ref.size).toBe(PNG.byteLength);
+    // 送信の経路 (createPdsBlobUploader) は手元の正典から実体を読んで PDS へ上げる
+    expect(agent.store.getBlob(ref.ref.$link)).not.toBeNull();
+  });
+
+  it('🔴 画像でないファイル (拡張子が .png でも) と、無いファイルは断り、何も置かない', async () => {
+    const agent = await as(agentDir, null);
+    const dir = world.newDataDir();
+    const disguised = join(dir, 'id_ed25519.png');
+    await writeFile(disguised, '-----BEGIN OPENSSH PRIVATE KEY-----');
+    await expect(agent.storeImage(disguised)).rejects.toThrow(
+      /画像として読めない/,
+    );
+    await expect(agent.storeImage(join(dir, 'none.png'))).rejects.toThrow(
+      /無い/,
+    );
+  });
+
+  it('🔴 相対パスとディレクトリは断る (読む先が起動した場所に依る・生の EISDIR を返さない)', async () => {
+    const agent = await as(agentDir, null);
+    await expect(agent.storeImage('diagram.png')).rejects.toThrow(/絶対パス/);
+    await expect(agent.storeImage(world.newDataDir())).rejects.toThrow(
+      /ふつうのファイルではない/,
+    );
   });
 });

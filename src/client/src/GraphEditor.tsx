@@ -7,6 +7,7 @@ import type {
   NodeKindRef,
   NodeLayout,
   SheetId,
+  SheetName,
 } from '@conversensus/shared';
 import {
   autoEdgeKind,
@@ -22,6 +23,7 @@ import {
   nodeKindIn,
   nodeKindsOf,
   sheetKindOf,
+  sheetRefOf,
   TEMPLATE_SHEET_KIND,
   type Template,
   templatePropertyLabels,
@@ -83,6 +85,14 @@ import {
 import { NodeConnectionsContext } from './graph/NodeConnectionsContext';
 import type { Point } from './graph/panelPlacement';
 import { type RevealElementKind, revealPointOf } from './graph/revealPoint';
+import {
+  droppedSheet,
+  droppedSheetId,
+  endSheetDrag,
+  isSheetDrag,
+  SHEET_DRAG_EFFECT,
+  sheetRefNodeEvent,
+} from './graph/sheetRefDrop';
 import {
   canConnectByTemplate,
   canReconnectByTemplate,
@@ -177,12 +187,21 @@ type Props = {
    */
   transformEvent?: (event: GraphEvent) => GraphEvent | null;
   /**
-   * metagraph の graph node の口 (step3 Phase 4 S4-2b)。渡すと種類のメニューに「グラフ」が出て、
-   * graph node のダブルクリックでそのシートを開く。名前の変更は選んで Enter / F2
+   * graph node の口。graph node のダブルクリックでそのシートを開く。名前の変更は選んで Enter / F2
+   *
+   * - metagraph (step3 Phase 4 S4-2b): `onAdd` を渡すと、種類のメニューに「グラフ」が出る (シートを作って置く)
+   * - ふつうの sheet の参照の graph node (#347): `sheets` (同じ File の sheet の一覧) を渡すと、サイドバーから
+   *   落とした sheet を参照の graph node として置け、指す sheet が一覧に無い node は「消えた」と見せる
    */
   graphNodes?: {
     onOpen: (sheetId: SheetId) => void;
-    onAdd: (position: { x: number; y: number }) => void;
+    onAdd?: (position: { x: number; y: number }) => void;
+    sheets?: readonly { id: SheetId; name: SheetName }[];
+    /**
+     * graph node の名前を変えられるか (既定は真)。改名は sheet の改名で、trunk に直接書く。branch・merger の
+     * 結果を見ている間は偽にする — branch の中の編集のつもりが trunk の sheet の名前を変えてしまう
+     */
+    renamable?: boolean;
   };
   /**
    * 外から呼べる口 (step3 Phase 3 S3-4a)。描かれている間は口を、外されるときは null を渡す。
@@ -999,13 +1018,49 @@ function GraphEditorInner({
     dispatch,
     screenToFlowPosition,
   );
-  const { handleDragOver, handleDrop } = useImageIntake({
-    addNode,
-    getNodes,
-    screenToFlowPosition,
-    dispatch,
-    reportError: setImageError,
-  });
+  const { handleDragOver: handleImageDragOver, handleDrop: handleImageDrop } =
+    useImageIntake({
+      addNode,
+      getNodes,
+      screenToFlowPosition,
+      dispatch,
+      reportError: setImageError,
+    });
+  /**
+   * サイドバーから落とした sheet を、参照の graph node として置く (#347)。置けるのは、ふつうの sheet
+   * (`graphNodes.sheets` がある) で、見るだけでないときだけ。それ以外の drop は画像の受け取りに回す
+   */
+  const refSheets = readOnly ? undefined : graphNodes?.sheets;
+  const handleDragOver = useCallback(
+    (e: React.DragEvent) => {
+      if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = SHEET_DRAG_EFFECT;
+        return;
+      }
+      handleImageDragOver(e);
+    },
+    [refSheets, handleImageDragOver],
+  );
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
+        e.preventDefault();
+        const target = droppedSheet(droppedSheetId(e.dataTransfer), refSheets);
+        endSheetDrag();
+        if (!target) return;
+        dispatch(
+          sheetRefNodeEvent(
+            target,
+            screenToFlowPosition({ x: e.clientX, y: e.clientY }),
+          ),
+        );
+        return;
+      }
+      void handleImageDrop(e);
+    },
+    [refSheets, dispatch, screenToFlowPosition, handleImageDrop],
+  );
 
   // metagraph の graph node (step3 Phase 4 S4-2b)。名前の変更は選んで Enter / F2 で始める —
   // ダブルクリックはシートを開くのに使う (Q6)
@@ -1021,18 +1076,31 @@ function GraphEditorInner({
       const props = only?.data?.properties as
         | Record<string, unknown>
         | undefined;
-      if (!only || props?.[DERIVED_FROM_SHEET_PROPERTY] === undefined) return;
+      if (!only || readOnly || graphNodes.renamable === false) return;
+      const refSheet = sheetRefOf({ properties: props });
+      if (props?.[DERIVED_FROM_SHEET_PROPERTY] === undefined && !refSheet)
+        return;
+      // 消えた参照は改名しない (改名する sheet が無い)
+      if (refSheet && graphNodes.sheets?.every((s) => s.id !== refSheet))
+        return;
       e.preventDefault();
       setRenameRequest(only.id as NodeId);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [graphNodes, getNodes]);
+  }, [graphNodes, getNodes, readOnly]);
   const graphNodeHandlers = useMemo(
     () =>
       graphNodes
         ? {
             openSheet: graphNodes.onOpen,
+            // metagraph の graph node は在る sheet から導くので、消えたものは出ない
+            isVanished: (sheetId: SheetId) =>
+              graphNodes.sheets !== undefined &&
+              !graphNodes.sheets.some((s) => s.id === sheetId),
+            sheetNameOf: (sheetId: SheetId) =>
+              graphNodes.sheets?.find((s) => s.id === sheetId)?.name,
+            renamable: graphNodes.renamable !== false,
             renameRequest,
             clearRenameRequest: () => setRenameRequest(null),
           }
@@ -1232,10 +1300,10 @@ function GraphEditorInner({
                         <NodeTypeMenu
                           position={nodeTypeMenu.screenPos}
                           nodeKinds={nodeKinds}
-                          graphNodeOption={graphNodes !== undefined}
+                          graphNodeOption={graphNodes?.onAdd !== undefined}
                           onSelect={(nodeType, kind) => {
                             if (nodeType === 'graph') {
-                              graphNodes?.onAdd(nodeTypeMenu.position);
+                              graphNodes?.onAdd?.(nodeTypeMenu.position);
                               clearNodeTypeMenu();
                               return;
                             }

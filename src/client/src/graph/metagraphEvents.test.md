@@ -21,3 +21,11 @@ graph node 1 つ (シートを指す) と、ふつうの node 1 つ。
 - **graph node だけの削除は、残りが無い**。edge が一緒なら edge は残る
 - **graph node の本文の書き換えはシートの名前の変更になる**。前後の空白を落とし、空の名前にはしない
 - **graph node の label・プロパティの変更は捨てる**。ふつうの node の操作はそのまま
+
+### 参照の graph node (#347, `removesSheet: false`)
+
+ふつうの sheet に置いた参照の graph node は、利用者が置いた「参照」であって sheet そのものではない。
+
+- **削除は sheet を消さず、node の削除のまま流す**。ここで sheet を消すと、目次から 1 項目を外したつもりで中身ごと消える
+- **改名は metagraph と同じく sheet の改名になる** (名前の正は sheet の 1 か所)
+- **property の変更は流す** (metagraph では捨てる)。参照は利用者が置いた node なので property を持てる。MCP の `set_node_property` も書けるので、画面だけ捨てると両者で書ける範囲が食い違う

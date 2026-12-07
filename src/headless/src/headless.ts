@@ -20,7 +20,8 @@
  * | `storage.json` | `localStorage` の代わり (端末の id・セッション・参加の初期化の印) |
  */
 
-import { join } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import { setLocalBackend } from '@conversensus/client/src/api';
 import { readAgentDeclaration } from '@conversensus/client/src/atproto/agentDeclarations';
 import { AtprotoSyncProvider } from '@conversensus/client/src/atproto/atprotoSyncProvider';
@@ -46,7 +47,11 @@ import {
 } from '@conversensus/client/src/atproto/judgmentStore';
 import { RemoteSyncQueue } from '@conversensus/client/src/atproto/remoteSyncQueue';
 import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
-import { createPdsBlobUploader } from '@conversensus/client/src/images/imageBlob';
+import {
+  createPdsBlobUploader,
+  type ImageBlobRef,
+  toImageBlobRef,
+} from '@conversensus/client/src/images/imageBlob';
 import type { LocalBackend } from '@conversensus/client/src/local/backend';
 import { storeBackend } from '@conversensus/client/src/local/storeBackend';
 import { getDeviceId } from '@conversensus/client/src/sync/actor';
@@ -104,6 +109,7 @@ import {
   encodeSheet,
 } from './encoding';
 import { FileStorage } from './fileStorage';
+import { checkImageBytes, checkImageSize, ImageFileError } from './imageFile';
 import { type ToolContext, ToolError } from './tools';
 
 /** `dataDir` の中の file の名前 */
@@ -374,6 +380,37 @@ export class Headless {
   }
 
   /**
+   * 手元の画像のファイルを読み、手元の正典に blob として置く (#431)。PDS へ上げるのは送信の経路
+   * (`createPdsBlobUploader`) で、op に画像の参照が載ったときに上がる。
+   *
+   * 型は先頭のバイトで決め、表示できる画像でなければ断る (`imageFile.ts`)。大きすぎるものは読む前に断る。
+   * パスは絶対パスに限り、symlink を解いた先がふつうのファイルであることを確かめる — 相対パスは MCP の
+   * サーバの起動した場所に依り、agent が思った所と別のファイルを読みうる
+   */
+  async storeImage(path: string): Promise<ImageBlobRef> {
+    if (!isAbsolute(path)) {
+      throw new ToolError(`画像のファイルは絶対パスで渡す (${path})`);
+    }
+    try {
+      const real = await realpath(path);
+      const info = await stat(real);
+      if (!info.isFile()) {
+        throw new ToolError(`${path} はふつうのファイルではない`);
+      }
+      checkImageSize(info.size);
+      const bytes = new Uint8Array(await readFile(real));
+      const mimeType = checkImageBytes(bytes);
+      return toImageBlobRef(await this.backend.putBlob(bytes, mimeType));
+    } catch (error) {
+      if (error instanceof ImageFileError) throw new ToolError(error.message);
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        throw new ToolError(`画像のファイル ${path} が無い`);
+      }
+      throw error;
+    }
+  }
+
+  /**
    * 書く道具 (`tools.ts`) が見るもの: trunk の今の Sheet と、そこに当たっている template。
    * `record` したものが正典に入ってから読むこと (`settled`)
    *
@@ -382,9 +419,8 @@ export class Headless {
    */
   toolContext(fileId: FileId, sheetId: string): ToolContext {
     const trunk = this.store.events.getBatches(fileId);
-    const sheet = projectFile(trunk, fileId).sheets.find(
-      (s) => s.id === sheetId,
-    );
+    const file = projectFile(trunk, fileId);
+    const sheet = file.sheets.find((s) => s.id === sheetId);
     if (!sheet) throw new ToolError(`この File に Sheet ${sheetId} は無い`);
     if (sheetKindOf(sheet) === METAGRAPH_SHEET_KIND) {
       throw new ToolError(
@@ -394,6 +430,7 @@ export class Headless {
     return {
       sheet,
       templates: resolveTemplates(appliedTemplateRefs(sheet), trunk, fileId),
+      sheets: file.sheets.map((s) => ({ id: s.id, name: s.name })),
     };
   }
 

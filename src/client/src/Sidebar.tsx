@@ -24,6 +24,7 @@ import {
   FolderPlus,
   GitBranch,
   GitMerge,
+  GripVertical,
   HardDrive,
   type LucideIcon,
   Network,
@@ -53,6 +54,7 @@ import {
   type TreeOrder,
 } from './folders/treeOrder';
 import { GuideLink } from './GuideLink';
+import { beginSheetDrag, endSheetDrag } from './graph/sheetRefDrop';
 import { useLocalOnlyFiles } from './hooks/useLocalOnlyFiles';
 import { useTreeOrder } from './hooks/useTreeOrder';
 import { LanguageSwitcher } from './i18n/LanguageSwitcher';
@@ -595,6 +597,25 @@ export function Sidebar({
                       position: 'relative',
                     }}
                   >
+                    {/* 掴み手: canvas へ落とすと、この sheet を指す参照の graph node になる (#347)。
+                        button には付けない — Safari は button からドラッグを始めない (合成の E2E では
+                        WebKit でも始まるので、実機でしか分からない) */}
+                    <span
+                      draggable
+                      title={t.sidebar.dragSheetRef}
+                      aria-hidden
+                      onDragStart={(e) => beginSheetDrag(e.dataTransfer, s.id)}
+                      onDragEnd={endSheetDrag}
+                      style={{
+                        position: 'absolute',
+                        left: 4,
+                        display: 'flex',
+                        cursor: 'grab',
+                        color: color.textMuted,
+                      }}
+                    >
+                      <GripVertical size={ICON_SIZE_SM} />
+                    </span>
                     {/* シート名 (hover で description を表示) */}
                     <button
                       type="button"

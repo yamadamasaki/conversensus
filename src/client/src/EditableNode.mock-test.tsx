@@ -54,9 +54,8 @@ const { ja } = await import('./i18n/ja');
 const { NodeConnectionsContext } = await import(
   './graph/NodeConnectionsContext'
 );
-const { DERIVED_FROM_SHEET_PROPERTY, GRAPH_NODE_LABEL } = await import(
-  '@conversensus/shared'
-);
+const { DERIVED_FROM_SHEET_PROPERTY, GRAPH_NODE_LABEL, SHEET_REF_PROPERTY } =
+  await import('@conversensus/shared');
 
 // NodeProps の最小スタブ
 // biome-ignore lint/suspicious/noExplicitAny: テスト用 NodeProps スタブ
@@ -351,6 +350,9 @@ describe('EditableNode', () => {
         <GraphNodeProvider
           value={{
             openSheet,
+            isVanished: () => false,
+            sheetNameOf: () => undefined,
+            renamable: true,
             renameRequest: null,
             clearRenameRequest: () => {},
           }}
@@ -391,6 +393,76 @@ describe('EditableNode', () => {
           <ReadOnlyProvider value={true}>{graphNode(true)}</ReadOnlyProvider>,
         );
         expect(renameButton()).toBeNull();
+      });
+    });
+
+    describe('参照の graph node (#347)', () => {
+      const sheetId = '00000000-0000-4000-8000-000000000002';
+      const refNode = (
+        vanished: boolean,
+        openSheet = mock((_sheetId: string) => {}),
+        options: { renamable?: boolean; liveName?: string } = {},
+      ) => (
+        <GraphNodeProvider
+          value={{
+            openSheet,
+            isVanished: () => vanished,
+            sheetNameOf: () => options.liveName,
+            renamable: options.renamable ?? true,
+            renameRequest: null,
+            clearRenameRequest: () => {},
+          }}
+        >
+          <EditableNode
+            {...plain(true, {
+              content: 'ATProto',
+              label: GRAPH_NODE_LABEL,
+              properties: { [SHEET_REF_PROPERTY]: sheetId },
+            })}
+          />
+        </GraphNodeProvider>
+      );
+
+      it('ダブルクリックで指す sheet を開き、名前を変える口を出す (metagraph の graph node と同じ)', () => {
+        const openSheet = mock((_sheetId: string) => {});
+        const { container } = render(refNode(false, openSheet));
+        const body = container.querySelector('[data-node-body]');
+        if (!body) throw new Error('node の本体が無い');
+        fireEvent.doubleClick(body);
+        expect(openSheet).toHaveBeenCalledWith(sheetId);
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).not.toBeNull();
+      });
+
+      it('🔴 指す sheet が消えていれば開かず、名前を変える口も出さず、消えたことを hover で出す', () => {
+        // 消えた sheet を開こうとすると、無い sheet のタブができる。改名も変える先が無い
+        const openSheet = mock((_sheetId: string) => {});
+        const { container } = render(refNode(true, openSheet));
+        const body = container.querySelector('[data-node-body]');
+        if (!body) throw new Error('node の本体が無い');
+        fireEvent.doubleClick(body);
+        expect(openSheet).not.toHaveBeenCalled();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).toBeNull();
+        expect(body.getAttribute('title')).toBe(ja.graph.vanishedSheetRef);
+      });
+
+      it('🔴 branch・merger の結果を見ている間 (renamable: false) は名前を変える口を出さない', () => {
+        // 改名は trunk の sheet に直接書くので、branch の中の編集のつもりで trunk を変えてしまう
+        render(refNode(false, undefined, { renamable: false }));
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).toBeNull();
+      });
+
+      it('🔴 本文は node に残る名前ではなく、指す sheet の今の名前を出す', () => {
+        // undo で戻した node は消したときの名前を持つ。描き直しまで古い名前が出ていた
+        render(refNode(false, undefined, { liveName: '改名後' }));
+        expect(screen.queryByText('改名後')).not.toBeNull();
+        expect(screen.queryByText('ATProto')).toBeNull();
       });
     });
 

@@ -40,6 +40,7 @@ import {
   type GraphFile,
   type GraphNode,
   isKindProperty,
+  isVanishedSheetRef,
   kindPropertyOf,
   type NeighborStep,
   type NodeId,
@@ -47,6 +48,7 @@ import {
   propertyCategory,
   type Sheet,
   searchFiles,
+  sheetRefOf,
   type Template,
   templateIdOf,
   templatePropertyLabels,
@@ -304,6 +306,24 @@ function sheetLines(
 /** 注釈を添えない */
 const NO_NOTES: AnnotateNode = () => [];
 
+/**
+ * 参照の graph node (#347) に、指す Sheet の注釈を足す。本文は Sheet の名前から引くので書き換えても
+ * 効かないこと、指す Sheet が消えていることを、agent が読んで分かるようにする
+ */
+function withSheetRefNote(
+  file: GraphFile,
+  annotate: AnnotateNode,
+): AnnotateNode {
+  return (node, edges) => {
+    const ref = sheetRefOf(node);
+    if (ref === undefined) return annotate(node, edges);
+    const note = isVanishedSheetRef(node, file.sheets)
+      ? `参照の graph node: 指す Sheet ${ref} は消えている`
+      : `参照の graph node: Sheet ${ref} を指す (本文は Sheet の名前。書き換えても効かない)`;
+    return [note, ...annotate(node, edges)];
+  };
+}
+
 /** File の見出しの行 (id・名前・説明) */
 function fileHeaderLines(file: GraphFile): string[] {
   return [
@@ -323,7 +343,9 @@ export function encodeFile(
 ): string {
   return [
     ...fileHeaderLines(file),
-    ...file.sheets.flatMap((s) => sheetLines(s, templatesOf(s), annotate)),
+    ...file.sheets.flatMap((s) =>
+      sheetLines(s, templatesOf(s), withSheetRefNote(file, annotate)),
+    ),
   ].join('\n');
 }
 
@@ -341,7 +363,7 @@ export function encodeSheet(
   if (!sheet) return undefined;
   return [
     ...fileHeaderLines(file),
-    ...sheetLines(sheet, templatesOf(sheet), annotate),
+    ...sheetLines(sheet, templatesOf(sheet), withSheetRefNote(file, annotate)),
   ].join('\n');
 }
 
@@ -378,6 +400,7 @@ export function encodeNode(
   const root = sheet?.nodes.find((n) => n.id === nodeId);
   if (!sheet || !root) return undefined;
   const templates = templatesOf(sheet);
+  const noted = withSheetRefNote(file, annotate);
   const steps = neighborhood(sheet, root.id as NodeId, depth);
 
   // node は最も近い段で 1 度だけ、edge は木の順に出す
@@ -404,7 +427,7 @@ export function encodeNode(
     ...nodes.flatMap((n) =>
       nodeLines(n, nodeLayouts.get(n.id), templates, sheet.edges, (m, es) => [
         `段 ${level.get(m.id)}`,
-        ...annotate(m, es),
+        ...noted(m, es),
       ]),
     ),
     ...edges.flatMap((e) =>

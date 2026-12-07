@@ -27,13 +27,18 @@ export type SplitMetagraphEvent = {
 
 /**
  * @param sheetOf graph node ならその sheet、そうでなければ undefined
+ * @param options.removesSheet graph node を消すことが sheet を消すことか。metagraph (導出 node) では真。
+ *   ふつうの sheet の参照の graph node (#347) では偽 — 消すのは参照だけで、node の削除として今までどおり流す。
+ *   改名は、どちらでも sheet の改名に回す (名前の正は sheet の 1 か所)
  */
 export function splitMetagraphEvent(
   event: GraphEvent,
   sheetOf: (nodeId: NodeId) => SheetId | undefined,
+  options: { removesSheet: boolean } = { removesSheet: true },
 ): SplitMetagraphEvent {
   switch (event.type) {
     case 'NODES_DELETED': {
+      if (!options.removesSheet) return { rest: event, intents: [] };
       const graphNodeIds = event.nodeIds.filter((id) => sheetOf(id));
       if (graphNodeIds.length === 0) return { rest: event, intents: [] };
       const intents = graphNodeIds.map(
@@ -66,9 +71,16 @@ export function splitMetagraphEvent(
         intents: name === '' ? [] : [{ kind: 'renameSheet', sheetId, name }],
       };
     }
-    case 'NODE_LABEL_CHANGED':
     case 'NODE_PROPERTIES_CHANGED':
-      // graph node の label・プロパティは持たない (名前と在否の正は sheet 側)。黙って捨てる
+      // 参照の graph node (#347) は利用者が置いた node なので、property を持てる (MCP の
+      // set_node_property とも揃える)。指す先 (system property) は画面の property 欄が書き換えない
+      if (!options.removesSheet) return { rest: event, intents: [] };
+      return sheetOf(event.nodeId)
+        ? { rest: null, intents: [] }
+        : { rest: event, intents: [] };
+    case 'NODE_LABEL_CHANGED':
+      // graph node の label は持たない (`graph` に決まっている)。黙って捨てる。
+      // metagraph の graph node は property も持たない (導出なので、名前と在否の正は sheet 側)
       return sheetOf(event.nodeId)
         ? { rest: null, intents: [] }
         : { rest: event, intents: [] };

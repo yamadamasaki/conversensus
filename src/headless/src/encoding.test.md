@@ -29,6 +29,14 @@ agent は graph をこのテキストで読み、書く道具に node・edge の
     parent・edge の端は同じ sheet の node から引く
   - 確かめ: 対応の無い layout を出さないように壊すと、この性質が落ちる
 
+## 参照の graph node の注釈 (#347)
+
+参照の graph node は、本文を Sheet の名前から引くので、書き換えても効かない。指す Sheet が消えていることもある。
+`prop` の行に指す先の id はあるが、それだけでは agent はこの 2 つに気づけないので、注釈で言う。
+
+- 例: `read_file`・`read_sheet`・`read_node` のどれでも、指す Sheet (在る) と、消えていること (無い) を注釈に出す
+- 例: 注釈を足しても、注釈を除いた行から欠けなく復元できる (指す先は `prop` の行にある)
+
 ## Sheet 1 枚と検索 (#439)
 
 CS KnowledgeGraph は約 66 万字あり、`read_file` の出力が 1 回の文脈に入らなかった。agent が必要な所だけを
