@@ -54,6 +54,7 @@ Note that a Folder with contents cannot be deleted, and the last Sheet of a File
   - name/rename
   - write a description
   - show the graph
+  - place it in another Sheet as a graph node that points to it (drag its handle onto the canvas)
 - File/Sheet/Folder
   - narrow by name (left sidebar)
   - search names and node contents across Files (⌘⇧F)

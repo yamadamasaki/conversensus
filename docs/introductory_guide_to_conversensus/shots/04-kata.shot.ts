@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { collectPageProblems } from '../../../tests/pageProblems';
 import { buildScene, buildTemplateScene, coverBlob, S } from './scene';
 import {
+  escapeRegExp,
   fileItem,
   fitAndZoomOut,
   hideMap,
@@ -55,6 +56,42 @@ test('index に書き足す', async ({ page }, testInfo) => {
   });
   await fitAndZoomOut(page, 2);
   await shoot(page, 'graph_kata-index-notes');
+  expect(problems.list()).toEqual([]);
+});
+
+/**
+ * ふつうの Sheet に、別の Sheet を指す graph node を置く (#347)。サイドバーの Sheet の左の掴み手を
+ * canvas へ落とす。第 1 章の Sheet の空いた所 (上の中ほど) に第 2 章を置いた姿を撮る
+ */
+test('Sheet を指す graph node を置く', async ({ page }, testInfo) => {
+  const problems = collectPageProblems(page);
+  await page.goto('/');
+  const cover = await coverBlob(await renderCover(page, S.cover));
+  await importScene(page, buildScene(cover), testInfo);
+  await openSheet(page, S.file, S.ch1);
+  await hideMap(page);
+  await expect(page.locator(NODE)).toHaveCount(7, {
+    timeout: SETTLE_TIMEOUT_MS,
+  });
+  await fitAndZoomOut(page, 2);
+
+  // 掴み手は Sheet のボタンの兄弟 (button からは Safari がドラッグを始めないので span にしてある)
+  const grip = fileItem(page, S.file)
+    .getByRole('button')
+    .filter({ hasText: new RegExp(`^${escapeRegExp(S.ch2)}$`) })
+    .first()
+    .locator('xpath=..')
+    .locator('[draggable="true"]');
+  const pane = page.locator(PANE);
+  const box = await pane.boundingBox();
+  if (box === null) throw new Error('canvas が見つからない');
+  await grip.dragTo(pane, {
+    targetPosition: { x: box.width * 0.6, y: box.height * 0.12 },
+  });
+  const ref = nodeWith(page, S.ch2);
+  await expect(ref).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+  await fitAndZoomOut(page, 2);
+  await shoot(page, 'graph_kata-sheet-ref');
   expect(problems.list()).toEqual([]);
 });
 

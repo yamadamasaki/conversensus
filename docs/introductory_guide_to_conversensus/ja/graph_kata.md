@@ -40,6 +40,17 @@ graph node をダブルクリックすると, その Sheet がタブに表示さ
 	<figcaption>metagraph</figcaption>
 </figure>
 
+### ふつうの Sheet に graph node を置く
+
+graph node は, metagraph ではないふつうの Sheet にも置くことができます. 左サイドバーの Sheet の名前の左にある掴み手 (⋮⋮) を, canvas へドラッグしてください. 落とした所に, その Sheet を指す graph node が置かれます. 例えば, 章ごとの Sheet を一つの Sheet に並べて目次にしたり, 議論の途中で「詳しくはこの Sheet」と示したりするのに使えます.
+
+ふつうの Sheet に置いた graph node は, Sheet を指しているだけです. metagraph の graph node と同じく, ダブルクリックでその Sheet が開き, 名前を変えると Sheet の名前も変わります. 一方, 置くのも消すのも自由で, この graph node を消しても Sheet は消えません. 指していた Sheet が消えると, graph node は破線の枠になり, 開けなくなります.
+
+<figure>
+	<img src="../images/ja/graph_kata-sheet-ref.webp" alt="第 1 章の Sheet に置いた, 第 2 章を指す graph node">
+	<figcaption>第 1 章の Sheet に置いた, 第 2 章を指す graph node</figcaption>
+</figure>
+
 ## toulmin model
 
 左サイドバーの「+ Sheet を追加」の横の ▾ から「+ Toulmin model を追加」を選ぶと, File に Toulmin モデルの template graph が加わります. その後で「+ Sheet を追加」を押すと, 新しい Sheet に当てる template graph を選べるので, Toulmin モデルを選ぶと, Toulmin モデルをベースとしたグラフを描くための Sheet が作れます.
