@@ -1752,7 +1752,11 @@ describe('App 結合: 参照の graph node (#347)', () => {
       dropEffect: 'none',
       files: [],
     };
-    fireEvent.dragStart(sheetButton, { dataTransfer });
+    // 掴むのは名前の button ではなく、同じ行の掴み手 (Safari は button からドラッグを始めない)
+    const handle =
+      sheetButton.parentElement?.querySelector('[draggable="true"]');
+    if (!handle) throw new Error('sheet の掴み手が無い');
+    fireEvent.dragStart(handle, { dataTransfer });
     const target = document.querySelector('.react-flow')?.parentElement;
     if (!target) throw new Error('canvas が描かれていない');
     fireEvent.dragOver(target, { dataTransfer, clientX: 50, clientY: 50 });

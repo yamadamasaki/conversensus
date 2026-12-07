@@ -16,7 +16,10 @@
  * 呼ぶ側 (MCP server) が持つ。
  */
 
-import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
+import type {
+  GraphEvent,
+  NodeAddedEvent,
+} from '@conversensus/client/src/events/GraphEvent';
 import {
   type ImageBlobRef,
   imagePropertiesOf,
@@ -47,6 +50,8 @@ import {
   SHEET_REF_PROPERTY,
   type Sheet,
   type SheetId,
+  type SheetName,
+  sheetRefOf,
   type Template,
 } from '@conversensus/shared';
 
@@ -57,7 +62,7 @@ import {
 export type ToolContext = {
   sheet: Sheet;
   templates: readonly Template[];
-  sheets: readonly { id: SheetId; name: string }[];
+  sheets: readonly { id: SheetId; name: SheetName }[];
 };
 
 /** 自動で置くときの、node と node の縦の間 */
@@ -147,7 +152,7 @@ export type AddNodeArgs = {
   content?: string;
   /**
    * 参照の graph node にするときの、指す Sheet の id (同じ File の Sheet、#347)。種別とは一緒に使えない
-   * (graph node は種別と独立)
+   * (graph node は種別と独立)。agent から来た検める前の値なので `SheetId` ではない (`sheetRefTarget` が引く)
    */
   sheetRef?: string;
   /** 種別の id (encoding の `# template` の行にある)。省略は種別なし */
@@ -163,7 +168,7 @@ export type AddNodeArgs = {
 export function addNode(
   ctx: ToolContext,
   args: AddNodeArgs,
-): { event: GraphEvent; nodeId: NodeId } {
+): { event: NodeAddedEvent; nodeId: NodeId } {
   for (const name of Object.keys(args.properties ?? {})) assertWritable(name);
   let parentId: NodeId | undefined;
   if (args.parentId !== undefined) {
@@ -227,24 +232,24 @@ export function addNode(
 
 /**
  * 画像の node を足す (#431)。中身は `addNode` と同じ (種別・group・位置) で、見た目を画像にし、画像の参照
- * (system の property、ATProto の blob ref) を載せる。画像の実体は呼ぶ側が先に手元へ置いておく
- * (送信の経路が PDS へ上げる)
+ * (system の property、ATProto の blob ref) を載せる。
+ *
+ * **画像を置く前に検める**: 引数を検めてから、画像を受け取って event を作る関数を返す。画像の実体を手元へ
+ * 置く (`Headless.storeImage`) のはその間で、断る引数のために blob が残ることがない
  */
-export function addImageNode(
+export function prepareImageNode(
   ctx: ToolContext,
-  args: Omit<AddNodeArgs, 'sheetRef'> & { image: ImageBlobRef },
-): { event: GraphEvent; nodeId: NodeId } {
-  const { image, ...rest } = args;
+  args: Omit<AddNodeArgs, 'sheetRef'>,
+): (image: ImageBlobRef) => { event: NodeAddedEvent; nodeId: NodeId } {
   // 画像の node は本文を持たなくてよい (キャプションは任意)
-  const added = addNode(ctx, { ...rest, content: rest.content ?? '' });
-  if (added.event.type !== 'NODE_ADDED') return added;
+  const added = addNode(ctx, { ...args, content: args.content ?? '' });
   const { data } = added.event;
   if (data.nodeType === 'group') {
     throw new ToolError(
       `種別 ${args.kind} は group の種類で、画像の node にはできない`,
     );
   }
-  return {
+  return (image) => ({
     nodeId: added.nodeId,
     event: {
       ...added.event,
@@ -254,7 +259,16 @@ export function addImageNode(
         properties: { ...data.properties, ...imagePropertiesOf(image) },
       },
     },
-  };
+  });
+}
+
+/** 画像の node を足す: 検めて、すぐ画像を載せる (`prepareImageNode`) */
+export function addImageNode(
+  ctx: ToolContext,
+  args: Omit<AddNodeArgs, 'sheetRef'> & { image: ImageBlobRef },
+): { event: NodeAddedEvent; nodeId: NodeId } {
+  const { image, ...rest } = args;
+  return prepareImageNode(ctx, rest)(image);
 }
 
 /** 画像の node を引く。無いか、画像の node でなければ断る (画像を置く前に呼べるよう、差し替えと分けてある) */
@@ -302,7 +316,7 @@ export function setNodeImage(
 function sheetRefTarget(
   ctx: ToolContext,
   args: AddNodeArgs,
-): { id: SheetId; name: string } | undefined {
+): { id: SheetId; name: SheetName } | undefined {
   if (args.sheetRef === undefined) {
     if (args.content === undefined) {
       throw new ToolError('content か sheetRef のどちらかが要る');
@@ -334,6 +348,13 @@ export function setNodeContent(
   args: { nodeId: string; content: string },
 ): GraphEvent {
   const node = nodeOf(ctx, args.nodeId);
+  // 参照の graph node (#347) の名前は、指す Sheet の名前から引く (畳み込みが上書きする)。書いても
+  // 効かないのに成功と返すより、断って理由を返す
+  if (sheetRefOf(node) !== undefined) {
+    throw new ToolError(
+      '参照の graph node の名前は、指す Sheet の名前から引く。名前を変えるには Sheet の名前を変える (画面で、人間に頼む)',
+    );
+  }
   return {
     ...eventBase('content'),
     type: 'NODE_CONTENT_CHANGED',

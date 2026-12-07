@@ -135,6 +135,8 @@ export const ja = {
     },
   },
   sidebar: {
+    dragSheetRef:
+      'canvas へドラッグすると、この Sheet を指す graph node を置く',
     localOnlyFile: 'この端末だけの File (アカウントに保存していない)',
     shareDetached:
       '共有が切れています。この File の参加者ではないので, ほかの参加者の編集は届きません (ここまでの内容は手元に残っています)。押すと参加者一覧',

@@ -28,3 +28,4 @@ graph node 1 つ (シートを指す) と、ふつうの node 1 つ。
 
 - **削除は sheet を消さず、node の削除のまま流す**。ここで sheet を消すと、目次から 1 項目を外したつもりで中身ごと消える
 - **改名は metagraph と同じく sheet の改名になる** (名前の正は sheet の 1 か所)
+- **property の変更は流す** (metagraph では捨てる)。参照は利用者が置いた node なので property を持てる。MCP の `set_node_property` も書けるので、画面だけ捨てると両者で書ける範囲が食い違う

@@ -11,6 +11,7 @@ import {
   type NodeId,
   SHEET_REF_PROPERTY,
   type SheetId,
+  type SheetName,
 } from '@conversensus/shared';
 import { type GraphEvent, makeEventBase } from '../events/GraphEvent';
 import { DEFAULT_NODE_STYLE } from '../nodeGeometry';
@@ -36,7 +37,7 @@ export function droppedSheet<S extends { id: SheetId }>(
  * 引き直すが、指す sheet が消えたときと、この機能を知らない版で開いたときに出る名前になる
  */
 export function sheetRefNodeEvent(
-  target: { id: SheetId; name: string },
+  target: { id: SheetId; name: SheetName },
   position: { x: number; y: number },
 ): GraphEvent {
   const nodeId = crypto.randomUUID() as NodeId;

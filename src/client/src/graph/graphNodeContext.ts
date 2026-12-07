@@ -15,6 +15,10 @@ export type GraphNodeHandlers = {
   openSheet: (sheetId: SheetId) => void;
   /** 参照の graph node (#347) が指す sheet が、もう無いか。消えた参照は開けない */
   isVanished: (sheetId: SheetId) => boolean;
+  /** 指す sheet の今の名前。sheet の一覧を持たないか、消えていれば undefined */
+  sheetNameOf: (sheetId: SheetId) => string | undefined;
+  /** 名前を変える口を出すか (branch・merger の結果を見ている間は出さない。`GraphEditor` の `renamable`) */
+  renamable: boolean;
   renameRequest: NodeId | null;
   clearRenameRequest: () => void;
 };

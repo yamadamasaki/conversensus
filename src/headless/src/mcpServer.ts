@@ -30,10 +30,10 @@ import type { Headless } from './headless';
 import type { HeadlessModule, McpKit, ToolResult } from './headlessModule';
 import {
   addEdge,
-  addImageNode,
   addNode,
   imageNodeOf,
   moveNode,
+  prepareImageNode,
   removeEdge,
   removeNode,
   setEdgeLabel,
@@ -384,8 +384,10 @@ export function createMcpServer(
     },
     ({ fileId, sheetId, imagePath: path, ...args }) =>
       write({ fileId, sheetId }, async (ctx) => {
+        // 引数を検めてから画像を置く (断る引数のために blob を残さない)
+        const withImage = prepareImageNode(ctx, args);
         const image = await headless.storeImage(path);
-        const { event, nodeId } = addImageNode(ctx, { ...args, image });
+        const { event, nodeId } = withImage(image);
         return { event, report: `画像の node ${nodeId} を足した` };
       }),
   );

@@ -26,4 +26,4 @@ canvas の drop は画像のファイルの受け取りにも使う。型を取�
 | 🔴 `sheetRefNodeEvent`: 座標が数でない | 原点に置く。React Flow が寸法を測れていないと画面の座標からの変換が NaN を返し、NaN の位置の op は検査で batch ごと送れなくなる (App 結合のテストで発覚) |
 | `sheetRefNodeEvent`: op | `node.add` と `node.setLayout` だけ。新しい op の種類を足さない (op の語彙はコアが閉じる) |
 
-落としてから画面に出るまでの一周 (App の配線・名前の引き直し) は `sheetRef.app-test.tsx` が見る。
+落としてから画面に出るまでの一周 (App の配線・名前の引き直し) は `App.app-test.tsx` (仕様は `App.app-test.md` の「参照の graph node」) が見る。

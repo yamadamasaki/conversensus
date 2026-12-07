@@ -115,6 +115,10 @@ graph node のダブルクリックは Sheet を開くので、名前 (本文) �
 - **ダブルクリックで指す sheet を開き、名前を変える口を出す** (metagraph の graph node と同じ振る舞い)
 - 🔴 **指す sheet が消えていれば、開かず、名前を変える口も出さず、消えたことを hover で出す**。開くと無い sheet の
   タブができ、改名は変える先が無い。消えたかどうかは context の `isVanished` (sheet の一覧で引く) で受け取る
+- 🔴 **branch・merger の結果を見ている間 (`renamable: false`) は名前を変える口を出さない**。改名は trunk の sheet に
+  直接書くので、branch の中の編集のつもりで trunk の名前が変わる
+- 🔴 **本文は node に残る名前ではなく、指す sheet の今の名前 (`sheetNameOf`) を出す**。undo で戻した node は
+  消したときの名前を持っていて、描き直しまで古い名前が出ていた
 
 ## fit (#440)
 

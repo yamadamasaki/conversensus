@@ -351,6 +351,8 @@ describe('EditableNode', () => {
           value={{
             openSheet,
             isVanished: () => false,
+            sheetNameOf: () => undefined,
+            renamable: true,
             renameRequest: null,
             clearRenameRequest: () => {},
           }}
@@ -399,11 +401,14 @@ describe('EditableNode', () => {
       const refNode = (
         vanished: boolean,
         openSheet = mock((_sheetId: string) => {}),
+        options: { renamable?: boolean; liveName?: string } = {},
       ) => (
         <GraphNodeProvider
           value={{
             openSheet,
             isVanished: () => vanished,
+            sheetNameOf: () => options.liveName,
+            renamable: options.renamable ?? true,
             renameRequest: null,
             clearRenameRequest: () => {},
           }}
@@ -443,6 +448,21 @@ describe('EditableNode', () => {
           screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
         ).toBeNull();
         expect(body.getAttribute('title')).toBe(ja.graph.vanishedSheetRef);
+      });
+
+      it('🔴 branch・merger の結果を見ている間 (renamable: false) は名前を変える口を出さない', () => {
+        // 改名は trunk の sheet に直接書くので、branch の中の編集のつもりで trunk を変えてしまう
+        render(refNode(false, undefined, { renamable: false }));
+        expect(
+          screen.queryByRole('button', { name: ja.graph.renameGraphNode }),
+        ).toBeNull();
+      });
+
+      it('🔴 本文は node に残る名前ではなく、指す sheet の今の名前を出す', () => {
+        // undo で戻した node は消したときの名前を持つ。描き直しまで古い名前が出ていた
+        render(refNode(false, undefined, { liveName: '改名後' }));
+        expect(screen.queryByText('改名後')).not.toBeNull();
+        expect(screen.queryByText('ATProto')).toBeNull();
       });
     });
 

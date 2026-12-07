@@ -20,8 +20,8 @@
  * | `storage.json` | `localStorage` の代わり (端末の id・セッション・参加の初期化の印) |
  */
 
-import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import { setLocalBackend } from '@conversensus/client/src/api';
 import { readAgentDeclaration } from '@conversensus/client/src/atproto/agentDeclarations';
 import { AtprotoSyncProvider } from '@conversensus/client/src/atproto/atprotoSyncProvider';
@@ -380,22 +380,25 @@ export class Headless {
   }
 
   /**
-   * 書く道具 (`tools.ts`) が見るもの: trunk の今の Sheet と、そこに当たっている template。
-   * `record` したものが正典に入ってから読むこと (`settled`)
-   *
-   * metagraph (`index`) には書かせない。画面は metagraph の編集を別の op に読み替えて
-   * (`metagraphTransform`) いて、道具はその読み替えを持たないからである
-   */
-  /**
    * 手元の画像のファイルを読み、手元の正典に blob として置く (#431)。PDS へ上げるのは送信の経路
    * (`createPdsBlobUploader`) で、op に画像の参照が載ったときに上がる。
    *
-   * 型は先頭のバイトで決め、表示できる画像でなければ断る (`imageFile.ts`)。大きすぎるものは読む前に断る
+   * 型は先頭のバイトで決め、表示できる画像でなければ断る (`imageFile.ts`)。大きすぎるものは読む前に断る。
+   * パスは絶対パスに限り、symlink を解いた先がふつうのファイルであることを確かめる — 相対パスは MCP の
+   * サーバの起動した場所に依り、agent が思った所と別のファイルを読みうる
    */
   async storeImage(path: string): Promise<ImageBlobRef> {
+    if (!isAbsolute(path)) {
+      throw new ToolError(`画像のファイルは絶対パスで渡す (${path})`);
+    }
     try {
-      checkImageSize((await stat(path)).size);
-      const bytes = new Uint8Array(await readFile(path));
+      const real = await realpath(path);
+      const info = await stat(real);
+      if (!info.isFile()) {
+        throw new ToolError(`${path} はふつうのファイルではない`);
+      }
+      checkImageSize(info.size);
+      const bytes = new Uint8Array(await readFile(real));
       const mimeType = checkImageBytes(bytes);
       return toImageBlobRef(await this.backend.putBlob(bytes, mimeType));
     } catch (error) {
@@ -407,6 +410,13 @@ export class Headless {
     }
   }
 
+  /**
+   * 書く道具 (`tools.ts`) が見るもの: trunk の今の Sheet と、そこに当たっている template。
+   * `record` したものが正典に入ってから読むこと (`settled`)
+   *
+   * metagraph (`index`) には書かせない。画面は metagraph の編集を別の op に読み替えて
+   * (`metagraphTransform`) いて、道具はその読み替えを持たないからである
+   */
   toolContext(fileId: FileId, sheetId: string): ToolContext {
     const trunk = this.store.events.getBatches(fileId);
     const file = projectFile(trunk, fileId);

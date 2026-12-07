@@ -1013,6 +1013,9 @@ export default function App() {
         const target = fileSheets?.find((s) => s.id === intent.sheetId);
         if (!target) continue;
         if (intent.kind === 'renameSheet') {
+          // sheet の改名は trunk に直接書く。branch・merger の結果を見ている間は改名しない
+          // (画面も改名の口を出さない — `renamable`)
+          if (viewingBranch || isMergerResult) continue;
           handleSaveSheetSettings(
             target.id,
             intent.name,
@@ -1037,6 +1040,8 @@ export default function App() {
       viewSheet,
       fileSheets,
       isMetagraphView,
+      viewingBranch,
+      isMergerResult,
       handleDeleteSheet,
       handleSaveSheetSettings,
     ],
@@ -1110,9 +1115,10 @@ export default function App() {
         ? {
             onOpen: metagraphGraphNodes.onOpen,
             sheets: fileSheets.map((s) => ({ id: s.id, name: s.name })),
+            renamable: !(viewingBranch || isMergerResult),
           }
         : undefined,
-    [fileSheets, metagraphGraphNodes.onOpen],
+    [fileSheets, metagraphGraphNodes.onOpen, viewingBranch, isMergerResult],
   );
   // 描いているシートに当てた template の実体 (step3 Phase 4 S4-1b)。template graph の切断面は
   // op-log を読んで解決する。作るときに当てたものと後から当てたもの (#355) の両方

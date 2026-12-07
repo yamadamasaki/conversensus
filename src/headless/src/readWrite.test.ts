@@ -224,4 +224,12 @@ describe('Headless: 画像を手元に置く (#431)', () => {
       /無い/,
     );
   });
+
+  it('🔴 相対パスとディレクトリは断る (読む先が起動した場所に依る・生の EISDIR を返さない)', async () => {
+    const agent = await as(agentDir, null);
+    await expect(agent.storeImage('diagram.png')).rejects.toThrow(/絶対パス/);
+    await expect(agent.storeImage(world.newDataDir())).rejects.toThrow(
+      /ふつうのファイルではない/,
+    );
+  });
 });

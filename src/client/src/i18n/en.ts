@@ -130,6 +130,8 @@ export const en: Messages = {
     },
   },
   sidebar: {
+    dragSheetRef:
+      'Drag onto the canvas to place a graph node pointing to this sheet',
     localOnlyFile: 'File on this device only (not saved to your account)',
     shareDetached:
       'Sharing has ended. You are not a participant of this File, so edits by others no longer arrive (what you have so far stays on this device). Click to see participants',

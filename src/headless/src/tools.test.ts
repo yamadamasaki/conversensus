@@ -23,6 +23,7 @@ import {
   autoPlace,
   imageNodeOf,
   moveNode,
+  prepareImageNode,
   removeEdge,
   removeNode,
   setEdgeLabel,
@@ -460,6 +461,18 @@ describe('参照の graph node (#347)', () => {
       }),
     ).toThrow(/本体の property/);
   });
+
+  test('🔴 参照の graph node の本文は set_node_content で変えられない (効かないのに成功と返さない)', () => {
+    // 名前は畳み込みが指す Sheet の名前で上書きするので、書いても画面にも encoding にも出ない
+    const { event } = addNode(ctx(), { sheetRef: OTHER_SHEET });
+    const c: ToolContext = {
+      ...ctx(),
+      sheet: { ...sheet, nodes: [...sheet.nodes, event.data] },
+    };
+    expect(() =>
+      setNodeContent(c, { nodeId: event.nodeId, content: '別名' }),
+    ).toThrow(/Sheet の名前を変える/);
+  });
 });
 
 describe('画像の node (#431)', () => {
@@ -487,6 +500,18 @@ describe('画像の node (#431)', () => {
       [IMAGE_PROPERTY_KEY]: image('cid-1'),
     });
     expect(kinds(event)).toEqual(['node.add', 'node.setLayout']);
+  });
+
+  test('🔴 prepareImageNode: 断る引数は、画像を受け取る前 (blob を置く前) に断る', () => {
+    // 画像を先に置くと、断った呼び出しの blob が手元の正典に残る
+    expect(() => prepareImageNode(ctx(), { kind: DISCUSSION })).toThrow(
+      /group の種類/,
+    );
+    expect(() => prepareImageNode(ctx(), { kind: 'no-such-kind' })).toThrow(
+      /種別/,
+    );
+    const { event } = prepareImageNode(ctx(), {})(image('c'));
+    expect(event.data.nodeType).toBe('image');
   });
 
   test('addImageNode: 種別も付けられる (State Machine などの種別の node を図にする)。group の種別は断る', () => {

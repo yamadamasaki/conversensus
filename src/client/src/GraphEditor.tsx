@@ -7,6 +7,7 @@ import type {
   NodeKindRef,
   NodeLayout,
   SheetId,
+  SheetName,
 } from '@conversensus/shared';
 import {
   autoEdgeKind,
@@ -193,7 +194,12 @@ type Props = {
   graphNodes?: {
     onOpen: (sheetId: SheetId) => void;
     onAdd?: (position: { x: number; y: number }) => void;
-    sheets?: readonly { id: SheetId; name: string }[];
+    sheets?: readonly { id: SheetId; name: SheetName }[];
+    /**
+     * graph node の名前を変えられるか (既定は真)。改名は sheet の改名で、trunk に直接書く。branch・merger の
+     * 結果を見ている間は偽にする — branch の中の編集のつもりが trunk の sheet の名前を変えてしまう
+     */
+    renamable?: boolean;
   };
   /**
    * 外から呼べる口 (step3 Phase 3 S3-4a)。描かれている間は口を、外されるときは null を渡す。
@@ -1070,18 +1076,19 @@ function GraphEditorInner({
       const props = only?.data?.properties as
         | Record<string, unknown>
         | undefined;
-      if (
-        !only ||
-        (props?.[DERIVED_FROM_SHEET_PROPERTY] === undefined &&
-          sheetRefOf({ properties: props }) === undefined)
-      )
+      if (!only || readOnly || graphNodes.renamable === false) return;
+      const refSheet = sheetRefOf({ properties: props });
+      if (props?.[DERIVED_FROM_SHEET_PROPERTY] === undefined && !refSheet)
+        return;
+      // 消えた参照は改名しない (改名する sheet が無い)
+      if (refSheet && graphNodes.sheets?.every((s) => s.id !== refSheet))
         return;
       e.preventDefault();
       setRenameRequest(only.id as NodeId);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [graphNodes, getNodes]);
+  }, [graphNodes, getNodes, readOnly]);
   const graphNodeHandlers = useMemo(
     () =>
       graphNodes
@@ -1091,6 +1098,9 @@ function GraphEditorInner({
             isVanished: (sheetId: SheetId) =>
               graphNodes.sheets !== undefined &&
               !graphNodes.sheets.some((s) => s.id === sheetId),
+            sheetNameOf: (sheetId: SheetId) =>
+              graphNodes.sheets?.find((s) => s.id === sheetId)?.name,
+            renamable: graphNodes.renamable !== false,
             renameRequest,
             clearRenameRequest: () => setRenameRequest(null),
           }

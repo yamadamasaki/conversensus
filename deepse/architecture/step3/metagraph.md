@@ -34,3 +34,25 @@ metagraph は, 同じ file 内の sheet (グラフ) の間の関係を記述す�
 - 課題: metagraph を metagraph template から作れるか?
   - 少なくとも内部的に実装された, 特殊な template として扱うことはできるだろう
   - それを template graph の仕様定義に反映させたい
+
+## 参照の graph node (#347、2026-12-07)
+
+ふつうの sheet にも graph node を置ける。用途は、sheet を別の sheet の目次にすること (CS KnowledgeGraph の
+Interaction を UI・ATProto などの sub-aspect への目次にする)。決定は #347 のコメントにある。
+
+- **置いた分だけ出す**。metagraph の graph node は sheet の一覧から導出する (全 sheet が自動で出る) が、
+  参照の graph node は利用者が置いた node である。`node.add` で積み、指す先を system の property
+  `app.conversensus.sheetRef` (SheetId) に持つ。op の語彙は増やさない
+- **名前の正は sheet の 1 か所** (metagraph と同じ)。畳み込みの後で、指す sheet の今の名前と label `graph` を
+  引き直す (`resolveSheetRefs`)。node に残る本文は、置いたときの名前 (指す sheet が消えたときに出る)
+- **指せるのは同じ File の sheet だけ**。File の取り込みは sheet の id を振り直すので、`sheetRef` も付け替える
+- **種別とは独立**。template の種別は付けない
+- 操作の読み替え (`splitMetagraphEvent` の `removesSheet: false`):
+  - 消す → 参照を外すだけ。sheet は消さない (metagraph では sheet を消す)
+  - 名前を変える → sheet の名前を変える (metagraph と同じ)。sheet の改名は trunk に直接書くので、branch・merger
+    の結果を見ている間は改名させない
+  - property → 持てる (metagraph の graph node は持たない)
+- 指す sheet が消えても、node と edge は残す (利用者が置いて edge を張ったものを黙って消さない)。画面は
+  破線で「消えた」と出し、開かせず、改名させない
+- 置き方: 画面はサイドバーの sheet の掴み手を canvas へドラッグする。MCP は `add_node` の `sheetRef`
+- metagraph・template graph の sheet も指せる (禁止する理由が無い。利用者決定)

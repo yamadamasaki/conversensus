@@ -102,4 +102,21 @@ describe('splitMetagraphEvent', () => {
       splitMetagraphEvent(changed, sheetOf, { removesSheet: false }).intents,
     ).toEqual([{ kind: 'renameSheet', sheetId: SHEET, name: '改名' }]);
   });
+
+  test('参照の graph node の property の変更は流す (metagraph では捨てる)', () => {
+    const changed: GraphEvent = {
+      ...makeEventBase('content'),
+      type: 'NODE_PROPERTIES_CHANGED',
+      nodeId: GRAPH_NODE,
+      from: {},
+      to: { note: 'x' },
+    };
+    expect(
+      splitMetagraphEvent(changed, sheetOf, { removesSheet: false }),
+    ).toEqual({ rest: changed, intents: [] });
+    expect(splitMetagraphEvent(changed, sheetOf)).toEqual({
+      rest: null,
+      intents: [],
+    });
+  });
 });

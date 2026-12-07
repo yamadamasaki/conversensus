@@ -71,9 +71,16 @@ export function splitMetagraphEvent(
         intents: name === '' ? [] : [{ kind: 'renameSheet', sheetId, name }],
       };
     }
-    case 'NODE_LABEL_CHANGED':
     case 'NODE_PROPERTIES_CHANGED':
-      // graph node の label・プロパティは持たない (名前と在否の正は sheet 側)。黙って捨てる
+      // 参照の graph node (#347) は利用者が置いた node なので、property を持てる (MCP の
+      // set_node_property とも揃える)。指す先 (system property) は画面の property 欄が書き換えない
+      if (!options.removesSheet) return { rest: event, intents: [] };
+      return sheetOf(event.nodeId)
+        ? { rest: null, intents: [] }
+        : { rest: event, intents: [] };
+    case 'NODE_LABEL_CHANGED':
+      // graph node の label は持たない (`graph` に決まっている)。黙って捨てる。
+      // metagraph の graph node は property も持たない (導出なので、名前と在否の正は sheet 側)
       return sheetOf(event.nodeId)
         ? { rest: null, intents: [] }
         : { rest: event, intents: [] };

@@ -24,6 +24,7 @@ import {
   FolderPlus,
   GitBranch,
   GitMerge,
+  GripVertical,
   HardDrive,
   type LucideIcon,
   Network,
@@ -596,6 +597,27 @@ export function Sidebar({
                       position: 'relative',
                     }}
                   >
+                    {/* 掴み手: canvas へ落とすと、この sheet を指す参照の graph node になる (#347)。
+                        button には付けない — Safari は button からドラッグを始めない (合成の E2E では
+                        WebKit でも始まるので、実機でしか分からない) */}
+                    <span
+                      draggable
+                      title={t.sidebar.dragSheetRef}
+                      aria-hidden
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(SHEET_DRAG_MIME, s.id);
+                        e.dataTransfer.effectAllowed = 'link';
+                      }}
+                      style={{
+                        position: 'absolute',
+                        left: 4,
+                        display: 'flex',
+                        cursor: 'grab',
+                        color: color.textMuted,
+                      }}
+                    >
+                      <GripVertical size={ICON_SIZE_SM} />
+                    </span>
                     {/* シート名 (hover で description を表示) */}
                     <button
                       type="button"
@@ -613,12 +635,6 @@ export function Sidebar({
                         padding: 0,
                       }}
                       onClick={(e) => onSelectSheet(s.id, openOptionsOf(e))}
-                      // canvas へ落とすと、この sheet を指す参照の graph node になる (#347)
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(SHEET_DRAG_MIME, s.id);
-                        e.dataTransfer.effectAllowed = 'link';
-                      }}
                     >
                       <NameHighlight name={s.name} query={nameQuery} />
                       {kind &&

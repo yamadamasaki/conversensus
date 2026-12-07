@@ -85,7 +85,6 @@ export function EditableNode({ id, data, selected }: NodeProps) {
     ),
   );
 
-  const content = String(data.content ?? '');
   const placeholder = useKindPlaceholder()(
     data.properties as Record<string, unknown> | undefined,
   );
@@ -127,6 +126,13 @@ export function EditableNode({ id, data, selected }: NodeProps) {
   const vanished =
     graphNodeSheet !== undefined &&
     (graphNodes?.isVanished(graphNodeSheet) ?? false);
+  /**
+   * 本文。graph node は指す sheet の今の名前を出す — 画面の state の本文は、undo で戻した node の
+   * ように古い名前のことがある (描き直しまで食い違う)。名前の正は sheet の 1 か所
+   */
+  const content =
+    (graphNodeSheet && graphNodes?.sheetNameOf(graphNodeSheet)) ??
+    String(data.content ?? '');
   /** graph node の label (`graph`) は導出で、保存しないので変えられない (step4) */
   const labelLocked =
     kindFromTemplate || readOnly || graphNodeSheet !== undefined;
@@ -303,7 +309,7 @@ export function EditableNode({ id, data, selected }: NodeProps) {
         {/* graph node の名前を変える口 (#402)。ダブルクリックは開くに使うので、選んだときに出す。
             Enter / F2 だけでは見つけられなかった */}
         {graphNodeSheet &&
-          graphNodes &&
+          graphNodes?.renamable &&
           !vanished &&
           selected &&
           !readOnly &&
