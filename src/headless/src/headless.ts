@@ -20,6 +20,7 @@
  * | `storage.json` | `localStorage` の代わり (端末の id・セッション・参加の初期化の印) |
  */
 
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setLocalBackend } from '@conversensus/client/src/api';
 import { readAgentDeclaration } from '@conversensus/client/src/atproto/agentDeclarations';
@@ -46,7 +47,11 @@ import {
 } from '@conversensus/client/src/atproto/judgmentStore';
 import { RemoteSyncQueue } from '@conversensus/client/src/atproto/remoteSyncQueue';
 import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
-import { createPdsBlobUploader } from '@conversensus/client/src/images/imageBlob';
+import {
+  createPdsBlobUploader,
+  type ImageBlobRef,
+  toImageBlobRef,
+} from '@conversensus/client/src/images/imageBlob';
 import type { LocalBackend } from '@conversensus/client/src/local/backend';
 import { storeBackend } from '@conversensus/client/src/local/storeBackend';
 import { getDeviceId } from '@conversensus/client/src/sync/actor';
@@ -104,6 +109,7 @@ import {
   encodeSheet,
 } from './encoding';
 import { FileStorage } from './fileStorage';
+import { checkImageBytes, checkImageSize, ImageFileError } from './imageFile';
 import { type ToolContext, ToolError } from './tools';
 
 /** `dataDir` の中の file の名前 */
@@ -380,6 +386,27 @@ export class Headless {
    * metagraph (`index`) には書かせない。画面は metagraph の編集を別の op に読み替えて
    * (`metagraphTransform`) いて、道具はその読み替えを持たないからである
    */
+  /**
+   * 手元の画像のファイルを読み、手元の正典に blob として置く (#431)。PDS へ上げるのは送信の経路
+   * (`createPdsBlobUploader`) で、op に画像の参照が載ったときに上がる。
+   *
+   * 型は先頭のバイトで決め、表示できる画像でなければ断る (`imageFile.ts`)。大きすぎるものは読む前に断る
+   */
+  async storeImage(path: string): Promise<ImageBlobRef> {
+    try {
+      checkImageSize((await stat(path)).size);
+      const bytes = new Uint8Array(await readFile(path));
+      const mimeType = checkImageBytes(bytes);
+      return toImageBlobRef(await this.backend.putBlob(bytes, mimeType));
+    } catch (error) {
+      if (error instanceof ImageFileError) throw new ToolError(error.message);
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        throw new ToolError(`画像のファイル ${path} が無い`);
+      }
+      throw error;
+    }
+  }
+
   toolContext(fileId: FileId, sheetId: string): ToolContext {
     const trunk = this.store.events.getBatches(fileId);
     const file = projectFile(trunk, fileId);

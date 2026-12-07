@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
 import { graphEventToOps } from '@conversensus/client/src/events/toUnified';
+import {
+  IMAGE_PROPERTY_KEY,
+  type ImageBlobRef,
+} from '@conversensus/client/src/images/imageBlob';
 import { DEFAULT_NODE_STYLE } from '@conversensus/client/src/nodeGeometry';
 import {
   GRAPH_NODE_LABEL,
@@ -14,14 +18,17 @@ import {
 import fc from 'fast-check';
 import {
   addEdge,
+  addImageNode,
   addNode,
   autoPlace,
+  imageNodeOf,
   moveNode,
   removeEdge,
   removeNode,
   setEdgeLabel,
   setEdgeProperty,
   setNodeContent,
+  setNodeImage,
   setNodeProperty,
   type ToolContext,
   ToolError,
@@ -452,6 +459,88 @@ describe('参照の graph node (#347)', () => {
         properties: { [SHEET_REF_PROPERTY]: OTHER_SHEET },
       }),
     ).toThrow(/本体の property/);
+  });
+});
+
+describe('画像の node (#431)', () => {
+  const image = (cid: string): ImageBlobRef => ({
+    $type: 'blob',
+    ref: { $link: cid as ImageBlobRef['ref']['$link'] },
+    mimeType: 'image/png' as ImageBlobRef['mimeType'],
+    size: 3,
+  });
+
+  test('addImageNode: 見た目が画像で、画像の参照を system の property に持つ node を足す。キャプションは任意', () => {
+    const { event } = addImageNode(ctx(), {
+      image: image('cid-1'),
+      properties: {
+        'diagram.source': 'graph TD; A-->B',
+        'diagram.format': 'mermaid',
+      },
+    });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.nodeType).toBe('image');
+    expect(event.data.content).toBe('');
+    expect(event.data.properties).toEqual({
+      'diagram.source': 'graph TD; A-->B',
+      'diagram.format': 'mermaid',
+      [IMAGE_PROPERTY_KEY]: image('cid-1'),
+    });
+    expect(kinds(event)).toEqual(['node.add', 'node.setLayout']);
+  });
+
+  test('addImageNode: 種別も付けられる (State Machine などの種別の node を図にする)。group の種別は断る', () => {
+    const { event } = addImageNode(ctx(), { image: image('c'), kind: CLAIM });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.label).toBe('主張');
+    expect(event.data.nodeType).toBe('image');
+    expect(() =>
+      addImageNode(ctx(), { image: image('c'), kind: DISCUSSION }),
+    ).toThrow(/group の種類/);
+  });
+
+  test('setNodeImage: 画像の参照とソースを 1 つの event で差し替える (図とソースが食い違わない)', () => {
+    const imageNode = '12121212-1212-4121-8121-121212121212';
+    const c: ToolContext = {
+      ...ctx(),
+      sheet: {
+        ...sheet,
+        nodes: [
+          ...sheet.nodes,
+          {
+            id: imageNode as NodeId,
+            content: '状態遷移',
+            nodeType: 'image',
+            properties: {
+              [IMAGE_PROPERTY_KEY]: image('old'),
+              'diagram.source': '古い',
+              keep: 1,
+            },
+          },
+        ],
+      },
+    };
+    const event = setNodeImage(c, {
+      nodeId: imageNode,
+      image: image('new'),
+      properties: { 'diagram.source': '新しい' },
+    });
+    if (event.type !== 'NODE_PROPERTIES_CHANGED')
+      throw new Error('NODE_PROPERTIES_CHANGED でない');
+    expect(event.to).toEqual({
+      [IMAGE_PROPERTY_KEY]: image('new'),
+      'diagram.source': '新しい',
+      keep: 1,
+    });
+    // 1 つの batch に乗る: 画像と source の 2 つの node.setProperty
+    expect(kinds(event)).toEqual(['node.setProperty', 'node.setProperty']);
+  });
+
+  test('setNodeImage: 画像の node でないもの・system の property は断る', () => {
+    expect(() =>
+      setNodeImage(ctx(), { nodeId: PLAIN_NODE, image: image('x') }),
+    ).toThrow(/画像の node ではない/);
+    expect(() => imageNodeOf(ctx(), MISSING)).toThrow(/無い/);
   });
 });
 

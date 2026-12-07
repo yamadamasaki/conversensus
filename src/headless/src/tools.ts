@@ -18,6 +18,11 @@
 
 import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
 import {
+  type ImageBlobRef,
+  imagePropertiesOf,
+  replaceImageProperties,
+} from '@conversensus/client/src/images/imageBlob';
+import {
   DEFAULT_NODE_STYLE,
   GROUP_PADDING,
   GROUP_TITLE_HEIGHT,
@@ -217,6 +222,76 @@ export function addNode(
       data,
       layout: { nodeId, ...at, ...DEFAULT_NODE_STYLE },
     },
+  };
+}
+
+/**
+ * 画像の node を足す (#431)。中身は `addNode` と同じ (種別・group・位置) で、見た目を画像にし、画像の参照
+ * (system の property、ATProto の blob ref) を載せる。画像の実体は呼ぶ側が先に手元へ置いておく
+ * (送信の経路が PDS へ上げる)
+ */
+export function addImageNode(
+  ctx: ToolContext,
+  args: Omit<AddNodeArgs, 'sheetRef'> & { image: ImageBlobRef },
+): { event: GraphEvent; nodeId: NodeId } {
+  const { image, ...rest } = args;
+  // 画像の node は本文を持たなくてよい (キャプションは任意)
+  const added = addNode(ctx, { ...rest, content: rest.content ?? '' });
+  if (added.event.type !== 'NODE_ADDED') return added;
+  const { data } = added.event;
+  if (data.nodeType === 'group') {
+    throw new ToolError(
+      `種別 ${args.kind} は group の種類で、画像の node にはできない`,
+    );
+  }
+  return {
+    nodeId: added.nodeId,
+    event: {
+      ...added.event,
+      data: {
+        ...data,
+        nodeType: 'image',
+        properties: { ...data.properties, ...imagePropertiesOf(image) },
+      },
+    },
+  };
+}
+
+/** 画像の node を引く。無いか、画像の node でなければ断る (画像を置く前に呼べるよう、差し替えと分けてある) */
+export function imageNodeOf(ctx: ToolContext, nodeId: string): GraphNode {
+  const node = nodeOf(ctx, nodeId);
+  if (node.nodeType !== 'image') {
+    throw new ToolError(`node ${nodeId} は画像の node ではない`);
+  }
+  return node;
+}
+
+/**
+ * 画像の node の画像を差し替える (#431)。`properties` も**同じ event で**書く — 図のソース
+ * (`diagram.source`) と画像が別の batch になると、片方だけが届いた間に食い違う。
+ * 画面の差し替え (`replaceNodeImage`) と同じく、載せる形は `replaceImageProperties` が決める
+ */
+export function setNodeImage(
+  ctx: ToolContext,
+  args: {
+    nodeId: string;
+    image: ImageBlobRef;
+    properties?: Record<string, unknown>;
+  },
+): GraphEvent {
+  const node = imageNodeOf(ctx, args.nodeId);
+  const names = Object.keys(args.properties ?? {});
+  for (const name of names) assertWritable(name);
+  assertNotFixed(ctx, 'node', node.properties, names);
+  return {
+    ...eventBase('content'),
+    type: 'NODE_PROPERTIES_CHANGED',
+    nodeId: node.id,
+    from: node.properties ?? {},
+    to: replaceImageProperties(
+      { ...node.properties, ...args.properties },
+      args.image,
+    ),
   };
 }
 
