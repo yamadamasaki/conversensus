@@ -27,6 +27,7 @@ import {
   copiedDefaultsOf,
   type EdgeId,
   edgeKindCandidates,
+  GRAPH_NODE_LABEL,
   type GraphEdge,
   type GraphNode,
   hasAnyEnd,
@@ -38,12 +39,21 @@ import {
   type NodeLayout,
   nodeKindsOf,
   propertyCategory,
+  SHEET_REF_PROPERTY,
   type Sheet,
+  type SheetId,
   type Template,
 } from '@conversensus/shared';
 
-/** 道具が見るもの: 書く先の Sheet (trunk の今) と、そこに当たっている template */
-export type ToolContext = { sheet: Sheet; templates: readonly Template[] };
+/**
+ * 道具が見るもの: 書く先の Sheet (trunk の今)、そこに当たっている template、同じ File の Sheet の一覧
+ * (参照の graph node が指せる先、#347)
+ */
+export type ToolContext = {
+  sheet: Sheet;
+  templates: readonly Template[];
+  sheets: readonly { id: SheetId; name: string }[];
+};
 
 /** 自動で置くときの、node と node の縦の間 */
 const AUTO_PLACE_GAP = 40;
@@ -128,7 +138,13 @@ export function autoPlace(
 }
 
 export type AddNodeArgs = {
-  content: string;
+  /** 本文。参照の graph node では使わない (名前は指す Sheet から引く) */
+  content?: string;
+  /**
+   * 参照の graph node にするときの、指す Sheet の id (同じ File の Sheet、#347)。種別とは一緒に使えない
+   * (graph node は種別と独立)
+   */
+  sheetRef?: string;
   /** 種別の id (encoding の `# template` の行にある)。省略は種別なし */
   kind?: string;
   properties?: Record<string, unknown>;
@@ -152,6 +168,7 @@ export function addNode(
     }
     parentId = parent.id;
   }
+  const ref = sheetRefTarget(ctx, args);
   const kind =
     args.kind === undefined
       ? undefined
@@ -169,15 +186,24 @@ export function addNode(
   };
   assertNotFixed(ctx, 'node', properties, Object.keys(args.properties ?? {}));
   const nodeId = crypto.randomUUID() as NodeId;
-  const data: GraphNode = {
-    id: nodeId,
-    content: args.content,
-    ...(kind && { label: kind.kind.label }),
-    // 種類の見た目 (template-update K11)。group の種類は group node になる (#406)
-    ...(kind?.kind.nodeType && { nodeType: kind.kind.nodeType }),
-    ...(Object.keys(properties).length > 0 && { properties }),
-    ...(parentId && { parentId }),
-  };
+  const data: GraphNode = ref
+    ? {
+        id: nodeId,
+        // 置いたときの名前を本文に残す。指す Sheet が消えたときに出る名前になる
+        content: ref.name,
+        label: GRAPH_NODE_LABEL,
+        properties: { ...properties, [SHEET_REF_PROPERTY]: ref.id },
+        ...(parentId && { parentId }),
+      }
+    : {
+        id: nodeId,
+        content: args.content ?? '',
+        ...(kind && { label: kind.kind.label }),
+        // 種類の見た目 (template-update K11)。group の種類は group node になる (#406)
+        ...(kind?.kind.nodeType && { nodeType: kind.kind.nodeType }),
+        ...(Object.keys(properties).length > 0 && { properties }),
+        ...(parentId && { parentId }),
+      };
   const at =
     args.x !== undefined && args.y !== undefined
       ? { x: args.x, y: args.y }
@@ -192,6 +218,39 @@ export function addNode(
       layout: { nodeId, ...at, ...DEFAULT_NODE_STYLE },
     },
   };
+}
+
+/**
+ * 参照の graph node の指す先を検める。本文と種別は一緒に渡させない (本文は Sheet の名前から引き、graph node は
+ * 種別と独立なので、渡されたものが黙って捨てられるより、断って理由を返す方が agent に分かる)
+ */
+function sheetRefTarget(
+  ctx: ToolContext,
+  args: AddNodeArgs,
+): { id: SheetId; name: string } | undefined {
+  if (args.sheetRef === undefined) {
+    if (args.content === undefined) {
+      throw new ToolError('content か sheetRef のどちらかが要る');
+    }
+    return undefined;
+  }
+  if (args.kind !== undefined) {
+    throw new ToolError(
+      '参照の graph node (sheetRef) には種別を付けられない (graph node は種別と独立)',
+    );
+  }
+  if (args.content !== undefined) {
+    throw new ToolError(
+      '参照の graph node (sheetRef) の本文は指す Sheet の名前から引くので、content は渡さない',
+    );
+  }
+  const target = ctx.sheets.find((s) => s.id === args.sheetRef);
+  if (!target) {
+    throw new ToolError(
+      `この File に Sheet ${args.sheetRef} は無い (指せるのは同じ File の Sheet だけ)`,
+    );
+  }
+  return target;
 }
 
 /** node の本文を変える (`node.setContent`) */

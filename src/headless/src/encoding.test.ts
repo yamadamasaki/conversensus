@@ -545,6 +545,56 @@ describe('encodeFile', () => {
   });
 });
 
+describe('参照の graph node の注釈 (#347)', () => {
+  const OTHER = '88888888-8888-4888-8888-888888888888';
+  const GONE = '99999999-9999-4999-8999-999999999999';
+  const REF = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const LOST = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const withRefs = {
+    ...example,
+    sheets: [
+      {
+        ...example.sheets[0],
+        nodes: [
+          ...(example.sheets[0]?.nodes ?? []),
+          {
+            id: REF,
+            content: 'ATProto',
+            label: 'graph',
+            properties: { 'app.conversensus.sheetRef': OTHER },
+          },
+          {
+            id: LOST,
+            content: '消えた',
+            label: 'graph',
+            properties: { 'app.conversensus.sheetRef': GONE },
+          },
+        ],
+      },
+      { id: OTHER, name: 'ATProto', nodes: [], edges: [] },
+    ],
+  } as unknown as GraphFile;
+
+  test('read_file・read_sheet・read_node のどれでも、指す Sheet と、消えていることを注釈に出す', () => {
+    for (const text of [
+      encodeFile(withRefs),
+      encodeSheet(withRefs, SHEET) ?? '',
+      (encodeNode(withRefs, REF) ?? '') + (encodeNode(withRefs, LOST) ?? ''),
+    ]) {
+      expect(text).toContain(`# 参照の graph node: Sheet ${OTHER} を指す`);
+      expect(text).toContain(
+        `# 参照の graph node: 指す Sheet ${GONE} は消えている`,
+      );
+    }
+  });
+
+  test('注釈を除いた行からは、今までどおり欠けなく復元できる (指す先は prop の行にある)', () => {
+    expect(normalize(decode(encodeFile(withRefs)))).toEqual(
+      normalize(plain(withRefs)),
+    );
+  });
+});
+
 describe('encodeSheet (#439)', () => {
   const OTHER = '88888888-8888-4888-8888-888888888888';
   const twoSheets = {

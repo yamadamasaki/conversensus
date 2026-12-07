@@ -382,9 +382,8 @@ export class Headless {
    */
   toolContext(fileId: FileId, sheetId: string): ToolContext {
     const trunk = this.store.events.getBatches(fileId);
-    const sheet = projectFile(trunk, fileId).sheets.find(
-      (s) => s.id === sheetId,
-    );
+    const file = projectFile(trunk, fileId);
+    const sheet = file.sheets.find((s) => s.id === sheetId);
     if (!sheet) throw new ToolError(`この File に Sheet ${sheetId} は無い`);
     if (sheetKindOf(sheet) === METAGRAPH_SHEET_KIND) {
       throw new ToolError(
@@ -394,6 +393,7 @@ export class Headless {
     return {
       sheet,
       templates: resolveTemplates(appliedTemplateRefs(sheet), trunk, fileId),
+      sheets: file.sheets.map((s) => ({ id: s.id, name: s.name })),
     };
   }
 

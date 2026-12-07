@@ -308,10 +308,18 @@ export function createMcpServer(
     'add_node',
     {
       description:
-        'node を足す。kind は種別の id (read_file の `# template` の行)。x・y を省くと既存の node の下に置く。足した node の id を返す',
+        'node を足す。kind は種別の id (read_file の `# template` の行)。x・y を省くと既存の node の下に置く。sheetRef を渡すと、その Sheet を指す参照の graph node になる (本文は Sheet の名前から引くので content は渡さない。種別は付けられない)。足した node の id を返す',
       inputSchema: {
         ...where,
-        content: z.string().describe('本文 (markdown)'),
+        content: z
+          .string()
+          .optional()
+          .describe('本文 (markdown)。sheetRef を渡さないときは必須'),
+        sheetRef: z
+          .string()
+          .uuid()
+          .optional()
+          .describe('参照の graph node が指す、同じ File の Sheet の id'),
         kind: z.string().optional().describe('node の種別の id'),
         properties: z
           .record(z.string(), z.unknown())

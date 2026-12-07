@@ -22,6 +22,7 @@ import {
 } from '../events/derivedNode';
 import { graphFileToBatches } from '../events/genesis';
 import { METAGRAPH_SHEET_KIND, SHEET_KIND_PROPERTY } from '../events/sheetKind';
+import { SHEET_REF_PROPERTY, sheetRefOf } from '../events/sheetRef';
 import type { Actor, Batch } from '../events/unified';
 import { parseConversensusFile } from '../migrations';
 import type {
@@ -161,6 +162,17 @@ export class LocalStore {
       const sheetId = sheetIdMap.get(from);
       return sheetId ? derivedNodeIdOf(sheetId) : null;
     };
+    /**
+     * 参照の graph node (#347) が指す Sheet も付け替える。取り込んだ File に無い Sheet を指す
+     * (書き出す前に消えていた) ものは、そのまま残す — 消えた参照として見せる
+     */
+    const remapSheetRef = (node: GraphNode) => {
+      const ref = sheetRefOf(node);
+      const to = ref && sheetIdMap.get(ref);
+      return to
+        ? { properties: { ...node.properties, [SHEET_REF_PROPERTY]: to } }
+        : {};
+    };
     // 要素の id の対応を Sheet ごとに控える。template への参照の付け替えが使う (#327)
     const elementIdMaps = new Map<string, ReadonlyMap<string, string>>();
     const renumbered: GraphFile = {
@@ -201,6 +213,7 @@ export class LocalStore {
               ...n,
               id: nodeOf(n.id),
               ...(n.parentId ? { parentId: nodeOf(n.parentId) } : {}),
+              ...remapSheetRef(n),
             })),
           edges: sheet.edges.map((e) => ({
             ...e,

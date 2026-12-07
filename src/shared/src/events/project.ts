@@ -33,6 +33,7 @@ import {
   setOwnProperty,
 } from './properties';
 import { METAGRAPH_SHEET_KIND, sheetKindOf } from './sheetKind';
+import { resolveSheetRefs } from './sheetRef';
 import {
   type Batch,
   compareByClockActorId,
@@ -598,19 +599,31 @@ export function projectFile(batches: Batch[], fileId: FileId): GraphFile {
     else bySheet.set(sheetId, [batch]);
   }
 
+  // 参照の graph node (#347) の名前を引く一覧。消えた sheet は載せない (消えた参照として残る)
+  const liveSheets = [...structure.sheets].map(([id, m]) => ({
+    id,
+    name: m.name,
+  }));
   const sheets: Sheet[] = reconcileOrder(structure).map((sheetId) => {
     const meta = structure.sheets.get(sheetId);
     const g = projectBatches(
       bySheet.get(sheetId) ?? [],
       derivedNodesOf(structure, meta),
     );
-    return toSheet(g, {
-      id: sheetId,
-      name: meta?.name ?? '',
-      ...(meta?.description !== undefined && { description: meta.description }),
-      ...(meta?.templateIds !== undefined && { templateIds: meta.templateIds }),
-      ...(meta?.properties !== undefined && { properties: meta.properties }),
-    });
+    return resolveSheetRefs(
+      toSheet(g, {
+        id: sheetId,
+        name: meta?.name ?? '',
+        ...(meta?.description !== undefined && {
+          description: meta.description,
+        }),
+        ...(meta?.templateIds !== undefined && {
+          templateIds: meta.templateIds,
+        }),
+        ...(meta?.properties !== undefined && { properties: meta.properties }),
+      }),
+      liveSheets,
+    );
   });
 
   return {

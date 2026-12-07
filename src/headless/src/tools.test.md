@@ -32,6 +32,11 @@ remove と、edge の add・setLabel・setProperty・remove、それに位置の
     渡さなければラベルなしで繋ぎ、渡せば付く (template-update K15、UI の「ラベルなしで繋ぐ」と同じ)
   - 種別のある edge の label は変えられない
 - **検め**: 無い node・edge を指すと断る。group でない node の中には入れない
+- **参照の graph node** (#347): `sheetRef` を渡すと、その Sheet を指す graph node を足す。本文は Sheet の名前、
+  label は `graph`、指す先は system の property。自分の Sheet も指せる (目次に自身を載せる)。断るもの:
+  同じ File に無い Sheet (指せるのは同じ File だけ) / 種別や本文と一緒に渡す (graph node は種別と独立で、本文は
+  Sheet から引く。黙って捨てるより、断って理由を返す方が agent に分かる) / content も sheetRef も無い /
+  `sheetRef` を property で直に書く (system の property。指す先を確かめる口を通らない)
 - **自動で置く**: 例 (一番下の node の下、空の group は枠の内側から) と、性質:
   **どんな兄弟の並びでも、自動の位置の箱は兄弟の箱と重ならない**。全称命題なので性質で書く
   - 生成器: 兄弟は 0〜6 個、座標は負も含む、高さには数でない値 (`'auto'`) も混ぜる — layout の

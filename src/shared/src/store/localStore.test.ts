@@ -11,6 +11,7 @@ import {
   sheetKindOf,
   TEMPLATE_SHEET_KIND,
 } from '../events/sheetKind';
+import { SHEET_REF_PROPERTY } from '../events/sheetRef';
 import type { Batch } from '../events/unified';
 import {
   CONVERSENSUS_FILE_VERSION,
@@ -198,6 +199,58 @@ describe('importFile', () => {
     expect(newMeta.nodes).toHaveLength(3);
     expect(newMeta.edges.map((e) => e.target)).toEqual([newGraphNode]);
     expect(newMeta.layouts).toEqual([{ nodeId: newGraphNode, x: 10, y: 20 }]);
+  });
+
+  test('🔴 参照の graph node は、取り込んだ後も新しい Sheet を指す。無い Sheet を指すものはそのまま (#347)', () => {
+    // 付け替えないと、取り込んだ File の目次が元の File の Sheet を指したまま「消えた参照」になる
+    const original = store.createFile({ name: '元' });
+    const [plain, meta] = original.sheets;
+    if (!plain || !meta) throw new Error('Sheet が足りない');
+    const ref = NodeIdSchema.parse('11111111-1111-4111-8111-111111111111');
+    const gone = NodeIdSchema.parse('22222222-2222-4222-8222-222222222222');
+    const missing = '33333333-3333-4333-8333-333333333333';
+    const exported = {
+      ...projectFile(store.getBatches(original.id), original.id),
+      version: CONVERSENSUS_FILE_VERSION,
+    };
+    exported.sheets = exported.sheets.map((sheet) =>
+      sheet.id === plain.id
+        ? {
+            ...sheet,
+            nodes: [
+              {
+                id: ref,
+                content: meta.name,
+                properties: { [SHEET_REF_PROPERTY]: meta.id },
+              },
+              {
+                id: gone,
+                content: '消えた',
+                properties: { [SHEET_REF_PROPERTY]: missing },
+              },
+            ],
+          }
+        : sheet,
+    );
+
+    const result = store.importFile(JSON.parse(JSON.stringify(exported)));
+    if (!result.ok) throw new Error('取り込めなかった');
+    const imported = projectFile(
+      store.getBatches(result.file.id),
+      result.file.id,
+    );
+    const [newPlain, newMeta] = imported.sheets;
+    if (!newPlain || !newMeta) throw new Error('Sheet が足りない');
+    expect(
+      newPlain.nodes
+        .map((n) => [n.content, n.properties?.[SHEET_REF_PROPERTY]])
+        .sort(),
+    ).toEqual(
+      [
+        [newMeta.name, newMeta.id],
+        ['消えた', missing],
+      ].sort(),
+    );
   });
 
   test('🔴 template を当てた Sheet は、取り込んだ後も新しい template graph を指す (#327)', () => {

@@ -3,8 +3,11 @@ import type { GraphEvent } from '@conversensus/client/src/events/GraphEvent';
 import { graphEventToOps } from '@conversensus/client/src/events/toUnified';
 import { DEFAULT_NODE_STYLE } from '@conversensus/client/src/nodeGeometry';
 import {
+  GRAPH_NODE_LABEL,
   type NodeId,
+  SHEET_REF_PROPERTY,
   type Sheet,
+  type SheetId,
   type Template,
   TemplateSchema,
 } from '@conversensus/shared';
@@ -95,9 +98,16 @@ const sheet = {
   ],
 } as unknown as Sheet;
 
+/** 同じ File のもう 1 枚の Sheet (参照の graph node が指す先、#347) */
+const OTHER_SHEET = '99999999-9999-4999-8999-999999999999' as SheetId;
+
 const ctx = (extraEdge = false): ToolContext => ({
   sheet,
   templates: [toulmin(extraEdge)],
+  sheets: [
+    { id: SHEET as SheetId, name: '議論' },
+    { id: OTHER_SHEET, name: 'ATProto' },
+  ],
 });
 
 /** 道具が出す op の種類 (道具 1 回 = GraphEvent 1 つ = batch 1 つ) */
@@ -395,6 +405,53 @@ describe('検め', () => {
     expect(() =>
       addNode(ctx(), { content: 'x', parentId: PLAIN_NODE }),
     ).toThrow(/group/);
+  });
+});
+
+describe('参照の graph node (#347)', () => {
+  test('sheetRef を渡すと、その Sheet を指す graph node を足す (本文は Sheet の名前、label は graph)', () => {
+    const { event } = addNode(ctx(), { sheetRef: OTHER_SHEET });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.content).toBe('ATProto');
+    expect(event.data.label).toBe(GRAPH_NODE_LABEL);
+    expect(event.data.properties).toEqual({
+      [SHEET_REF_PROPERTY]: OTHER_SHEET,
+    });
+    expect(kinds(event)).toEqual(['node.add', 'node.setLayout']);
+  });
+
+  test('自分の Sheet も指せる (目次に自身を載せる)', () => {
+    const { event } = addNode(ctx(), { sheetRef: SHEET });
+    if (event.type !== 'NODE_ADDED') throw new Error('NODE_ADDED でない');
+    expect(event.data.content).toBe('議論');
+  });
+
+  test('同じ File に無い Sheet は指せない', () => {
+    expect(() => addNode(ctx(), { sheetRef: MISSING })).toThrow(
+      /同じ File の Sheet だけ/,
+    );
+  });
+
+  test('種別・本文と一緒には渡せない (黙って捨てずに断る)', () => {
+    expect(() =>
+      addNode(ctx(), { sheetRef: OTHER_SHEET, kind: CLAIM }),
+    ).toThrow(/種別を付けられない/);
+    expect(() =>
+      addNode(ctx(), { sheetRef: OTHER_SHEET, content: '別名' }),
+    ).toThrow(/content は渡さない/);
+  });
+
+  test('content も sheetRef も無ければ断る', () => {
+    expect(() => addNode(ctx(), {})).toThrow(/どちらかが要る/);
+  });
+
+  test('sheetRef を property で直に書くことはできない (system の property)', () => {
+    expect(() =>
+      addNode(ctx(), {
+        content: 'x',
+        properties: { [SHEET_REF_PROPERTY]: OTHER_SHEET },
+      }),
+    ).toThrow(/本体の property/);
   });
 });
 
