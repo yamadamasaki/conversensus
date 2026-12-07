@@ -19,9 +19,44 @@ import { DEFAULT_NODE_STYLE } from '../nodeGeometry';
 /** ドラッグで運ぶ型。ほかの drop (画像のファイル) と取り違えない専用の型にする */
 export const SHEET_DRAG_MIME = 'application/x-conversensus-sheet';
 
-/** ドラッグしているのが sheet か (dragover では中身を読めないので、型だけで見る) */
+/**
+ * ドラッグの効果。`link` は使わない — Safari で、落としても受け付けられずに戻った (実機)。
+ * 掴む側 (`effectAllowed`) と落とす側 (`dropEffect`) で同じ値にする
+ */
+export const SHEET_DRAG_EFFECT = 'copy';
+
+/**
+ * いまドラッグしている sheet。ドラッグは同じページの中で終わるので、dataTransfer に頼らずここにも控える —
+ * Safari は独自の型を dragover の `types` に出さないことがあり、型だけでは sheet のドラッグと分からない
+ */
+let draggingSheet: SheetId | null = null;
+
+/** サイドバーが掴んだときに呼ぶ */
+export function beginSheetDrag(dataTransfer: DataTransfer, id: SheetId): void {
+  draggingSheet = id;
+  dataTransfer.setData(SHEET_DRAG_MIME, id);
+  dataTransfer.effectAllowed = SHEET_DRAG_EFFECT;
+}
+
+/** ドラッグが終わったとき (落とした・やめた) に呼ぶ */
+export function endSheetDrag(): void {
+  draggingSheet = null;
+}
+
+/**
+ * ドラッグしているのが sheet か (dragover では中身を読めないので、型か控えで見る)。ファイルを運んでいれば
+ * 控えがあっても sheet とみなさない — dragend が来ずに控えが残っても、画像の drop を奪わない
+ */
 export function isSheetDrag(types: readonly string[]): boolean {
-  return types.includes(SHEET_DRAG_MIME);
+  if (types.includes(SHEET_DRAG_MIME)) return true;
+  return draggingSheet !== null && !types.includes('Files');
+}
+
+/** 落とされた sheet の id。dataTransfer に無ければ控えから */
+export function droppedSheetId(
+  dataTransfer: Pick<DataTransfer, 'getData'>,
+): string {
+  return dataTransfer.getData(SHEET_DRAG_MIME) || (draggingSheet ?? '');
 }
 
 /** 落とされた sheet を、今の File の sheet の一覧で引く。一覧に無ければ undefined */

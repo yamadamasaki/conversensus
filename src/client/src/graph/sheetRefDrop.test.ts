@@ -6,8 +6,12 @@ import {
 } from '@conversensus/shared';
 import { graphEventToOps } from '../events/toUnified';
 import {
+  beginSheetDrag,
   droppedSheet,
+  droppedSheetId,
+  endSheetDrag,
   isSheetDrag,
+  SHEET_DRAG_EFFECT,
   SHEET_DRAG_MIME,
   sheetRefNodeEvent,
 } from './sheetRefDrop';
@@ -24,6 +28,19 @@ describe('isSheetDrag', () => {
     expect(isSheetDrag([SHEET_DRAG_MIME])).toBe(true);
     expect(isSheetDrag(['Files'])).toBe(false);
     expect(isSheetDrag([])).toBe(false);
+  });
+
+  test('🔴 型が見えなくても、サイドバーが掴んだ控えで sheet と分かる (Safari)。ファイルの drop は奪わない', () => {
+    // Safari は独自の型を dragover の types に出さないことがあり、canvas が drop を受け付けずに戻った
+    const dataTransfer = { setData: () => {}, effectAllowed: 'all' };
+    beginSheetDrag(dataTransfer as unknown as DataTransfer, ONE);
+    expect(dataTransfer.effectAllowed).toBe(SHEET_DRAG_EFFECT);
+    expect(isSheetDrag([])).toBe(true);
+    expect(droppedSheetId({ getData: () => '' })).toBe(ONE);
+    expect(isSheetDrag(['Files'])).toBe(false);
+    endSheetDrag();
+    expect(isSheetDrag([])).toBe(false);
+    expect(droppedSheetId({ getData: () => '' })).toBe('');
   });
 });
 

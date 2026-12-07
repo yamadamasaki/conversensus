@@ -87,8 +87,10 @@ import type { Point } from './graph/panelPlacement';
 import { type RevealElementKind, revealPointOf } from './graph/revealPoint';
 import {
   droppedSheet,
+  droppedSheetId,
+  endSheetDrag,
   isSheetDrag,
-  SHEET_DRAG_MIME,
+  SHEET_DRAG_EFFECT,
   sheetRefNodeEvent,
 } from './graph/sheetRefDrop';
 import {
@@ -1033,7 +1035,7 @@ function GraphEditorInner({
     (e: React.DragEvent) => {
       if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
         e.preventDefault();
-        e.dataTransfer.dropEffect = 'link';
+        e.dataTransfer.dropEffect = SHEET_DRAG_EFFECT;
         return;
       }
       handleImageDragOver(e);
@@ -1044,10 +1046,8 @@ function GraphEditorInner({
     (e: React.DragEvent) => {
       if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
         e.preventDefault();
-        const target = droppedSheet(
-          e.dataTransfer.getData(SHEET_DRAG_MIME),
-          refSheets,
-        );
+        const target = droppedSheet(droppedSheetId(e.dataTransfer), refSheets);
+        endSheetDrag();
         if (!target) return;
         dispatch(
           sheetRefNodeEvent(

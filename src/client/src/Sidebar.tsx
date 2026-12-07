@@ -54,7 +54,7 @@ import {
   type TreeOrder,
 } from './folders/treeOrder';
 import { GuideLink } from './GuideLink';
-import { SHEET_DRAG_MIME } from './graph/sheetRefDrop';
+import { beginSheetDrag, endSheetDrag } from './graph/sheetRefDrop';
 import { useLocalOnlyFiles } from './hooks/useLocalOnlyFiles';
 import { useTreeOrder } from './hooks/useTreeOrder';
 import { LanguageSwitcher } from './i18n/LanguageSwitcher';
@@ -604,10 +604,8 @@ export function Sidebar({
                       draggable
                       title={t.sidebar.dragSheetRef}
                       aria-hidden
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(SHEET_DRAG_MIME, s.id);
-                        e.dataTransfer.effectAllowed = 'link';
-                      }}
+                      onDragStart={(e) => beginSheetDrag(e.dataTransfer, s.id)}
+                      onDragEnd={endSheetDrag}
                       style={{
                         position: 'absolute',
                         left: 4,

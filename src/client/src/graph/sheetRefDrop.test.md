@@ -21,6 +21,7 @@ canvas の drop は画像のファイルの受け取りにも使う。型を取�
 | テスト | 固定すること |
 | --- | --- |
 | `isSheetDrag` | 専用の型のときだけ真。画像の drop (`Files`) は偽 |
+| 🔴 掴んだ控え (`beginSheetDrag`・`endSheetDrag`) | 型が見えなくても控えで sheet と分かり、落とした id も控えから引ける。ファイルを運んでいれば控えがあっても偽 (dragend が来ずに残っても画像の drop を奪わない)。効果は `copy` (`link` は Safari で落としても戻った)。Safari は独自の型を dragover の `types` に出さないことがある (実機で、落とすと戻った) |
 | `droppedSheet` | 一覧にある id だけを引く (前後の空白は落とす)。一覧に無い id・空は undefined |
 | `sheetRefNodeEvent`: 中身 | 指す先は system の property、本文は置いたときの名前 (指す sheet が消えたときと、この機能を知らない版で出る名前)、label は `graph`、位置は落とした所 |
 | 🔴 `sheetRefNodeEvent`: 座標が数でない | 原点に置く。React Flow が寸法を測れていないと画面の座標からの変換が NaN を返し、NaN の位置の op は検査で batch ごと送れなくなる (App 結合のテストで発覚) |
