@@ -161,12 +161,26 @@ export type ReceiveParticipantResult = CollectParticipantResult & {
 export async function collectParticipantBatches(
   fileId: FileId,
   participation: Participation,
-  viewer: Did,
+  /** 読まない repo (自分)。参加していない人が読むときは null (#432) */
+  viewer: Did | null,
   deps: CollectParticipantDeps,
+  {
+    includeDeparted = false,
+  }: {
+    /**
+     * 離脱した actor の repo も読む (#432)。参加者は離脱した人の参加期間の op を取り込み済みだが、
+     * **手元に何も無い人** (参加していない人の読むだけの画面) は、読まないとその op が欠ける。
+     * 参加期間の外の op は、ここでも `filterByParticipation` が落とす
+     */
+    includeDeparted?: boolean;
+  } = {},
 ): Promise<CollectParticipantResult> {
   // **読む順序を名簿の反復順に依存させない。**誰の手元でも同じ結果になるべきで、
   // Set の反復順に結論が左右される形にしない (`readRoster` と同じ判断)
-  const repos = [...participation.participating]
+  const repos = [
+    ...participation.participating,
+    ...(includeDeparted ? participation.departed.keys() : []),
+  ]
     .filter((did) => did !== viewer)
     .sort((a, b) => a.localeCompare(b));
 

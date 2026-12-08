@@ -250,7 +250,9 @@ export class AtprotoSyncProvider implements RemoteBatchTarget {
  *
  * v2 では `batch.id` を**レコードの本文**に持つので、rkey からは何も復元しない。
  */
-function toRemoteBatches(records: readonly RecordSummary[]): RemoteBatch[] {
+export function toRemoteBatches(
+  records: readonly RecordSummary[],
+): RemoteBatch[] {
   let skipped = 0;
   const entries: RemoteBatch[] = [];
   const valid: BatchRecord[] = [];
