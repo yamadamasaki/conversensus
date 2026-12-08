@@ -34,6 +34,9 @@ PDS は File ごとに batch を持つ偽物 (`FakeRepo`)、ローカル正典�
 ## 流れの合図 (#252)
 
 参加者の PDS の流れ (`LiveSignal`) から合図を受けたときの振る舞い。流れは手で合図を出す代役にする。
+契機の扱いそのものは scheduler (`@conversensus/atproto-live` の `startLiveSync`、#310) が持ち、その性質は
+`src/atproto-live/src/liveSync.test.ts` が見る。ここは `FileSession` がそれに正しく載っていること (自分の File
+だけを受ける・回す 1 サイクルが受信まで走る) を、使う側の振る舞いとして見る。
 
 - **この File への合図で取りに行き、他の File への合図では取りに行かない。**合図は PDS の全員の書き込みから
   来るので、自分の File のものだけで動く

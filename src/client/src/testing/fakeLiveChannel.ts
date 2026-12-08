@@ -27,7 +27,7 @@ export class FakeLiveChannel implements LiveSignal {
   }
 
   /** この File に書き込みがあった、と知らせる */
-  hint(fileId: FileId | null): void {
-    for (const listener of this.listeners) listener({ fileId });
+  hint(key: FileId | null): void {
+    for (const listener of this.listeners) listener({ key });
   }
 }

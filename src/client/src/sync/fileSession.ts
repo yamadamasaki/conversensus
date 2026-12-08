@@ -16,6 +16,7 @@
  * セッションの作り直し (ログインで remote キューが付くなど) をまたいで生きる必要があるため。
  */
 
+import { startLiveSync } from '@conversensus/atproto-live';
 import type {
   Actor,
   Batch,
@@ -37,7 +38,7 @@ import type { ArrivedNotice } from '../nodeActions/registry';
 import { branchMetaRecorder, readBranchMeta } from './branchMetaLog';
 import type { DetectedConflicts } from './conflicts';
 import { EventSyncTap } from './eventSyncTap';
-import type { LiveSignal } from './liveChannel';
+import { browserActivity, type LiveSignal } from './liveChannel';
 import { LocalServerSyncProvider } from './localServerSyncProvider';
 import type { DetectedOverwrites } from './overwrites';
 import {
@@ -153,8 +154,6 @@ export class FileSession {
   private readonly forkDeps: ForkWriterDeps;
   private listeners: FileSessionListeners = {};
   private runningSync: Promise<void> | null = null;
-  /** 走っているサイクルの後にもう 1 度回す約束がある (#252 の合図) */
-  private syncAgainQueued = false;
 
   constructor(deps: FileSessionDeps) {
     this.deps = deps;
@@ -416,82 +415,40 @@ export class FileSession {
   }
 
   /**
-   * 合図を受けて取りに行く (#252)。**走っているサイクルがあれば、その後にもう 1 度回す** —
-   * 相乗りする (`syncNow`) と、走っているサイクルが読み終えた後に書かれた分を取りこぼす。
-   * 合図が続けて来ても、後に回すのは 1 度だけ
+   * 契機から回す 1 サイクル (#252・#310)。**走っているサイクルがあれば、その後に新しく回す** —
+   * 相乗りする (`syncNow`) と、走っているサイクルが読み終えた後に書かれた分を取りこぼす
    */
-  private syncAfterRunning(): void {
-    const running = this.runningSync;
-    if (running === null) {
-      void this.syncNow();
-      return;
-    }
-    if (this.syncAgainQueued) return;
-    this.syncAgainQueued = true;
-    void running.finally(() => {
-      this.syncAgainQueued = false;
-      void this.syncNow();
-    });
+  private async syncFresh(): Promise<void> {
+    await this.runningSync?.catch(() => {});
+    await this.syncNow();
   }
 
   /**
    * 同期の契機を張る (§3.4 + step2 Phase 2 S4)。返す関数で外す。
    *
-   * **定期ポーリングは「前回の完了から N ミリ秒」で回す。**`setInterval` にすると
-   * 遅い PDS で要求が積み上がる (前のサイクルが終わる前に次が始まる)。
+   * 契機は近リアルタイム同期の scheduler (`startLiveSync`、#310) が持つ: 開いたとき・定期ポーリング・
+   * 流れの合図 (この File へのもの)・画面に戻った / 回線が戻ったとき。回すのは 1 本ずつで、最中に来た
+   * 契機は後に 1 回だけ回す。流れに繋がっている間はポーリングの間隔を延ばす。
    *
-   * 止める条件を 2 つ持つ。どちらも「見ていない画面のために相手の PDS を叩かない」
-   * ためである。
-   *
-   *   - **ブラウザのタブが不可視のとき** (`document.hidden`)。裏で開いたままのタブが 30 秒ごとに
-   *     参加者全員の repo を読み続けると、参加者が増えるほど無駄が効く
-   *   - **オフラインのとき** (`navigator.onLine`)。`online` イベントが復帰を拾う
-   *
-   * 不可視の間に溜まった変更は、**可視に戻った瞬間に取りに行く** — 次の tick を
-   * 待つと最大で間隔ぶん古い画面を見せることになる。
+   * **画面が見えていて回線があるときだけ回す** (`browserActivity`)。見ていない画面のために相手の PDS を
+   * 叩かない — 裏で開いたままのタブが参加者全員の repo を読み続けると、参加者が増えるほど無駄が効く。
+   * 戻った瞬間に取りに行く (次の tick を待つと、最大で間隔ぶん古い画面を見せる)。
    *
    * **別のタブの書き込みも受ける** (step3 Phase 2 D3)。画面より先に**因果の知識**に入れる —
    * 入れないと、別のタブの編集を見た上で書いた batch の deps にそれが載らず、並行と判定されて
    * 偽の競合になる (step3 Phase 1 D4)。`restore` は何度呼んでもよい (各値の最大を取るだけ)
    */
   start(): () => void {
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const { live } = this.deps;
-
-    // 流れに繋がっている間は間隔を延ばす (#252)。**tick のたびに決める** — 繋がり方が変わっても
-    // セッションを作り直さない
-    const interval = () =>
-      live?.isConnected()
-        ? (this.deps.livePollIntervalMs ?? LIVE_SYNC_POLL_INTERVAL_MS)
-        : this.deps.pollIntervalMs;
-    const schedule = () => {
-      clearTimeout(timer);
-      if (!stopped) timer = setTimeout(tick, interval());
-    };
-    const tick = async () => {
-      if (stopped) return;
-      // 画面を見ていて回線があるときだけ取りに行く。条件を満たさなくても
-      // **タイマーは回し続ける** — 復帰したときに次の tick が拾う
-      if (!document.hidden && navigator.onLine) await this.syncNow();
-      schedule();
-    };
-    void tick(); // 契機 1: ファイルを開いたとき
-
-    const onOnline = () => void this.syncNow(); // 契機 2: 再接続
-    const onVisible = () => {
-      if (!document.hidden) void this.syncNow();
-    };
-    window.addEventListener('online', onOnline);
-    document.addEventListener('visibilitychange', onVisible);
-
     const { fileId } = this;
-    // 契機 5: 流れの合図 (#252)。この File への書き込みか、取りこぼしたかもしれない (繋がった・
-    // 切れた) とき。後者では間隔も変わるので、次の tick を決め直す
-    const unsubscribeLive = live?.onHint((hint) => {
-      if (hint.fileId !== null && hint.fileId !== fileId) return;
-      if (hint.fileId === null) schedule();
-      if (!document.hidden && navigator.onLine) this.syncAfterRunning();
+    const sync = startLiveSync<FileId>({
+      live: this.deps.live ?? null,
+      run: () => this.syncFresh(),
+      pollIntervalMs: this.deps.pollIntervalMs,
+      livePollIntervalMs:
+        this.deps.livePollIntervalMs ?? LIVE_SYNC_POLL_INTERVAL_MS,
+      accepts: (key) => key === fileId,
+      ...browserActivity,
+      onError: (error) => console.warn('[sync] 同期に失敗した:', error),
     });
 
     const unsubscribeLocal = subscribeLocalChanges((change) => {
@@ -508,11 +465,7 @@ export class FileSession {
     });
 
     return () => {
-      stopped = true;
-      clearTimeout(timer);
-      window.removeEventListener('online', onOnline);
-      document.removeEventListener('visibilitychange', onVisible);
-      unsubscribeLive?.();
+      sync.stop();
       unsubscribeLocal();
     };
   }

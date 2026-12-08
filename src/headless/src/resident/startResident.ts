@@ -6,7 +6,7 @@
  * ここは知らない。**conversensus は依頼を評価しない** — 起動された言語モデルが MCP の道具で書く。
  */
 
-import type { LiveChannel } from '@conversensus/client/src/sync/liveChannel';
+import type { LiveChannel } from '@conversensus/atproto-live';
 import type { FileId } from '@conversensus/shared';
 import type { Headless } from '../headless';
 import type { ResidentWorker } from '../headlessModule';
@@ -24,7 +24,7 @@ export type ResidentOptions = {
   /** 同期し終えるたびに知らせる相手 (module の常駐の振る舞い) */
   workers: readonly ResidentWorker[];
   /** 流れの合図。無ければポーリングだけ */
-  live: LiveChannel | null;
+  live: LiveChannel<FileId> | null;
   pollIntervalMs?: number;
   livePollIntervalMs?: number;
   log?: (message: string) => void;

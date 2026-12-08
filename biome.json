@@ -60,6 +60,26 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["src/atproto-live/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["@conversensus/*", "@conversensus/*/**", "../../**"],
+										"message": "atproto-live は conversensus の意味を持たない部品 (#310)。conversensus を import しない — 合図の鍵や取りに行く関数は使う側が渡す"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
 		}
 	],
 	"javascript": {
