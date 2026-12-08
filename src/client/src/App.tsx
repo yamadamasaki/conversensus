@@ -1323,15 +1323,19 @@ export default function App() {
   const timelineFocusRef = useRef(panels.selection);
   if (!pastView) timelineFocusRef.current = panels.selection;
   const linkAddress = pastView ?? viewAddress;
+  /** リンクを渡す人。参加していない人が名簿を読み始める起点になる (#432) */
+  const linkBy = atprotoSession?.did;
   const copyViewLink = useCallback(async () => {
     if (!linkAddress) return;
     try {
-      await navigator.clipboard.writeText(viewUrl(linkAddress, location.href));
+      await navigator.clipboard.writeText(
+        viewUrl(linkAddress, location.href, linkBy ? { by: linkBy } : {}),
+      );
     } catch (error) {
       void showAlert(messages().app.copyLinkFailed);
       throw error;
     }
-  }, [linkAddress, showAlert]);
+  }, [linkAddress, linkBy, showAlert]);
 
   /**
    * 背後のタブの File も同期を続ける (Q4)。前に出ている File は tap が持つので除く。

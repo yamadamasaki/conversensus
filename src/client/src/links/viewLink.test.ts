@@ -9,7 +9,13 @@ import {
   SheetIdSchema,
 } from '@conversensus/shared';
 import fc from 'fast-check';
-import { parseViewHash, VIEW_HASH_PREFIX, viewHash, viewUrl } from './viewLink';
+import {
+  parseViewHash,
+  parseViewLink,
+  VIEW_HASH_PREFIX,
+  viewHash,
+  viewUrl,
+} from './viewLink';
 
 const FILE = FileIdSchema.parse('00000000-0000-4000-8000-0000000000f1');
 const SHEET = SheetIdSchema.parse('00000000-0000-4000-8000-0000000000a1');
@@ -126,7 +132,74 @@ describe('viewHash / parseViewHash', () => {
   });
 });
 
+describe('リンクを渡した人 by (#432)', () => {
+  const ALICE = 'did:plc:alice234567abcdefghijklm';
+
+  test('載せた DID はアドレスと別に戻る', () => {
+    const hash = viewHash(trunk, { by: ALICE });
+    expect(hash).toBe(`#/v/${FILE}/${SHEET}?by=${encodeURIComponent(ALICE)}`);
+    expect(parseViewLink(hash)).toEqual({ address: trunk, by: ALICE });
+    // アドレスだけを読む所には影響しない
+    expect(parseViewHash(hash)).toEqual(trunk);
+  });
+
+  test('載っていなければ null', () => {
+    expect(parseViewLink(viewHash(trunk))).toEqual({
+      address: trunk,
+      by: null,
+    });
+  });
+
+  test.each([
+    ['DID でない', 'alice.example.com'],
+    ['method が無い', 'did::x'],
+    ['空', ''],
+    ['使えない文字', 'did:plc:a/b'],
+  ])('DID の形でなければ by だけを捨て、アドレスは開く: %s', (_, by) => {
+    expect(
+      parseViewLink(`#/v/${FILE}/${SHEET}?by=${encodeURIComponent(by)}`),
+    ).toEqual({ address: trunk, by: null });
+  });
+
+  test('did:web も受ける', () => {
+    const web = 'did:web:example.com%3A8080';
+    expect(parseViewLink(viewHash(trunk, { by: web }))?.by).toBe(web);
+  });
+
+  test('by はアドレスを変えない (性質): 切断面・強調・branch と並んでも', () => {
+    const cut = fc.oneof(
+      fc.constant(HEAD_CUT),
+      fc.dictionary(fc.constantFrom('did:plc:a', 'did:web:x.y#d'), fc.nat()),
+    );
+    fc.assert(
+      fc.property(
+        fc.uuid(),
+        fc.option(fc.uuid(), { nil: null }),
+        cut,
+        (node, branch, at) => {
+          const address: GraphViewAddress = {
+            ...trunk,
+            branchId: branch === null ? null : BranchIdSchema.parse(branch),
+            cut: at,
+            highlight: { nodeIds: [NodeIdSchema.parse(node)], edgeIds: [] },
+          };
+          expect(parseViewLink(viewHash(address, { by: ALICE }))).toEqual({
+            address,
+            by: ALICE,
+          });
+        },
+      ),
+    );
+  });
+});
+
 describe('viewUrl', () => {
+  test('by を渡せば query に載せる', () => {
+    expect(
+      viewUrl(trunk, 'https://conversensus.site/', { by: 'did:plc:x' }),
+    ).toBe(`https://conversensus.site/#/v/${FILE}/${SHEET}?by=did%3Aplc%3Ax`);
+  });
+
   test('元の URL の path と query は残し、fragment だけを替える', () => {
     expect(viewUrl(trunk, 'https://conversensus.site/?x=1#/v/old/old')).toBe(
       `https://conversensus.site/?x=1#/v/${FILE}/${SHEET}`,

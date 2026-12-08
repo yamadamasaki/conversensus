@@ -65,7 +65,7 @@ type Props = {
 
 function render(initial: Props) {
   const open = mock((_: GraphViewAddress) => {});
-  const onMissing = mock((_: GraphViewAddress) => {});
+  const onMissing = mock((_: GraphViewAddress, _by: string | null) => {});
   const hook = renderHook(
     (p: Props) =>
       useViewLink({
@@ -112,7 +112,22 @@ describe('useViewLink (#251)', () => {
     setHash(viewHash(linked));
     const { open, onMissing } = render({ ...ready, files: [OTHER] });
     expect(open).not.toHaveBeenCalled();
-    expect(onMissing).toHaveBeenCalledWith(linked);
+    expect(onMissing).toHaveBeenCalledWith(linked, null);
+  });
+
+  test('手元に無い File のリンクに by があれば、その DID も渡す (#432)', () => {
+    const by = 'did:plc:alice';
+    setHash(viewHash(linked, { by }));
+    const { open, onMissing } = render({ ...ready, files: [OTHER] });
+    expect(open).not.toHaveBeenCalled();
+    expect(onMissing).toHaveBeenCalledWith(linked, by);
+  });
+
+  test('手元にある File なら by があっても今まで通り開く (#432)', () => {
+    setHash(viewHash(linked, { by: 'did:plc:alice' }));
+    const { open, onMissing } = render(ready);
+    expect(open).toHaveBeenCalledWith(linked);
+    expect(onMissing).not.toHaveBeenCalled();
   });
 
   test('開いた後で貼られたリンク (hashchange) も開く', () => {

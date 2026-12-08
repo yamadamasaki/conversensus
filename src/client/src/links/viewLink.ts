@@ -14,11 +14,16 @@
  *
  * 知らない query は読み飛ばすので、後で項目を足しても古い版で開ける。
  *
+ * リンクを渡した人の DID は `by=<did>` に載せる (#432)。**アドレスの一部ではない** — 見ている view は同じで、
+ * 手元にその File が無い人 (参加していない人) が、名簿を読み始める起点に使う。だから `viewHash` で fragment に
+ * 追随させるときは載せず、リンクをコピーするときだけ載せる
+ *
  * ログインの戻り (OAuth) も fragment を使う (`#state=…&code=…`)。こちらは `#/` で始まるので
  * 取り違えない (`parseViewHash` は null を返す)。
  */
 
 import {
+  type Did,
   type GraphViewAddress,
   GraphViewAddressSchema,
   HEAD_CUT,
@@ -27,11 +32,27 @@ import {
 /** view のリンクの fragment の頭 */
 export const VIEW_HASH_PREFIX = '#/v/';
 
-const PARAM = { at: 'at', node: 'n', edge: 'e' } as const;
+const PARAM = { at: 'at', node: 'n', edge: 'e', by: 'by' } as const;
 const AT_SEPARATOR = '@';
 
-/** アドレスを fragment にする */
-export function viewHash(address: GraphViewAddress): string {
+/**
+ * DID の形 (`did:<method>:<id>`, W3C DID Core の構文)。**外から来た値なので検める** — 名簿の起点として
+ * PDS への問い合わせに使う
+ */
+const DID_PATTERN = /^did:[a-z0-9]+:[A-Za-z0-9._:%-]+$/;
+
+/** リンクに載せるもの。アドレスの他に、リンクを渡した人 (#432) */
+export type ViewLink = {
+  address: GraphViewAddress;
+  /** リンクを渡した人の DID。載っていない・形が違うなら null */
+  by: Did | null;
+};
+
+/** アドレスを fragment にする。`by` はリンクをコピーするときだけ渡す */
+export function viewHash(
+  address: GraphViewAddress,
+  { by }: { by?: Did } = {},
+): string {
   const segments: string[] = [address.fileId, address.sheetId];
   if (address.branchId !== null) segments.push(address.branchId);
   const params = new URLSearchParams();
@@ -49,6 +70,7 @@ export function viewHash(address: GraphViewAddress): string {
     params.append(PARAM.node, id);
   for (const id of address.highlight?.edgeIds ?? [])
     params.append(PARAM.edge, id);
+  if (by !== undefined) params.append(PARAM.by, by);
   const query = params.toString();
   return (
     VIEW_HASH_PREFIX +
@@ -58,9 +80,13 @@ export function viewHash(address: GraphViewAddress): string {
 }
 
 /** その画面の URL (`location`) の fragment を、アドレスのものに替えた URL */
-export function viewUrl(address: GraphViewAddress, base: string): string {
+export function viewUrl(
+  address: GraphViewAddress,
+  base: string,
+  options: { by?: Did } = {},
+): string {
   const url = new URL(base);
-  url.hash = viewHash(address);
+  url.hash = viewHash(address, options);
   return url.href;
 }
 
@@ -83,11 +109,17 @@ function cutOf(values: string[]): GraphViewAddress['cut'] | null {
   return cut;
 }
 
+/** fragment のアドレスだけを読む (`parseViewLink` の `address`) */
+export function parseViewHash(hash: string): GraphViewAddress | null {
+  return parseViewLink(hash)?.address ?? null;
+}
+
 /**
  * fragment を読む。view のリンクでなければ (空、ログインの戻り、壊れた値) null。
- * **外から来た値なので検める** — id の形が違うもの・読めない切断面は開かない
+ * **外から来た値なので検める** — id の形が違うもの・読めない切断面は開かない。
+ * `by` の形が違うだけなら、アドレスは開く (`by` を null にする)
  */
-export function parseViewHash(hash: string): GraphViewAddress | null {
+export function parseViewLink(hash: string): ViewLink | null {
   if (!hash.startsWith(VIEW_HASH_PREFIX)) return null;
   const rest = hash.slice(VIEW_HASH_PREFIX.length);
   const queryAt = rest.indexOf('?');
@@ -116,5 +148,10 @@ export function parseViewHash(hash: string): GraphViewAddress | null {
       highlight: { nodeIds, edgeIds },
     }),
   });
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) return null;
+  const by = params.get(PARAM.by);
+  return {
+    address: parsed.data,
+    by: by !== null && DID_PATTERN.test(by) ? by : null,
+  };
 }
