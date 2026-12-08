@@ -577,6 +577,19 @@ export const en: Messages = {
     take: 'Take in',
     takeIntoResult: (count: number) => `Take into the merge result (${count})`,
   },
+  readOnlyView: {
+    badge: 'Read only',
+    note: 'You are reading a File you have not joined. It shows the content as of opening and does not update. Reload to see the latest',
+    loading: 'Reading the File…',
+    notFound:
+      'This File was not found. The link may be wrong, or the File is not on this PDS',
+    deleted: 'This File has been deleted',
+    failed: 'Could not read the File. Please reload later',
+    unreadable: (count: number) =>
+      `Could not read the records of ${count} participant(s). Showing what could be read`,
+    sheets: 'Sheets',
+    close: 'Close',
+  },
   logout: {
     erase: 'Delete and log out',
     keep: 'Keep and log out',

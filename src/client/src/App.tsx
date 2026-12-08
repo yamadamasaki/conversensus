@@ -112,6 +112,7 @@ import { PassivePane } from './PassivePane';
 import { PropertyEditor } from './PropertyEditor';
 import { propertyRowsOf } from './property/propertyRows';
 import { useShowReadOnlyProperties } from './property/readOnlyToggle';
+import { ReadOnlyFileView } from './ReadOnlyFileView';
 import { RightSidebar, type RightSidebarPane } from './RightSidebar';
 import { ReadOnlyProvider } from './readOnlyContext';
 import { SearchPanel } from './SearchPanel';
@@ -1254,15 +1255,30 @@ export default function App() {
    * (同じアドレスのタブがあればそこへ移る, Phase 3 Q2)
    */
   const { files: fileList, filesLoaded } = fileOps;
+  /**
+   * 読むだけで開いている File のリンク (#432)。手元に無い File のリンクに、渡した人の DID (`by`) が載っていたとき。
+   * 開いている間はいつもの画面の代わりに読むだけの画面を出す
+   */
+  const [readOnlyLink, setReadOnlyLink] = useState<{
+    address: GraphViewAddress;
+    by: Did;
+  } | null>(null);
   useViewLink({
     // 過去の時点のタブなら、その切断面と強調も載せる (#73)
     current: pastView ?? viewAddress,
-    // ログインの戻り (OAuth) は fragment で届く。読み終えるまで書かない
-    canWrite: !atprotoResuming,
+    // ログインの戻り (OAuth) は fragment で届く。読み終えるまで書かない。
+    // 読むだけの画面を開いている間も書かない — リンクを URL に残し、再読み込みで同じ File を開き直す
+    canWrite: !atprotoResuming && readOnlyLink === null,
     filesLoaded,
     hasFile: (fileId) => fileList.some((f) => f.id === fileId),
-    open: openTab,
-    onMissing: () => void showAlert(messages().app.linkFileMissing),
+    open: (address) => {
+      setReadOnlyLink(null);
+      openTab(address);
+    },
+    onMissing: (address, by) =>
+      by
+        ? setReadOnlyLink({ address, by })
+        : void showAlert(messages().app.linkFileMissing),
   });
   /** 右サイドバーの pane (#73 Q1)。property と timeline を切り替える */
   const [rightPane, setRightPane] = useState<RightSidebarPane>('property');
@@ -1653,6 +1669,19 @@ export default function App() {
       )}
     </>
   );
+
+  if (readOnlyLink)
+    return (
+      <div style={{ height: '100vh' }}>
+        <ReadOnlyFileView
+          // 別のリンクが届いたら読み直す
+          key={`${readOnlyLink.address.fileId}:${readOnlyLink.by}`}
+          address={readOnlyLink.address}
+          by={readOnlyLink.by}
+          onClose={() => setReadOnlyLink(null)}
+        />
+      </div>
+    );
 
   return (
     // 重ねて出すサイドバー (狭い画面) の基準にするので position を持たせる
