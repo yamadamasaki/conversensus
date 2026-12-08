@@ -75,7 +75,7 @@ describe('headlessLiveChannel (段 5 S2)', () => {
     const stop = channel.start();
     await until(() => hints.length >= 2);
     expect(channel.isConnected()).toBe(true);
-    expect(hints).toEqual([{ fileId: null }, { fileId: FILE }]);
+    expect(hints).toEqual([{ key: null }, { key: FILE }]);
     stop();
     expect(channel.isConnected()).toBe(false);
   });

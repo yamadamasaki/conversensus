@@ -164,8 +164,8 @@ class ManualLive implements LiveSignal {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
-  hint(fileId: FileId | null) {
-    for (const listener of this.listeners) listener({ fileId });
+  hint(key: FileId | null) {
+    for (const listener of this.listeners) listener({ key });
   }
 }
 

@@ -1,0 +1,28 @@
+{
+  /* atproto-live (#310) は conversensus の意味を持たない近リアルタイム同期の部品。
+     shared と同じく tsc でビルドせず (client・headless が .ts を直接読む)、テストも含めて全部を見る */
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "module": "ESNext",
+    "types": ["bun"],
+    "skipLibCheck": true,
+
+    /* Bundler mode (server の tsconfig.json に合わせる) */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src"]
+}

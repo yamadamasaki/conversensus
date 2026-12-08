@@ -86,7 +86,7 @@ describe('watch (段 5 S2)', () => {
     });
     await idle();
     w.log.length = 0;
-    live.hint({ fileId: B });
+    live.hint({ key: B });
     await idle();
     stop();
     expect(w.log).toEqual([`sync ${B}`, `synced ${B}`]);
@@ -106,7 +106,7 @@ describe('watch (段 5 S2)', () => {
     w.log.length = 0;
     // 始めた後に参加した (alice が招待し、agent が受けた)
     joinable.push(NEW);
-    live.hint({ fileId: NEW });
+    live.hint({ key: NEW });
     await idle();
     stop();
     expect(w.log).toEqual(['discover', `sync ${NEW}`, `synced ${NEW}`]);
@@ -123,7 +123,7 @@ describe('watch (段 5 S2)', () => {
     });
     await idle();
     w.log.length = 0;
-    live.hint({ fileId: null });
+    live.hint({ key: null });
     await idle();
     stop();
     expect(w.log).toEqual([
@@ -215,7 +215,7 @@ describe('watch (段 5 S2)', () => {
           });
           await idle();
           synced.length = 0;
-          for (const h of hints) live.hint({ fileId: h });
+          for (const h of hints) live.hint({ key: h });
           await idle();
           stop();
           expect(maxInFlight).toBe(1);

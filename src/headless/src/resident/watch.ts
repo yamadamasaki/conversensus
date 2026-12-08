@@ -13,9 +13,12 @@
  * 3. **遅いポーリング**: 合図が抜けても拾う。流れに繋がっている間は間隔を延ばす
  *
  * **同期は 1 本ずつ回し、溜まった契機はまとめる** — 合図が続けて来ても、同じ File の同期を積み上げない。
+ * 契機の扱い (1 本ずつ・溜めて後に 1 回・繋がっている間は間隔を延ばす) は画面と同じ scheduler
+ * (`startLiveSync`、#310) が持ち、ここは「どの File を同期するか」だけを決める。
  * 同期の後に `onSynced` を呼ぶ (依頼を見つける側、S3)。
  */
 
+import { startLiveSync } from '@conversensus/atproto-live';
 import type { LiveSignal } from '@conversensus/client/src/sync/liveChannel';
 import type { FileId } from '@conversensus/shared';
 
@@ -36,88 +39,44 @@ export type WatchDeps = {
   onError?: (error: unknown) => void;
 };
 
-/** 溜まった契機。`all` は全部の File、`discover` は見つけ直す */
-type Pending = { all: boolean; discover: boolean; files: Set<FileId> };
-
 /** 同期し続ける。止める関数と、今溜まっている契機を回し終えるのを待つ口を返す */
 export function watch(deps: WatchDeps): {
   stop: () => void;
   idle: () => Promise<void>;
 } {
   let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let running: Promise<void> | null = null;
-  const pending: Pending = { all: true, discover: true, files: new Set() };
   const report = (error: unknown) =>
     (deps.onError ?? ((e) => console.warn('[resident] 同期:', e)))(error);
 
-  const runOnce = async () => {
-    const { all, discover } = pending;
-    const asked = [...pending.files];
-    pending.all = false;
-    pending.discover = false;
-    pending.files.clear();
-    let known = await deps.files();
-    // 知らない File の合図は、新しく参加した File かもしれない
-    if (discover || asked.some((id) => !known.includes(id))) {
-      await deps.discover().catch(report);
-      known = await deps.files();
-    }
-    const targets = all ? known : asked.filter((id) => known.includes(id));
-    for (const fileId of targets) {
-      if (stopped) return;
-      await deps.sync(fileId).catch(report);
-      await Promise.resolve(deps.onSynced(fileId)).catch(report);
-    }
-  };
-
-  /** 溜まった契機が無くなるまで 1 本で回す */
-  const kick = (): Promise<void> => {
-    running ??= (async () => {
-      while (
-        !stopped &&
-        (pending.all || pending.discover || pending.files.size > 0)
-      ) {
-        await runOnce().catch(report);
+  const sync = startLiveSync<FileId>({
+    live: deps.live,
+    pollIntervalMs: deps.pollIntervalMs,
+    livePollIntervalMs: deps.livePollIntervalMs,
+    onError: report,
+    run: async ({ keys, everything, periodic }) => {
+      const asked = [...keys];
+      let known = await deps.files();
+      // 始めたとき・ポーリングでは見つけ直す。知らない File の合図は、新しく参加した File かもしれない
+      if (periodic || asked.some((id) => !known.includes(id))) {
+        await deps.discover().catch(report);
+        known = await deps.files();
       }
-    })().finally(() => {
-      running = null;
-    });
-    return running;
-  };
-
-  const interval = () =>
-    deps.live?.isConnected() ? deps.livePollIntervalMs : deps.pollIntervalMs;
-  const schedule = () => {
-    clearTimeout(timer);
-    if (stopped) return;
-    timer = setTimeout(() => {
-      pending.all = true;
-      pending.discover = true;
-      void kick().then(schedule);
-    }, interval());
-  };
-
-  const unsubscribe = deps.live?.onHint(({ fileId }) => {
-    if (fileId === null) {
-      pending.all = true;
-      schedule(); // 繋がり方が変わったので間隔を決め直す
-    } else {
-      pending.files.add(fileId);
-    }
-    void kick();
+      const targets = everything
+        ? known
+        : asked.filter((id) => known.includes(id));
+      for (const fileId of targets) {
+        if (stopped) return;
+        await deps.sync(fileId).catch(report);
+        await Promise.resolve(deps.onSynced(fileId)).catch(report);
+      }
+    },
   });
-
-  void kick().then(schedule);
 
   return {
     stop: () => {
       stopped = true;
-      clearTimeout(timer);
-      unsubscribe?.();
+      sync.stop();
     },
-    idle: async () => {
-      while (running) await running;
-    },
+    idle: sync.idle,
   };
 }
