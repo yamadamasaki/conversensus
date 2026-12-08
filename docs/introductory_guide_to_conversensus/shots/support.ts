@@ -238,6 +238,6 @@ export function inputDialog(page: Page): Locator {
   return page.getByRole('dialog', { name: t.common.input });
 }
 
-function escapeRegExp(text: string): string {
+export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

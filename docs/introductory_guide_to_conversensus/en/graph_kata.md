@@ -40,6 +40,17 @@ This lets you express several different viewpoints on the relations between the 
 	<figcaption>metagraph</figcaption>
 </figure>
 
+### Placing a graph node in an ordinary Sheet
+
+You can also place a graph node in an ordinary Sheet, not just in a metagraph. Drag the handle (⋮⋮) to the left of a Sheet's name in the left sidebar onto the canvas. A graph node pointing to that Sheet is placed where you drop it. You can use this, for example, to line up the Sheets for each chapter in one Sheet as a table of contents, or to say "see this Sheet for details" in the middle of a discussion.
+
+A graph node in an ordinary Sheet only points to its Sheet. As in a metagraph, double-clicking it opens the Sheet, and renaming it renames the Sheet. Unlike in a metagraph, you can place and delete it freely: deleting this graph node does not delete the Sheet. If the Sheet it pointed to is deleted, the graph node gets a dashed border and can no longer be opened.
+
+<figure>
+	<img src="../images/en/graph_kata-sheet-ref.webp" alt="A graph node pointing to Chapter 2, placed in the Chapter 1 Sheet">
+	<figcaption>A graph node pointing to Chapter 2, placed in the Chapter 1 Sheet</figcaption>
+</figure>
+
 ## Toulmin model
 
 Choose "+ Add Toulmin model" from the ▾ next to "+ Add Sheet" in the left sidebar, and a template graph of the Toulmin model is added to the File. If you then press "+ Add Sheet", you can choose the template graph to apply to the new Sheet; choose the Toulmin model, and you get a Sheet for drawing graphs based on the Toulmin model.

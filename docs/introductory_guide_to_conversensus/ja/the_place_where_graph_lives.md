@@ -54,6 +54,7 @@ Sheet をクリックすると, その Sheet に描かれたグラフが, 画面
   - 名前を付ける/変える
   - 概要を記述する
   - グラフを表示する
+  - 別の Sheet に, その Sheet を指す graph node として置く (掴み手を canvas へドラッグ)
 - File/Sheet/Folder
   - 名前で絞り込む (左サイドバー)
   - 名前と node の中身で File をまたいで検索する (⌘⇧F)
