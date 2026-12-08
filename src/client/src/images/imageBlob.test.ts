@@ -363,19 +363,30 @@ describe('resolveImageUrl', () => {
     expect(remote).not.toHaveBeenCalled();
   });
 
-  it('⚠️ ログインの有無を決めるのは自分の DID である', async () => {
-    // 由来があっても未ログインなら触らない。`getAgent()` はセッション前提なので、
-    // 由来を理由に 3 段目へ進むと未ログインで表示が止まる (旧 ImageNode の不具合)
-    const remote = mock(async () => new Blob([]));
+  it('由来が分かっていれば、未ログインでも由来の repo から引き、書き戻さない (#432)', async () => {
+    // 読むだけの画面 (ログインしていない人) が他人の画像を見る。`getAgent()` は未ログインなら
+    // 自分たちの PDS への認証の無い Agent を返し、`getBlob` は誰でも読める
+    const remote = mock(
+      async (_did: string, _cid: string, _mimeType: string) =>
+        new Blob([bytesOf(5)], { type: PNG }),
+    );
+    const put = mock(async (_bytes: Uint8Array, _mime: string) => stored());
     const deps = resolveDeps({
       remote: remote as unknown as ResolveImageDeps['remote'],
+      put: put as unknown as ResolveImageDeps['put'],
       did: () => undefined,
     });
 
-    expect(
-      await resolveImageUrl({ ...location, originDid: OTHER_DID }, deps),
-    ).toBeUndefined();
-    expect(remote).not.toHaveBeenCalled();
+    const resolved = await resolveImageUrl(
+      { ...location, originDid: OTHER_DID },
+      deps,
+    );
+    expect((resolved as ResolvedImage | undefined)?.url).toStartWith('blob:');
+    expect(remote.mock.calls[0]?.[0]).toBe(OTHER_DID);
+    await Promise.resolve();
+    await Promise.resolve();
+    // 手元に何も残さない (#432 Q3)
+    expect(put).not.toHaveBeenCalled();
   });
 
   it('PDS から取れた実体はローカルへ書き戻す', async () => {

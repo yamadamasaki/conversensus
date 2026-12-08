@@ -359,26 +359,25 @@ export async function resolveImageUrl(
   if (local)
     return { url: displayUrl(local, location.mimeType), fromCache: false };
 
-  // 3. PDS。**ログインしている時だけ**触る。未ログインで `currentDid()` を呼ぶと
-  //    throw して表示が止まってしまう (旧 ImageNode の不具合)
+  // 3. PDS。**引きに行く先は由来の DID** である (step2 Phase 2 S5)。他 actor が貼った画像は
+  //    自分の repo には無い。由来が分からなければ自分に落ちる — 単一 actor の File はすべてこれである。
+  //    由来が分かっていれば**ログインしていなくても引く** (#432 読むだけの画面)。`getBlob` は誰でも読める。
+  //    由来も自分も無ければ触らない。未ログインで `currentDid()` を呼ぶと throw して表示が止まる
+  //    (旧 ImageNode の不具合)
   const own = deps.did();
-  if (!own) return undefined;
+  const from = location.originDid ?? own;
+  if (!from) return undefined;
   if (location.awaitingOrigin) return AWAITING_ORIGIN;
 
-  // **ログインの有無を決めるのは自分の DID、引きに行く先は由来の DID** である
-  // (step2 Phase 2 S5)。他 actor が貼った画像は自分の repo には無い。
-  // 由来が分からなければ自分に落ちる — 単一 actor の File はすべてこれである
-  const remote = await deps.remote(
-    location.originDid ?? own,
-    location.cid,
-    location.mimeType,
-  );
+  const remote = await deps.remote(from, location.cid, location.mimeType);
   // ローカルへ書き戻す: 次回以降は PDS を触らずに、オフラインでも表示できる。
-  // content-addressed で冪等なので安全であり、失敗しても表示は妨げない (best effort)
-  void remote
-    .arrayBuffer()
-    .then((buf) => deps.put(new Uint8Array(buf), location.mimeType))
-    .catch(() => {});
+  // content-addressed で冪等なので安全であり、失敗しても表示は妨げない (best effort)。
+  // ログインしていなければ書き戻さない — 読むだけの画面は手元に何も残さない (#432 Q3)
+  if (own)
+    void remote
+      .arrayBuffer()
+      .then((buf) => deps.put(new Uint8Array(buf), location.mimeType))
+      .catch(() => {});
   return { url: displayUrl(remote, location.mimeType), fromCache: false };
 }
 

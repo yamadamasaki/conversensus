@@ -218,11 +218,19 @@ type Props = {
   /** map を出すか (ヘッダの on/off, #182)。既定は出す */
   showMap?: boolean;
   /**
+   * 読み取り専用のときに canvas の上に出す理由。既定は再参加の後の同期待ち (step2 Phase 2 S6)。
+   * null なら出さない — 読むだけの画面 (#432) は、理由をヘッダで言っている
+   */
+  readOnlyNotice?: string | null;
+  /**
    * node の操作の文脈 (計画 node-actions-request-module.md N2): 操作する人と、引数の候補 (File の参加者)。
    * どの操作があるかは module が決める (`NodeActionsProvider`)。無ければ誰でもない・候補なし
    */
   actionEnv?: ActionEnv;
 };
+
+/** 読み取り専用のときの node の作り口。何もしない */
+const INERT_CREATION = { openNodeTypeMenu: () => {} };
 
 /** `actionEnv` が渡されないとき */
 const NO_ACTION_ENV: ActionEnv = { me: undefined, participants: [] };
@@ -259,8 +267,13 @@ function GraphEditorInner({
   onGroupAbilityChange,
   showMap = true,
   actionEnv = NO_ACTION_ENV,
+  readOnlyNotice: givenReadOnlyNotice,
 }: Props) {
   const t = useMessages();
+  const readOnlyNotice =
+    givenReadOnlyNotice === undefined
+      ? t.graph.readOnlyCatchingUp
+      : givenReadOnlyNotice;
   const {
     screenToFlowPosition,
     getNodes,
@@ -656,11 +669,15 @@ function GraphEditorInner({
   transformEventRef.current = transformEvent;
   const dispatch = useCallback(
     (event: GraphEvent, options?: DispatchOptions) => {
+      // 読み取り専用なら書かない (#432)。**書く経路はすべてここを通る** ので、ここで止めれば
+      // 入口 (Delete キー・画像の drop・子の部品の編集) ごとに止め忘れても書かれない。入口の側でも、
+      // 書けない操作は出さないようにしてある (pane の node の種類のメニューなど)
+      if (readOnly) return;
       const transform = transformEventRef.current;
       const rest = transform ? transform(event) : event;
       if (rest) storeDispatch(rest, options);
     },
-    [storeDispatch],
+    [storeDispatch, readOnly],
   );
 
   /**
@@ -1033,6 +1050,13 @@ function GraphEditorInner({
   const refSheets = readOnly ? undefined : graphNodes?.sheets;
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
+      // 読み取り専用なら受け取らない。ただし既定の動作は止める — 止めないと、落としたファイルを
+      // ブラウザが開いて画面を離れる
+      if (readOnly) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'none';
+        return;
+      }
       if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
         e.preventDefault();
         e.dataTransfer.dropEffect = SHEET_DRAG_EFFECT;
@@ -1040,10 +1064,14 @@ function GraphEditorInner({
       }
       handleImageDragOver(e);
     },
-    [refSheets, handleImageDragOver],
+    [readOnly, refSheets, handleImageDragOver],
   );
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+      if (readOnly) {
+        e.preventDefault();
+        return;
+      }
       if (refSheets && isSheetDrag([...e.dataTransfer.types])) {
         e.preventDefault();
         const target = droppedSheet(droppedSheetId(e.dataTransfer), refSheets);
@@ -1059,7 +1087,7 @@ function GraphEditorInner({
       }
       void handleImageDrop(e);
     },
-    [refSheets, dispatch, screenToFlowPosition, handleImageDrop],
+    [readOnly, refSheets, dispatch, screenToFlowPosition, handleImageDrop],
   );
 
   // metagraph の graph node (step3 Phase 4 S4-2b)。名前の変更は選んで Enter / F2 で始める —
@@ -1196,7 +1224,10 @@ function GraphEditorInner({
       {/* 画像の失敗はここ 1 つのダイアログに集める。ImageNode は React Flow が
           描くので props を渡せず, context で降ろす (ANA-117 S6) */}
       <ImageErrorProvider value={setImageError}>
-        <NodeCreationContext.Provider value={{ openNodeTypeMenu }}>
+        <NodeCreationContext.Provider
+          // 読み取り専用なら group のダブルクリックでも作らない (`GraphPreview` の INERT_CREATION と同じ)
+          value={readOnly ? INERT_CREATION : { openNodeTypeMenu }}
+        >
           <GraphNodeProvider value={graphNodeHandlers}>
             <KindLabelProvider value={kindLabelOf}>
               <KindPlaceholderProvider value={kindPlaceholderOf}>
@@ -1231,7 +1262,8 @@ function GraphEditorInner({
                         nodesDraggable={!readOnly}
                         nodesConnectable={!readOnly}
                         edgesReconnectable={!readOnly}
-                        onPaneClick={onPaneClick}
+                        // 読み取り専用なら node の種類のメニューを出さない (作れないので)
+                        onPaneClick={readOnly ? undefined : onPaneClick}
                         onMoveStart={fitOnResize.onMoveStart}
                         onMoveEnd={onMoveEnd}
                         onEdgeContextMenu={onEdgeContextMenu}
@@ -1247,7 +1279,7 @@ function GraphEditorInner({
                           ? { defaultViewport: savedViewport }
                           : { fitView: true })}
                       >
-                        {readOnly && (
+                        {readOnly && readOnlyNotice !== null && (
                           <Panel position="top-center">
                             {/* **なぜ編集できないかを出す。**出さないと「動かない」に見える */}
                             <div
@@ -1261,7 +1293,7 @@ function GraphEditorInner({
                                 fontSize: font.body,
                               }}
                             >
-                              {t.graph.readOnlyCatchingUp}
+                              {readOnlyNotice}
                             </div>
                           </Panel>
                         )}

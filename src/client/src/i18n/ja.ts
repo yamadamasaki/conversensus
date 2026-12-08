@@ -580,6 +580,19 @@ export const ja = {
     take: '取り込む',
     takeIntoResult: (count: number) => `merge 後に取り込む (${count})`,
   },
+  readOnlyView: {
+    badge: '読むだけ',
+    note: '参加していない File を読むだけで開いています。開いた時点の内容で、更新はされません。再読み込みで最新になります',
+    loading: 'File を読んでいます…',
+    notFound:
+      'この File は見つかりませんでした。リンクが違うか、この PDS にない File です',
+    deleted: 'この File は削除されています',
+    failed: 'File を読めませんでした。時間をおいて再読み込みしてください',
+    unreadable: (count: number) =>
+      `${count} 人の参加者の記録を読めませんでした。読めた分を表示しています`,
+    sheets: 'Sheet',
+    close: '閉じる',
+  },
   logout: {
     erase: '消してログアウト',
     keep: '残してログアウト',

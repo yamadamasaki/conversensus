@@ -15,7 +15,10 @@ import { GENESIS_ACTOR } from '@conversensus/shared';
 import type { RemoteBatch } from '../atproto/types';
 import { graphEventToBatch } from '../events/toUnified';
 import { branchMetaRecorder } from './branchMetaLog';
-import { receiveParticipantBatches } from './receiveParticipantBatches';
+import {
+  collectParticipantBatches,
+  receiveParticipantBatches,
+} from './receiveParticipantBatches';
 
 const FILE = '11111111-1111-4111-8111-111111111111' as FileId;
 const OTHER_FILE = '22222222-2222-4222-8222-222222222222' as FileId;
@@ -721,5 +724,72 @@ describe('receiveParticipantBatches', () => {
       expect(result.readRepos).toEqual([CAROL]);
       expect(result.appended).toBe(1);
     });
+  });
+});
+
+/** 手元に何も無い人が読む (#432 読むだけの画面) */
+describe('collectParticipantBatches: 参加していない人が読む', () => {
+  const remote = (actor: Did, clock: number): RemoteBatch => ({
+    fileId: FILE,
+    batch: batch(actor, clock),
+  });
+  /** ME が起点、BOB は参加中、CAROL は 3 で参加し 5 で取り消された */
+  const withDeparted = (): Participation => {
+    const p = roster({
+      [ME]: [event('genesis', 1)],
+      [BOB]: [event('accept', 2)],
+      [CAROL]: [event('accept', 3), event('revoke', 5)],
+    });
+    const participating = new Set(p.participating);
+    participating.delete(CAROL);
+    return {
+      ...p,
+      participating,
+      departed: new Map([[CAROL, 'revoked']]),
+    };
+  };
+  const repos = {
+    [ME]: [remote(ME, 2)],
+    [BOB]: [remote(BOB, 3)],
+    [CAROL]: [remote(CAROL, 4), remote(CAROL, 6)],
+  };
+
+  it('viewer が null なら誰も除かない (自分の repo を別に読む人がいない)', async () => {
+    const { deps, readRepos } = fakeRemote(repos);
+    const result = await collectParticipantBatches(
+      FILE,
+      withDeparted(),
+      null,
+      deps,
+    );
+    expect(readRepos).toEqual([ME, BOB]);
+    expect(result.batches.map((b) => b.id as string).sort()).toEqual([
+      `${ME}-2`,
+      `${BOB}-3`,
+    ]);
+  });
+
+  it('🔴 includeDeparted で離脱した人の参加期間の op も集める (期間の外は落とす)', async () => {
+    const { deps, readRepos } = fakeRemote(repos);
+    const result = await collectParticipantBatches(
+      FILE,
+      withDeparted(),
+      null,
+      deps,
+      { includeDeparted: true },
+    );
+    expect(readRepos).toEqual([ME, BOB, CAROL]);
+    expect(result.batches.map((b) => b.id as string).sort()).toEqual([
+      `${ME}-2`,
+      `${BOB}-3`,
+      `${CAROL}-4`,
+    ]);
+    expect(result.outsidePeriod).toBe(1);
+  });
+
+  it('既定 (参加者の同期) では離脱した人を読まない — 取り込み済みなので', async () => {
+    const { deps, readRepos } = fakeRemote(repos);
+    await collectParticipantBatches(FILE, withDeparted(), ME, deps);
+    expect(readRepos).toEqual([BOB]);
   });
 });

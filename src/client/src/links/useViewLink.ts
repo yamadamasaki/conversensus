@@ -9,9 +9,9 @@
  *   ログインの戻り (OAuth) が fragment を読み終えるまでは書かない — 先に書くとログインが壊れる
  */
 
-import type { FileId, GraphViewAddress } from '@conversensus/shared';
+import type { Did, FileId, GraphViewAddress } from '@conversensus/shared';
 import { useEffect, useRef, useState } from 'react';
-import { parseViewHash, viewHash } from './viewLink';
+import { parseViewLink, type ViewLink, viewHash } from './viewLink';
 
 type Options = {
   /** いま見ている view。何も開いていなければ null */
@@ -22,8 +22,10 @@ type Options = {
   filesLoaded: boolean;
   hasFile: (fileId: FileId) => boolean;
   open: (address: GraphViewAddress) => void;
-  /** リンクの File が手元に無い */
-  onMissing: (address: GraphViewAddress) => void;
+  /**
+   * リンクの File が手元に無い。`by` はリンクを渡した人の DID (#432)。載っていれば、読むだけで開ける
+   */
+  onMissing: (address: GraphViewAddress, by: Did | null) => void;
 };
 
 export function useViewLink({
@@ -35,8 +37,8 @@ export function useViewLink({
   onMissing,
 }: Options): void {
   /** 届いて、まだ開いていないリンク */
-  const [incoming, setIncoming] = useState<GraphViewAddress | null>(() =>
-    parseViewHash(location.hash),
+  const [incoming, setIncoming] = useState<ViewLink | null>(() =>
+    parseViewLink(location.hash),
   );
 
   /**
@@ -49,8 +51,8 @@ export function useViewLink({
   useEffect(() => {
     const onHashChange = () => {
       if (location.hash === writtenRef.current) return;
-      const address = parseViewHash(location.hash);
-      if (address) setIncoming(address);
+      const link = parseViewLink(location.hash);
+      if (link) setIncoming(link);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -63,8 +65,9 @@ export function useViewLink({
   useEffect(() => {
     if (!incoming || !filesLoaded) return;
     const { hasFile, open, onMissing } = handlers.current;
-    if (hasFile(incoming.fileId)) open(incoming);
-    else onMissing(incoming);
+    const { address, by } = incoming;
+    if (hasFile(address.fileId)) open(address);
+    else onMissing(address, by);
     setIncoming(null);
   }, [incoming, filesLoaded]);
 
