@@ -4,7 +4,11 @@
   "version": "1.7.0",
   "type": "module",
   "dependencies": {
-    "@conversensus/shared": "workspace:*"
+    "@conversensus/client": "workspace:*",
+    "@conversensus/headless": "workspace:*",
+    "@conversensus/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^3.25.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.1",
