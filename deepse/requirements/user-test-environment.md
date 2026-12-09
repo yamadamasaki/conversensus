@@ -644,6 +644,23 @@ DID 文書は plc.directory にあり、carol の PDS (`http://localhost:3001`) 
 cd src/client && bunx vite --port 5176 --strictPort   # 127.0.0.1:5176
 ```
 
+**確かめる** (Chrome、alice は `127.0.0.1:5173`、carol は `127.0.0.1:5176`。ウィンドウを並べる §5.1):
+
+1. carol の窓で「ATProto ログイン」に **carol の DID** を入れる。:3001 の PDS のページに移り、パスワードで同意して戻る
+2. alice で File を作り、参加者一覧の「ハンドル名」に **carol の DID** を入れて参加依頼する。理由が出ずに依頼中になる。
+   参加コードを写す
+3. carol で参加コードから参加し、File を開く (alice の repo を :3000 から読む)
+4. carol で node を置く。alice の画面に、開き直さずに届く (alice の流れが :3001 にも繋がっている)
+5. alice で node を書き換える。carol の画面に届く
+6. 画像: carol が画像を drop し、alice の画面に出る (他の PDS の blob を COEP の下で読めるか、計画 F6)
+7. 参加者一覧で carol は DID で出る (1 台目は `carol.pds2.test` を引き直せないので、ハンドルを確かめられない。
+   本番では出る)
+8. 未ログインの窓で、carol がコピーした view のリンク (`by=` が carol) を開く。読むだけの画面で、alice と carol の
+   node が両方見える (#432 を PDS をまたいで)
+
+見つけたことは PR のコメントへ。DevTools の Network で `plc.directory` への要求が DID ごとに 1 回 (10 分は使い回す)
+であることも見ておくとよい。
+
 ## 6. 2 台目 (device B) を同じマシンで動かす
 
 remote 同期の検証では, 「別端末が PDS 経由で受け取れるか」を見たいことがある. step3 Phase 2
