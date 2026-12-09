@@ -96,12 +96,26 @@ scope は `atproto transition:generic`。
 - **R6 開発環境と手順**: 2 台目の開発用 PDS、`user-test-environment.md` に 2 台で試す手順を足す。
   App 結合テストの偽 PDS を 2 つに増やし、「別の PDS の人を招待し、互いの op が届く」を一周させる
 
+## 2.1 進み具合 (2026-12-09)
+
+| R | 状態 |
+| --- | --- |
+| R0 | **実機待ち** (利用者)。手順は `user-test-environment.md` §5.14 |
+| R1 | 済。`didResolver.ts`・`agentToRead` (client.ts)。偽の PLC (`testing/fakePlc.ts`) |
+| R2 | 済。招待の入力に DID も入れられる (開発用の 2 台目の PDS のハンドルは 1 台目から引けないため) |
+| R3 | 済。DID 文書の `alsoKnownAs` を自分たちの PDS で引き直して確かめる。開発環境では carol は DID で出る |
+| R4・R4b | 済。数えるのは**合図にならなかったフレーム** (書き込みの量ではない)。上限 300/分、控えの期限 1 時間 |
+| R5 | 済 (読む口が R1 で替わったので、コードは変えていない) |
+| R6 | 済。2 台目の開発用 PDS (:3001, carol)、App 結合 `crossPds.app-test.tsx` |
+
 ## 3. 範囲の外
 
 - PDS の引っ越し (DID の PDS が途中で変わる) への追随。解決の結果の期限切れで再解決するところまでは R1 でやる
 - did:plc / did:web 以外の DID
 - 招待の通知 (別の PDS の相手へ届ける手段)。今と同じく参加コードを人づてに渡す
 - npm での配布 (#310 段 2、この後)
+- 常駐の agent (headless) の流れは、自分の PDS (`--pds`) だけに繋いだまま。別の PDS の参加者の書き込みは
+  遅いポーリングで拾う。読む口 (R1) は画面と共通なので、読むことはできる
 
 ## 4. 相談の記録
 

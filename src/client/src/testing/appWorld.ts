@@ -51,8 +51,12 @@ import { createFakePlc } from './fakePlc';
 
 /** 偽の PDS の origin。パスワードの認証 (`passwordAuth`) をここへ向ける */
 export const PDS_ORIGIN = 'http://localhost:2583';
+/** 2 つ目の偽の PDS の origin (#342 R6)。そこのアカウントの端末は、認証をここへ向ける */
+export const PDS2_ORIGIN = 'http://localhost:2584';
 
 type Device = {
+  /** この端末がログインする PDS の origin */
+  pdsOrigin: string;
   store: LocalStore;
   backend: LocalBackend;
   storage: Record<string, string>;
@@ -67,11 +71,14 @@ function replaceHash(hash: string): void {
 
 export type AppWorld = {
   pds: FakePds;
+  /** 2 つ目の PDS (#342 R6)。DID 文書はアカウントごとに、いる方の PDS を指す */
+  pds2: FakePds;
   /**
    * 端末を切り替える (無ければ作る)。**呼ぶ前に App を unmount しておくこと** —
-   * 描いたままだと、前の端末の App が新しい端末の DB と PDS セッションで動き出す
+   * 描いたままだと、前の端末の App が新しい端末の DB と PDS セッションで動き出す。
+   * `pds` は端末を作るときだけ効く (既定は 1 つ目の PDS)。端末は自分の PDS を覚えている
    */
-  activate: (deviceName: string) => Promise<void>;
+  activate: (deviceName: string, options?: { pds?: FakePds }) => Promise<void>;
   /** いま有効な端末のローカル正典 (op-log の観測用) */
   localStore: () => LocalStore;
   /** 境界の偽物に届かなかった URL (想定外の通信の検出用) */
@@ -100,14 +107,16 @@ function restoreStorage(storage: Record<string, string>): void {
 /** 世界を作る。**テストごとに作り直す** — 端末の DB も PDS も新しくなる */
 export async function createAppWorld(): Promise<AppWorld> {
   const pds = createFakePds(PDS_ORIGIN);
+  const pds2 = createFakePds(PDS2_ORIGIN);
   // OAuth は PDS の同意画面を人が通るので、プロセスの中では偽の PDS にパスワードでログインする
-  // (step3 Phase 2 D7)。本番と開発の既定は OAuth
+  // (step3 Phase 2 D7)。本番と開発の既定は OAuth。認証の向け先は端末の PDS に合わせて替える
+  let authOrigin = PDS_ORIGIN;
   setAuthBackend(passwordAuth(PDS_ORIGIN));
   // WebSocket を開かない。偽の PDS は firehose を持たない
   const live = new FakeLiveChannel();
   setLiveChannelFactory(() => live);
   // 他の actor の repo は DID 文書が指す PDS へ読みに行く (#342 R1)
-  const plc = createFakePlc([pds]);
+  const plc = createFakePlc([pds, pds2]);
   setDidResolver(null);
   const unhandled: string[] = [];
   const devices = new Map<string, Device>();
@@ -120,12 +129,16 @@ export async function createAppWorld(): Promise<AppWorld> {
     const url = new URL(request.url);
     // ローカル正典は fetch を通らない (`storeBackend`)。ここに来たら HTTP の既定が漏れている
     if (pds.handles(url)) return pds.fetch(request);
+    if (pds2.handles(url)) return pds2.fetch(request);
     if (plc.handles(url)) return plc.fetch(request);
     unhandled.push(request.url);
     return new Response('appWorld: unhandled', { status: 599 });
   }) as typeof fetch;
 
-  const activate = async (deviceName: string) => {
+  const activate = async (
+    deviceName: string,
+    options: { pds?: FakePds } = {},
+  ) => {
     // agent はプロセスに 1 つなので、端末を替える前に必ず手放す。
     // logout はセッション記録も消すので、localStorage の控えはその前に取る
     if (current) {
@@ -143,6 +156,7 @@ export async function createAppWorld(): Promise<AppWorld> {
       // 切り替えて描くので、同じプロセスの BroadcastChannel が端末をまたいで届いてしまう)。
       // このタブの中の知らせ (見るだけの pane の読み直し, S3-5) だけが出る
       device = {
+        pdsOrigin: options.pds === pds2 ? PDS2_ORIGIN : PDS_ORIGIN,
         store,
         backend: broadcastingBackend(storeBackend(store), null),
         storage: {},
@@ -151,6 +165,10 @@ export async function createAppWorld(): Promise<AppWorld> {
       devices.set(deviceName, device);
     }
     current = device;
+    if (device.pdsOrigin !== authOrigin) {
+      authOrigin = device.pdsOrigin;
+      setAuthBackend(passwordAuth(authOrigin));
+    }
     setLocalBackend(device.backend);
     restoreStorage(device.storage);
     replaceHash(device.hash);
@@ -158,6 +176,7 @@ export async function createAppWorld(): Promise<AppWorld> {
 
   return {
     pds,
+    pds2,
     activate,
     localStore: () => {
       if (!current) throw new Error('appWorld: 端末が activate されていない');
