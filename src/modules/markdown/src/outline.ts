@@ -48,8 +48,8 @@ import { byPosition } from './position';
 /** 書く block の種類 (`none` は木に残らない) */
 export type WrittenBlock = Exclude<Block, 'none'>;
 
-/** 関連: 木の辺にならなかった edge。書く側は、先が文書の中にあれば link にする */
-export type Relation = { edge: GraphEdge; target: NodeId };
+/** 関連: 木の辺にならなかった edge。書く側は、先が文書の中 (や別の文書) にあれば link にする */
+export type Relation = { edge: GraphEdge; target: GraphNode };
 
 export type OutlineEntry = {
   node: GraphNode;
@@ -222,9 +222,10 @@ export function deriveOutline(source: OutlineSource, startId: NodeId): Outline {
 
   // 関連: 書いた node から出る edge のうち、木の辺にならなかったもの (2 回目の訪問を含む、規則 3)
   const relationsOf = (id: NodeId): Relation[] =>
-    (outgoing.get(id) ?? [])
-      .filter((e) => !treeEdges.has(e.id))
-      .map((edge) => ({ edge, target: edge.target }));
+    (outgoing.get(id) ?? []).flatMap((edge) => {
+      const target = inScope.get(edge.target);
+      return !treeEdges.has(edge.id) && target ? [{ edge, target }] : [];
+    });
   const attach = (entries: OutlineEntry[]): void => {
     for (const entry of entries) {
       entry.relations = relationsOf(entry.node.id);

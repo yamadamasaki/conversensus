@@ -2,7 +2,8 @@
  * File 全体から文書の集まりを作る (#348 M4)
  *
  * どの Sheet の start node (`markdown.document` を持つ node) も、それぞれ 1 つの文書になる。ファイル名は文書の名前
- * から作る。**同じファイル名になる文書が 2 つあれば作らない** — 黙って片方を上書きすると、消えたことに気づけない。
+ * から作る。文書をまたぐ link は、全文書の木を作ってから決める (`links.ts`)。
+ * **同じファイル名になる文書が 2 つあれば作らない** — 黙って片方を上書きすると、消えたことに気づけない。
  */
 
 import type {
@@ -12,6 +13,7 @@ import type {
   SheetId,
   Template,
 } from '@conversensus/shared';
+import { linkOptionsFor, type PlacedDocument } from './links';
 import { deriveOutline, startNodesOf } from './outline';
 import { type RenderOptions, renderMarkdown } from './render';
 
@@ -40,20 +42,23 @@ export function exportDocuments(
   templatesOf: (sheet: Sheet) => readonly Template[],
   options: RenderOptions = {},
 ): ExportedDocument[] {
-  const documents = file.sheets.flatMap((sheet) => {
+  // 先に全文書の木を作る: 文書をまたぐ link の表に要る (M5)
+  const placed = file.sheets.flatMap((sheet) => {
     const source = { sheet, templates: templatesOf(sheet) };
-    return startNodesOf(source).map((start): ExportedDocument => {
-      const outline = deriveOutline(source, start.id);
-      return {
-        fileName: fileNameOf(outline.name),
-        sheetId: sheet.id,
-        startId: start.id,
-        markdown: renderMarkdown(outline, options),
-      };
-    });
+    return startNodesOf(source).map(
+      (start): PlacedDocument & { startId: NodeId } => {
+        const outline = deriveOutline(source, start.id);
+        return {
+          fileName: fileNameOf(outline.name),
+          sheetId: sheet.id,
+          startId: start.id,
+          outline,
+        };
+      },
+    );
   });
   const seen = new Map<string, number>();
-  for (const d of documents) {
+  for (const d of placed) {
     seen.set(d.fileName, (seen.get(d.fileName) ?? 0) + 1);
   }
   const duplicated = [...seen].filter(([, n]) => n > 1).map(([name]) => name);
@@ -62,5 +67,14 @@ export function exportDocuments(
       `[markdown] 同じファイル名になる文書がある: ${duplicated.join(', ')} (start node の markdown.document を変えてください)`,
     );
   }
-  return documents;
+  const linksFor = linkOptionsFor(file.id, placed);
+  return placed.map(({ fileName, sheetId, startId, outline }, i) => ({
+    fileName,
+    sheetId,
+    startId,
+    markdown: renderMarkdown(outline, {
+      ...linksFor(placed[i]),
+      ...options,
+    }),
+  }));
 }

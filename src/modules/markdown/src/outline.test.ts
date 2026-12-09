@@ -50,7 +50,7 @@ function relationsOf(outline: Outline, id: string): string[] {
     }
     return undefined;
   };
-  return (find(outline.children)?.relations ?? []).map((r) => r.target);
+  return (find(outline.children)?.relations ?? []).map((r) => r.target.id);
 }
 
 function outlineOf(nodes: NodeSpec[], edges: EdgeSpec[] = []) {

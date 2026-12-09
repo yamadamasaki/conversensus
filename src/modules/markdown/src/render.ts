@@ -8,12 +8,20 @@
  * - `paragraph`: 本文をそのまま (本文はもともと markdown)
  * - `list`: 本文の後に、子孫を入れ子の箇条書きにする
  * - `image`: 画像の URL が分かれば `![題](URL)`、分からなければ段落
- * - 関連: 中身の後に `- <edge の label> → [題](#アンカー)`。先が文書に無いものは書かない
+ * - 関連: 中身の後に `- <edge の label> → [題](link)`。link が無い (先がどの文書にも無い) ものは書かない
+ * - Sheet の参照の node: その Sheet の文書が分かれば、題をその文書への link にする
  *
+ * 文書をまたぐ link (#348 M5) は書く側が渡す (`hrefOf`・`sheetHrefOf`・`rewrite`、作るのは `links.ts`)。
+ * 渡さなければ、この文書の中のアンカーだけを使う。
  * どの node にも、前に `<a id="..."></a>` を置く。見出しでない node にも関連から飛べるようにするため。
  */
 
-import type { GraphNode, NodeId } from '@conversensus/shared';
+import {
+  type GraphNode,
+  type NodeId,
+  type SheetId,
+  sheetRefOf,
+} from '@conversensus/shared';
 import type { Outline, OutlineEntry, Relation } from './outline';
 
 const MAX_HEADING_LEVEL = 6;
@@ -24,11 +32,20 @@ const RELATION_ARROW = '→';
 export type RenderOptions = {
   /** image node の画像の URL (書き出した画像のファイルなど)。分からなければ undefined */
   imageUrlOf?: (node: GraphNode) => string | undefined;
-  /** node のアンカー。既定は `n-<node id>` */
+  /** node のアンカー。既定は `n-<node id>` (`anchorOf`) */
   anchorOf?: (id: NodeId) => string;
+  /** 関連の先への link。既定はこの文書に書いた node だけ `#<アンカー>` */
+  hrefOf?: (id: NodeId) => string | undefined;
+  /** Sheet の参照の node が指す Sheet の文書への link。無ければ参照の node は本文のまま */
+  sheetHrefOf?: (sheetId: SheetId) => string | undefined;
+  /** 本文の書き換え (Deep Link を文書の link に読み替える、など)。既定はそのまま */
+  rewrite?: (content: string) => string;
 };
 
-const defaultAnchorOf = (id: NodeId): string => `n-${id}`;
+/** node のアンカーの既定 */
+export function anchorOf(id: NodeId): string {
+  return `n-${id}`;
+}
 
 /** 本文の 1 行目を題にする。見出しの印 (`#`) と、行全体を囲む強調 (`**…**`・`__…__`) は外す */
 export function titleOf(content: string): string {
@@ -62,23 +79,29 @@ export function renderMarkdown(
   outline: Outline,
   options: RenderOptions = {},
 ): string {
-  const anchorOf = options.anchorOf ?? defaultAnchorOf;
-  const titles = new Map<NodeId, string>();
-  const collect = (entries: OutlineEntry[]): void => {
-    for (const e of entries) {
-      titles.set(e.node.id, titleOf(e.node.content) || e.node.id);
-      collect(e.children);
-    }
+  const anchor = options.anchorOf ?? anchorOf;
+  const hrefOf =
+    options.hrefOf ??
+    ((id: NodeId) => (outline.written.has(id) ? `#${anchor(id)}` : undefined));
+  const rewrite = options.rewrite ?? ((content: string) => content);
+  const titleOfNode = (node: GraphNode): string =>
+    titleOf(node.content) || node.id;
+
+  /** node の本文 (書き換え済み)。Sheet の参照の node は、文書が分かれば題をその文書への link に */
+  const contentOf = (node: GraphNode): string => {
+    const ref = sheetRefOf(node);
+    const href = ref && options.sheetHrefOf?.(ref);
+    if (href) return `[${escapeLinkText(titleOfNode(node))}](${href})`;
+    return rewrite(node.content).trim();
   };
-  collect(outline.children);
 
   const relationLines = (relations: Relation[]): string[] =>
     relations.flatMap(({ edge, target }) => {
-      const title = titles.get(target);
-      if (title === undefined) return [];
+      const href = hrefOf(target.id);
+      if (href === undefined) return [];
       const label = edge.label?.trim();
       const head = label ? `${label} ${RELATION_ARROW}` : RELATION_ARROW;
-      return [`- ${head} [${escapeLinkText(title)}](#${anchorOf(target)})`];
+      return [`- ${head} [${escapeLinkText(titleOfNode(target))}](${href})`];
     });
 
   const imageOf = (node: GraphNode): string | undefined => {
@@ -92,10 +115,10 @@ export function renderMarkdown(
   const listItem = (entry: OutlineEntry, indent: string): string[] => {
     const text =
       (entry.block === 'image' ? imageOf(entry.node) : undefined) ??
-      entry.node.content.trim();
+      contentOf(entry.node);
     const [first = '', ...rest] = text.split('\n');
     return [
-      `${indent}- <a id="${anchorOf(entry.node.id)}"></a>${first}`,
+      `${indent}- <a id="${anchor(entry.node.id)}"></a>${first}`,
       ...rest.map((l) => `${indent}${LIST_INDENT}${l}`),
       ...entry.children.flatMap((c) => listItem(c, indent + LIST_INDENT)),
     ];
@@ -104,24 +127,25 @@ export function renderMarkdown(
   /** 1 つの node を block に。返すのは空行で区切る塊の列 */
   const blocks = (entry: OutlineEntry, level: number): string[] => {
     const { node } = entry;
-    const anchor = `<a id="${anchorOf(node.id)}"></a>`;
+    const tag = `<a id="${anchor(node.id)}"></a>`;
     const out: string[] = [];
     let childLevel = level;
     switch (entry.block) {
       case 'heading': {
         const depth = Math.min(level, MAX_HEADING_LEVEL);
-        out.push(anchor, `${'#'.repeat(depth)} ${titles.get(node.id)}`);
-        const body = bodyOf(node.content);
+        const content = contentOf(node);
+        out.push(tag, `${'#'.repeat(depth)} ${titleOf(content) || node.id}`);
+        const body = bodyOf(content);
         if (body) out.push(body);
         childLevel = level + 1;
         break;
       }
       case 'image':
-        out.push(`${anchor}\n${imageOf(node) ?? node.content.trim()}`);
+        out.push(`${tag}\n${imageOf(node) ?? contentOf(node)}`);
         break;
       case 'paragraph':
       case 'list':
-        out.push(`${anchor}\n${node.content.trim()}`);
+        out.push(`${tag}\n${contentOf(node)}`);
         break;
     }
     const relations = relationLines(entry.relations);
@@ -142,7 +166,7 @@ export function renderMarkdown(
   head.push(
     `${'#'.repeat(DOCUMENT_LEVEL)} ${titleOf(outline.start.content) || outline.name}`,
   );
-  const startBody = bodyOf(outline.start.content);
+  const startBody = bodyOf(rewrite(outline.start.content));
   if (startBody) head.push(startBody);
   const startRelations = relationLines(outline.relations);
   if (startRelations.length > 0) head.push(startRelations.join('\n'));

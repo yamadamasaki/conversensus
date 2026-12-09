@@ -5,6 +5,8 @@
  * 対応付けは property (`markdown.*`) で書き、分野は template の既定値としてそれを配る (`mapping.ts`)。
  */
 
+export * from './exportFile';
+export * from './links';
 export * from './mapping';
 export * from './outline';
 export * from './position';

@@ -114,7 +114,7 @@ PR #363・#364) に載っている。操作は宣言と純粋な関数で、**Gr
 | M2 | `renderMarkdown` (Q10 の語彙)、front matter | 済 |
 | M3 | start node を持つ template を module が配る (種別の既定値に `markdown.*`) | 後回し (2026-12-09): CSKG は start node を Sheet ごとに 1 つ手で置けば足りる。種別の既定値 (`<templateId>.markdown.block`) は今の template graph の property でも書ける |
 | M4 | headless の入口 (MCP の道具 `export_markdown`、または script) — 文書と画像をファイルに書き出す | 済 (文書だけ。画像の書き出しはまだ — image node は本文の段落になる)。MCP の道具 `export_markdown(fileId, outDir)`、同じファイル名の文書は作らない |
-| M5 | 文書をまたぐ link (§2.5) | |
+| M5 | 文書をまたぐ link (§2.5) | 済。本番 CSKG の Abstraction と Composition を一緒に通し、互いへの Deep Link がすべて文書の中の link になり、書き出していない Sheet への link だけがアプリの URL のまま残ることを確かめた |
 | M6 | #433 に当てる: CSKG の template に対応付けを入れ、`docs/` に置き、リリースの手順に作り直しを入れる (#433 側で計画) | |
 | 後 | 画面のボタン (node の操作に「出力」の種類を足す、F3) | |
 
