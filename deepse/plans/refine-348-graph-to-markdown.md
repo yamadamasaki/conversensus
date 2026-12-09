@@ -13,13 +13,13 @@
 | Q1 | 向き | **graph → markdown だけ。**markdown → graph と往復は今は考えない (利用者, 2026-12-09)。markdown は毎回作り直す派生物で、手で直さない |
 | Q2 | 循環と、親が複数ある node | **最初に辿り着いた所で中身を書き、2 回目からは link だけにする。循環はそこで切れる** (利用者, 2026-12-09) |
 | Q3 | group | **group と要素の node の間は「特別な」has-a 関係とみなす** (利用者, 2026-12-09)。細部は §2.3 の案 |
-| Q4 | 対応付けの property が node にも edge にも無いとき | **start node の property で「無視する」か「全部入れる」かを決める** (利用者, 2026-12-09)。start node にも無いときの既定は? — 案: **全部入れる** (node は paragraph)。黙って中身が消えると気づけない |
-| Q5 | 構造の edge (下位項目) と参照の edge (関連) の区別 | 案: edge の property で `child` / `link` / `none`。property の無い edge は Q4 の方針に従い、「全部入れる」なら `child` (親が複数になった分は Q2 で link になる) |
-| Q6 | 変換器が読む property の名前 | 案: §2.4。要素自身の `markdown.*` を先に、無ければ template の既定値 (`<templateId>.markdown.*`、K7・K12) を、Sheet の `templateIds` の順で |
-| Q7 | 兄弟の順序 | 案: **図の上の位置**。上から下、同じ段 (縦の差が閾値以内) は左から右、それでも並べば node id。必ず同じ結果になる。明示の順序 (edge label の引数など) は要ると分かってから |
-| Q8 | どこで動かすか | 案: **純粋な関数 `(File, start node) → 文書` を module (`src/modules/markdown`) に置き、先に headless から (#433 はリリースごとに作り直すのでボタンが要らない)。画面のボタンは後** |
-| Q9 | start node の印 | 案: property `markdown.document` (値は文書の名前、ファイル名の元)。start node を持つ template を module が配る (利用者の案)。front matter は本文ではなく property (`markdown.frontmatter`、YAML の文字列) — 本文は図の上に見える題なので |
-| Q10 | block の種類 (最初の語彙) | 案: `heading`・`paragraph`・`list`・`image`・`none`。定義リストなど CommonMark に無いものは #433 で要ると分かってから |
+| Q4 | 対応付けの property が node にも edge にも無いとき | **start node の property で「無視する」か「全部入れる」かを決める** (利用者, 2026-12-09)。start node にも無いときの既定は **全部入れる** (提案どおり、利用者 2026-12-09) (node は paragraph)。黙って中身が消えると気づけない |
+| Q5 | 構造の edge (下位項目) と参照の edge (関連) の区別 | **提案どおり** (利用者, 2026-12-09)。edge の property で `child` / `link` / `none`。property の無い edge は Q4 の方針に従い、「全部入れる」なら `child` (親が複数になった分は Q2 で link になる) |
+| Q6 | 変換器が読む property の名前 | **提案どおり** (利用者, 2026-12-09)。§2.4。要素自身の `markdown.*` を先に、無ければ template の既定値 (`<templateId>.markdown.*`、K7・K12) を、Sheet の `templateIds` の順で |
+| Q7 | 兄弟の順序 | **提案どおり** (利用者, 2026-12-09)。**図の上の位置**。上から下、同じ段 (縦の差が閾値以内) は左から右、それでも並べば node id。必ず同じ結果になる。明示の順序 (edge label の引数など) は要ると分かってから |
+| Q8 | どこで動かすか | **提案どおり** (利用者, 2026-12-09)。**純粋な関数 `(File, start node) → 文書` を module (`src/modules/markdown`) に置き、先に headless から (#433 はリリースごとに作り直すのでボタンが要らない)。画面のボタンは後** |
+| Q9 | start node の印 | **提案どおり** (利用者, 2026-12-09)。property `markdown.document` (値は文書の名前、ファイル名の元)。start node を持つ template を module が配る (利用者の案)。front matter は本文ではなく property (`markdown.frontmatter`、YAML の文字列) — 本文は図の上に見える題なので |
+| Q10 | block の種類 (最初の語彙) | **提案どおり** (利用者, 2026-12-09)。`heading`・`paragraph`・`list`・`image`・`none`。定義リストなど CommonMark に無いものは #433 で要ると分かってから |
 
 ## 1. 調べたこと
 
@@ -81,7 +81,10 @@ PR #363・#364) に載っている。操作は宣言と純粋な関数で、**Gr
 - group 自身の本文 (名前) は、group に対応付けが無ければ `heading` として扱う案 (#433 は group を見出しにしたい)
 - 入れ子の group は見出しの深さを 1 つずつ下げる
 - 要素の順序は Q7 (相対座標)
-- 要素が group の外の node と edge で繋がっているとき、要素として先に書き、edge の側は 2 回目の訪問 (link) になる
+- **edge が子として引けるのは、group に入っていない node だけ** (実装で具体化、2026-12-09)。group の要素は必ず group の下に
+  書き、要素を指す edge は関連になる。CSKG の Abstraction で確かめた形: 概念は分類 (group) の下、概念から `refers-to` で
+  指された link の node (group の外) は概念の下、概念どうしの意味の edge (`is-part-of` は部分 → 全体) は関連。
+  group を優先しないと、意味の edge が概念を別の分類の下へ引きずり込む
 
 ### 2.4 property の名前 (Q6 の案)
 
@@ -106,9 +109,9 @@ PR #363・#364) に載っている。操作は宣言と純粋な関数で、**Gr
 
 | 段 | 中身 | 状態 |
 | --- | --- | --- |
-| M0 | この計画で Q4〜Q10 を決める | 相談中 |
-| M1 | `src/modules/markdown` を作り、`deriveOutline` (辿り方・group・順序・循環) を性質のテストつきで | |
-| M2 | `renderMarkdown` (Q10 の語彙)、front matter | |
+| M0 | この計画で Q4〜Q10 を決める | 済 (2026-12-09)。§2.3・§2.4 も提案どおり。**目標: CSKG ができるだけ少ない手間でうまく変換できること** |
+| M1 | `src/modules/markdown` を作り、`deriveOutline` (辿り方・group・順序・循環) を性質のテストつきで | 済。本番 CSKG の Abstraction (157 node・255 edge) を**対応付け無しで**通し、分類が `##`・概念が段落・関連が link の文書 (1200 行) になることを確かめた |
+| M2 | `renderMarkdown` (Q10 の語彙)、front matter | 済 |
 | M3 | start node を持つ template を module が配る (種別の既定値に `markdown.*`) | |
 | M4 | headless の入口 (MCP の道具 `export_markdown`、または script) — 文書と画像をファイルに書き出す | |
 | M5 | 文書をまたぐ link (§2.5) | |

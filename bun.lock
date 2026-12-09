@@ -77,6 +77,18 @@
         "typescript": "~5.8.3",
       },
     },
+    "src/modules/markdown": {
+      "name": "@conversensus/markdown",
+      "version": "1.7.0",
+      "dependencies": {
+        "@conversensus/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.1",
+        "fast-check": "^4.9.0",
+        "typescript": "~5.8.3",
+      },
+    },
     "src/modules/request": {
       "name": "@conversensus/request",
       "version": "1.7.0",
@@ -252,6 +264,8 @@
     "@conversensus/client": ["@conversensus/client@workspace:src/client"],
 
     "@conversensus/headless": ["@conversensus/headless@workspace:src/headless"],
+
+    "@conversensus/markdown": ["@conversensus/markdown@workspace:src/modules/markdown"],
 
     "@conversensus/request": ["@conversensus/request@workspace:src/modules/request"],
 
