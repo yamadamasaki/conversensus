@@ -19,7 +19,17 @@
  *
  * ## 繋ぐ先は PDS ごと
  *
- * 連合では、合図を受けたい repo がいる PDS それぞれに繋ぐ (`pdsUrls`)。
+ * 連合では、合図を受けたい repo がいる PDS それぞれに繋ぐ (`pdsUrls`)。繋ぐ先は後から替えられる
+ * (`setPdsUrls`、#342)。参加者が分かるたびに増える。
+ *
+ * ## 流れの太い PDS は落とす (#342 Q3)
+ *
+ * 大きな PDS (bsky.social の PDS など) の流れは、合図にならない書き込みでほとんど占められる。
+ * 参加者が 1 人でもそこにいれば、File を開いた全員がその流れ全体を受けることになる。
+ * PDS の大小を見分ける API は無いので、**合図にならなかったフレームを 1 分ごとに数え**、上限を超えたら
+ * その PDS を切って「太い」と覚える (`HeavyPdsMemory`、期限付き)。数えるのは捨てた量であって、
+ * 書き込みの量ではない — 共同作業が活発な小さな PDS を落とさないため。
+ * 落とした PDS の参加者の書き込みは、受ける側のポーリング (`liveSync.ts`) が拾う。
  */
 
 import {
@@ -31,6 +41,47 @@ import {
 /** 繋ぎ直しの間隔の最初と上限。切れるたびに倍にし、繋がったら最初に戻す */
 export const RECONNECT_MIN_MS = 1_000;
 export const RECONNECT_MAX_MS = 60_000;
+/**
+ * 1 分あたりに捨ててよいフレームの数。超えたらその PDS は太いとみなして切る。
+ * 数十人の PDS で合図にならない書き込み (profile の更新など) は 1 分に数件である
+ */
+export const WASTED_FRAMES_PER_MINUTE = 300;
+/** 捨てたフレームを数える窓 */
+export const WASTE_WINDOW_MS = 60_000;
+/** 太いと覚えておく期間。過ぎたら繋いで測り直す */
+export const HEAVY_PDS_TTL_MS = 60 * 60_000;
+
+/** 太いと分かった PDS の控え。流れを作り直しても (File を開き直しても) 測り直さないよう、外に置く */
+export type HeavyPdsMemory = {
+  isHeavy(url: string): boolean;
+  mark(url: string): void;
+};
+
+/** 期限付きの控えを作る */
+export function createHeavyPdsMemory({
+  now = Date.now,
+  ttlMs = HEAVY_PDS_TTL_MS,
+}: {
+  now?: () => number;
+  ttlMs?: number;
+} = {}): HeavyPdsMemory {
+  const markedAt = new Map<string, number>();
+  return {
+    isHeavy: (url) => {
+      const at = markedAt.get(url);
+      if (at === undefined) return false;
+      if (now() - at < ttlMs) return true;
+      markedAt.delete(url);
+      return false;
+    },
+    mark: (url) => {
+      markedAt.set(url, now());
+    },
+  };
+}
+
+/** 既定の控え。プロセス (タブ) に 1 つ */
+const sharedHeavyPds = createHeavyPdsMemory();
 
 /**
  * 合図。`key` に書き込みがあった。**`null` は「取りこぼしたかもしれない」** — 繋がった・切れたときに
@@ -68,40 +119,83 @@ export type LiveChannelDeps<K> = {
   /** 繋ぎ直しの間隔の最初と上限 (テストが縮める)。既定 `RECONNECT_MIN_MS` / `RECONNECT_MAX_MS` */
   reconnectMinMs?: number;
   reconnectMaxMs?: number;
+  /** 1 分あたりに捨ててよいフレームの数。既定 `WASTED_FRAMES_PER_MINUTE` */
+  wastedFramesPerMinute?: number;
+  /** 太い PDS の控え。既定はタブに 1 つの控え */
+  heavyPds?: HeavyPdsMemory;
+  now?: () => number;
 };
 
 /** PDS 1 つぶんの接続 */
 type Link = {
+  /** firehose の URL */
   url: string;
   socket: SocketLike | null;
   open: boolean;
   backoffMs: number;
   retry: ReturnType<typeof setTimeout> | undefined;
+  /** 今の窓の始まりと、その間に捨てたフレームの数 */
+  windowStart: number;
+  wasted: number;
 };
 
 export class LiveChannel<K> implements LiveSignal<K> {
   private readonly deps: LiveChannelDeps<K>;
-  private readonly links: Link[];
+  /** firehose の URL → 接続 */
+  private readonly links = new Map<string, Link>();
   private readonly listeners = new Set<(hint: LiveHint<K>) => void>();
   private stopped = true;
 
   constructor(deps: LiveChannelDeps<K>) {
     this.deps = deps;
-    this.links = deps.pdsUrls.map((pdsUrl) => ({
-      url: firehoseUrlOf(pdsUrl),
-      socket: null,
-      open: false,
-      backoffMs: this.minBackoff(),
-      retry: undefined,
-    }));
+    this.addLinks(deps.pdsUrls);
   }
 
   private minBackoff(): number {
     return this.deps.reconnectMinMs ?? RECONNECT_MIN_MS;
   }
 
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private heavyPds(): HeavyPdsMemory {
+    return this.deps.heavyPds ?? sharedHeavyPds;
+  }
+
+  private addLinks(pdsUrls: readonly string[]): void {
+    for (const pdsUrl of pdsUrls) {
+      const url = firehoseUrlOf(pdsUrl);
+      if (this.links.has(url)) continue;
+      this.links.set(url, {
+        url,
+        socket: null,
+        open: false,
+        backoffMs: this.minBackoff(),
+        retry: undefined,
+        windowStart: this.now(),
+        wasted: 0,
+      });
+    }
+  }
+
+  /**
+   * 繋ぐ先を替える (#342)。既に繋いでいる PDS はそのまま (繋ぎ直さない)、無くなった PDS は切り、
+   * 増えた PDS には繋ぐ
+   */
+  setPdsUrls(pdsUrls: readonly string[]): void {
+    const wanted = new Set(pdsUrls.map(firehoseUrlOf));
+    for (const [url, link] of this.links) {
+      if (wanted.has(url)) continue;
+      this.disconnect(link);
+      this.links.delete(url);
+    }
+    this.addLinks(pdsUrls);
+    this.follow();
+  }
+
   isConnected(): boolean {
-    return this.links.some((link) => link.open);
+    return [...this.links.values()].some((link) => link.open);
   }
 
   onHint(listener: (hint: LiveHint<K>) => void): () => void {
@@ -117,17 +211,18 @@ export class LiveChannel<K> implements LiveSignal<K> {
     return () => {
       this.stopped = true;
       unwatch();
-      for (const link of this.links) this.disconnect(link);
+      for (const link of this.links.values()) this.disconnect(link);
     };
   }
 
   /** 繋いでよいかに合わせて、繋ぐか切る */
   private follow(): void {
     const active = !this.stopped && this.deps.isActive();
-    for (const link of this.links) {
-      if (active && link.socket === null && link.retry === undefined)
+    for (const link of this.links.values()) {
+      const wanted = active && !this.heavyPds().isHeavy(link.url);
+      if (wanted && link.socket === null && link.retry === undefined)
         this.connect(link);
-      if (!active) this.disconnect(link);
+      if (!wanted) this.disconnect(link);
     }
   }
 
@@ -136,9 +231,11 @@ export class LiveChannel<K> implements LiveSignal<K> {
       onOpen: () => {
         link.open = true;
         link.backoffMs = this.minBackoff();
+        link.windowStart = this.now();
+        link.wasted = 0;
         this.emit({ key: null });
       },
-      onMessage: (data) => this.receive(data),
+      onMessage: (data) => this.receive(link, data),
       onClose: () => {
         if (link.socket !== socket) return; // 自分で切った後の知らせ
         const wasOpen = link.open;
@@ -174,11 +271,30 @@ export class LiveChannel<K> implements LiveSignal<K> {
     if (open) this.emit({ key: null });
   }
 
-  private receive(data: ArrayBuffer): void {
+  private receive(link: Link, data: ArrayBuffer): void {
     const commit = decodeFirehoseFrame(new Uint8Array(data));
-    if (commit === null) return;
     // 1 つの commit に同じ鍵の書き込みが並んでも、合図は 1 つ
-    for (const key of new Set(this.deps.keysOf(commit))) this.emit({ key });
+    const keys = new Set(commit === null ? [] : this.deps.keysOf(commit));
+    if (keys.size === 0) {
+      this.countWaste(link);
+      return;
+    }
+    for (const key of keys) this.emit({ key });
+  }
+
+  /** 合図にならなかったフレームを数え、上限を超えたらその PDS を切って太いと覚える (冒頭) */
+  private countWaste(link: Link): void {
+    const now = this.now();
+    if (now - link.windowStart >= WASTE_WINDOW_MS) {
+      link.windowStart = now;
+      link.wasted = 0;
+    }
+    link.wasted += 1;
+    const limit = this.deps.wastedFramesPerMinute ?? WASTED_FRAMES_PER_MINUTE;
+    if (link.wasted <= limit) return;
+    this.heavyPds().mark(link.url);
+    // 切れば「取りこぼしたかもしれない」を出す。受ける側は繋がっていない間の間隔に戻る
+    this.disconnect(link);
   }
 
   private emit(hint: LiveHint<K>): void {

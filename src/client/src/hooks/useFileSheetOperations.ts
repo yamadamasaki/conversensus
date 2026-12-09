@@ -286,6 +286,14 @@ export function useFileSheetOperations({
     dids: readonly Did[];
   } | null>(null);
   /**
+   * 同期した File の参加者と招待中の人の DID (#342 R4)。**背後のタブの File も含む** — 流れはタブに 1 つで、
+   * 背後のタブも同期を続けるので、その参加者の PDS にも繋ぐ。招待中の人を入れるのは、承認の書き込みを
+   * 合図で受けるため。中身が変わったときだけ差し替える
+   */
+  const [rosterDids, setRosterDids] = useState<
+    ReadonlyMap<FileId, readonly Did[]>
+  >(new Map());
+  /**
    * 画像 blob の由来 `cid → DID` (step2 Phase 2 S5)。**projection と同じ batch から
    * 導く**ので、projection を差し替える場所で必ず一緒に更新する。
    */
@@ -365,6 +373,15 @@ export function useFileSheetOperations({
       const viewer = didFromActor(actor);
       setSharing({ fileId, state: fileSharing(participation, viewer) });
       const dids = [...participation.participating].sort();
+      const involved = [
+        ...new Set([...dids, ...participation.invited.keys()]),
+      ].sort();
+      setRosterDids((prev) => {
+        const known = prev.get(fileId);
+        return known && sameDids(known, involved)
+          ? prev
+          : new Map(prev).set(fileId, involved);
+      });
       setParticipating((prev) =>
         prev?.fileId === fileId && sameDids(prev.dids, dids)
           ? prev
@@ -1361,6 +1378,8 @@ export function useFileSheetOperations({
     sharing,
     /** 開いている File の参加者の DID (#381)。**開いている File の分しか無い** (`sharing` と同じ) */
     participating,
+    /** 同期した File (背後のタブも) の参加者と招待中の人 (#342 R4)。流れを繋ぐ PDS を決める */
+    rosterDids,
     /**
      * 参加を承認した File を手元に立ち上げる (step2 Phase 2 S3)。
      * **承認の直後に呼ぶ** — 呼ばないと次に開き直すまでサイドバーに出てこない。

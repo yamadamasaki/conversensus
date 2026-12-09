@@ -115,6 +115,17 @@ export async function agentToRead(repo: Did): Promise<Agent> {
   return reader;
 }
 
+/**
+ * DID たちの PDS の URL (重複を除く)。PDS が分からない DID は落とす — 流れに繋げないだけで、
+ * その人の書き込みはポーリングが拾う
+ */
+export async function pdsUrlsOf(dids: Iterable<Did>): Promise<string[]> {
+  const found = await Promise.all([...new Set(dids)].map(resolveDid));
+  return [
+    ...new Set(found.flatMap((summary) => (summary ? [summary.pds] : []))),
+  ];
+}
+
 /** その DID の PDS が分かるか (DID 文書を引けるか)。招待の前に確かめる */
 export async function isDidReachable(did: Did): Promise<boolean> {
   return (await resolveDid(did)) !== null;

@@ -26,6 +26,13 @@ export class FakeLiveChannel implements LiveSignal {
     return () => {};
   }
 
+  /** 繋ぐ先として渡された PDS (#342 R4)。最後に渡されたもの */
+  pdsUrls: readonly string[] = [];
+
+  setPdsUrls(pdsUrls: readonly string[]): void {
+    this.pdsUrls = pdsUrls;
+  }
+
   /** この File に書き込みがあった、と知らせる */
   hint(key: FileId | null): void {
     for (const listener of this.listeners) listener({ key });
