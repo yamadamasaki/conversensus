@@ -1,5 +1,7 @@
 /**
- * DID → PDS の解決 (#342 R1)
+ * DID → PDS の解決 (#342 R1、#310 でこのパッケージへ)
+ *
+ * 流れに繋ぐ先 (参加者の PDS) と、参加者の repo を読む先は、どちらも DID から引く。
  *
  * 他の actor の repo は、その actor の PDS にしか無い。自分の PDS はホストしていない repo を返さず
  * (`Could not find repo`)、DID の解決 (`com.atproto.identity.resolveDid`) も持たない
@@ -14,7 +16,8 @@
  * **引けなかったことは覚えない。**一時的な失敗で、その repo を期限まで読めなくしないためである。
  */
 
-import type { Did } from '@conversensus/shared';
+/** DID (`did:<method>:<id>`) */
+export type Did = string;
 
 /** did:plc の DID 文書の置き場 */
 export const PLC_DIRECTORY_URL = 'https://plc.directory';
@@ -38,7 +41,7 @@ export function isDidString(value: string): value is Did {
   return DID_PATTERN.test(value);
 }
 
-/** DID 文書のうち、conversensus が使う所 */
+/** DID 文書のうち、同期に使う所 */
 export type DidSummary = {
   /** repo を持つ PDS の URL */
   pds: string;
@@ -161,4 +164,18 @@ export function createDidResolver({
     });
     return summary;
   };
+}
+
+/**
+ * DID たちの PDS の URL (重複を除く)。PDS が分からない DID は落とす — 流れに繋げないだけで、
+ * その人の書き込みは定期の取り直しが拾う
+ */
+export async function pdsUrlsOf(
+  resolve: DidResolver,
+  dids: Iterable<Did>,
+): Promise<string[]> {
+  const found = await Promise.all([...new Set(dids)].map(resolve));
+  return [
+    ...new Set(found.flatMap((summary) => (summary ? [summary.pds] : []))),
+  ];
 }

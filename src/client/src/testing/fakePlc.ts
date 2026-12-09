@@ -6,8 +6,8 @@
  * 偽の PDS たちのアカウントから DID 文書を返す。PDS が 2 つあれば、DID ごとに別の PDS を指す。
  */
 
+import { PLC_DIRECTORY_URL } from '@conversensus/atproto-live';
 import type { Did } from '@conversensus/shared';
-import { PLC_DIRECTORY_URL } from '../atproto/didResolver';
 import type { FakePds } from './fakePds';
 
 export type FakePlc = {

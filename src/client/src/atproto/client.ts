@@ -12,9 +12,13 @@
  */
 
 import { type Agent, AtpAgent } from '@atproto/api';
+import {
+  createDidResolver,
+  type DidResolver,
+  pdsUrlsOf as pdsUrlsVia,
+} from '@conversensus/atproto-live';
 import type { Did } from '@conversensus/shared';
 import type { AtprotoSession, AuthBackend, SignedIn } from './auth';
-import { createDidResolver, type DidResolver } from './didResolver';
 
 export type { AtprotoSession } from './auth';
 
@@ -115,15 +119,9 @@ export async function agentToRead(repo: Did): Promise<Agent> {
   return reader;
 }
 
-/**
- * DID たちの PDS の URL (重複を除く)。PDS が分からない DID は落とす — 流れに繋げないだけで、
- * その人の書き込みはポーリングが拾う
- */
-export async function pdsUrlsOf(dids: Iterable<Did>): Promise<string[]> {
-  const found = await Promise.all([...new Set(dids)].map(resolveDid));
-  return [
-    ...new Set(found.flatMap((summary) => (summary ? [summary.pds] : []))),
-  ];
+/** DID たちの PDS の URL (重複を除く、分からない DID は落とす)。流れに繋ぐ先 */
+export function pdsUrlsOf(dids: Iterable<Did>): Promise<string[]> {
+  return pdsUrlsVia(resolveDid, dids);
 }
 
 /** その DID の PDS が分かるか (DID 文書を引けるか)。招待の前に確かめる */

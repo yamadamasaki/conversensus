@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { createDidResolver } from '@conversensus/atproto-live';
 import type { Did } from '@conversensus/shared';
-import { createDidResolver } from '../atproto/didResolver';
 import { createFakePds } from './fakePds';
 import { createFakePlc } from './fakePlc';
 
