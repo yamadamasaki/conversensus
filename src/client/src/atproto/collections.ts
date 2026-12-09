@@ -24,7 +24,7 @@ import {
   type Rkey,
 } from '@conversensus/shared';
 import { batchRkeyFileCursor, batchRkeyPrefix } from './batchRkey';
-import { currentDid, getAgent } from './client';
+import { agentToRead, currentDid, getAgent } from './client';
 import {
   listAllRecords,
   listBatchFileHeads,
@@ -84,8 +84,10 @@ async function getRecord(
   rkey: Rkey,
   { repo }: ReadRepo = {},
 ): Promise<{ uri: AtUri; cid: string; value: unknown }> {
-  const res = await getAgent().api.com.atproto.repo.getRecord({
-    repo: repo ?? currentDid(),
+  const target = repo ?? currentDid();
+  const reader = await agentToRead(target);
+  const res = await reader.api.com.atproto.repo.getRecord({
+    repo: target,
     collection,
     rkey,
   });
@@ -108,8 +110,10 @@ async function listRecordsPage(
     limit?: number;
   } & ReadRepo = {},
 ): Promise<RecordPage> {
-  const res = await getAgent().api.com.atproto.repo.listRecords({
-    repo: params.repo ?? currentDid(),
+  const target = params.repo ?? currentDid();
+  const reader = await agentToRead(target);
+  const res = await reader.api.com.atproto.repo.listRecords({
+    repo: target,
     collection,
     limit: params.limit ?? PAGE_LIMIT,
     cursor: params.cursor,

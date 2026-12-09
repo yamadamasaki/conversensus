@@ -14,6 +14,7 @@
 import { type Agent, AtpAgent } from '@atproto/api';
 import type { Did } from '@conversensus/shared';
 import type { AtprotoSession, AuthBackend, SignedIn } from './auth';
+import { createDidResolver, type DidResolver } from './didResolver';
 
 export type { AtprotoSession } from './auth';
 
@@ -62,6 +63,61 @@ export function authNeedsPassword(): boolean {
 /** ログインしていれば、そのセッションの Agent。していなければ認証の無い Agent */
 export function getAgent(): Agent {
   return current?.agent ?? new AtpAgent({ service: pdsUrl() });
+}
+
+/** DID → PDS の解決の既定。`fetch` は呼ぶときに引く (App 結合テストが後から差し替える) */
+function defaultDidResolver(): DidResolver {
+  return createDidResolver({ fetch: (url) => globalThis.fetch(url) });
+}
+let resolveDid: DidResolver = defaultDidResolver();
+/** 読む Agent は PDS ごとに 1 つ */
+const readers = new Map<string, Agent>();
+
+/**
+ * DID の解決を差し替える (テスト)。null で既定 (plc.directory と did:web) を新しく作る。
+ * **どちらでも、覚えた解決と読む Agent を捨てる** — Agent は作った時点の `fetch` を握るので、
+ * テストの世界を作り直したら作り直す
+ */
+export function setDidResolver(next: DidResolver | null): void {
+  resolveDid = next ?? defaultDidResolver();
+  readers.clear();
+}
+
+/** その DID の PDS が分からない (DID 文書を引けない・向け先が無い) */
+export class RepoUnreachableError extends Error {
+  readonly did: Did;
+  constructor(did: Did) {
+    super(`[atproto] ${did} の PDS が分からない`);
+    this.name = 'RepoUnreachableError';
+    this.did = did;
+  }
+}
+
+/**
+ * `repo` を読む Agent (#342 R1)。
+ *
+ * 自分の repo はセッションの Agent で読む。**他の repo はその DID の PDS へ、認証無しで**読む —
+ * PDS は自分がホストしていない repo を返さないので、全員が同じ PDS にいる前提では読めない
+ * (計画 `refine-342-cross-pds.md` F2)。`listRecords`・`getRecord`・`getBlob`・`describeRepo` は
+ * 誰でも読めるので、認証は要らない。
+ *
+ * @throws RepoUnreachableError DID 文書を引けない
+ */
+export async function agentToRead(repo: Did): Promise<Agent> {
+  if (current && current.session.did === repo) return current.agent;
+  const summary = await resolveDid(repo);
+  if (!summary) throw new RepoUnreachableError(repo);
+  let reader = readers.get(summary.pds);
+  if (!reader) {
+    reader = new AtpAgent({ service: summary.pds });
+    readers.set(summary.pds, reader);
+  }
+  return reader;
+}
+
+/** DID 文書が名乗るハンドル (確かめていない。`identity.ts` が逆引きで確かめる) */
+export async function claimedHandleOf(did: Did): Promise<string | null> {
+  return (await resolveDid(did))?.claimedHandle ?? null;
 }
 
 /** 自分の PDS の URL */

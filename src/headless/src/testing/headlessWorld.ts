@@ -11,12 +11,14 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setDidResolver } from '@conversensus/client/src/atproto/client';
 import { passwordAuth } from '@conversensus/client/src/atproto/passwordAuth';
 import {
   createFakePds,
   type FakeAccount,
   type FakePds,
 } from '@conversensus/client/src/testing/fakePds';
+import { createFakePlc } from '@conversensus/client/src/testing/fakePlc';
 import type { Did } from '@conversensus/shared';
 import type { HeadlessOptions } from '../headless';
 
@@ -52,6 +54,9 @@ export function createHeadlessWorld(): HeadlessWorld {
   const pds = createFakePds(PDS_ORIGIN);
   pds.addAccount(ALICE);
   pds.addAccount(AGENT);
+  // 他の actor の repo は DID 文書が指す PDS へ読みに行く (#342 R1)
+  const plc = createFakePlc([pds]);
+  setDidResolver(null);
   const unhandled: string[] = [];
   const dirs: string[] = [];
   const realFetch = globalThis.fetch;
@@ -59,6 +64,7 @@ export function createHeadlessWorld(): HeadlessWorld {
     const request = new Request(input, init);
     const url = new URL(request.url);
     if (pds.handles(url)) return pds.fetch(request);
+    if (plc.handles(url)) return plc.fetch(request);
     // 常駐の agent が自分で出す MCP の口 (127.0.0.1、段 5 S4) は本物に通す
     if (url.hostname === LOOPBACK_HOST) return realFetch(input, init);
     unhandled.push(request.url);
@@ -76,6 +82,7 @@ export function createHeadlessWorld(): HeadlessWorld {
     unhandled,
     dispose: () => {
       globalThis.fetch = realFetch;
+      setDidResolver(null);
       for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
     },
   };

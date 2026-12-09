@@ -1,5 +1,5 @@
 import type { Did } from '@conversensus/shared';
-import { currentDid, getAgent } from './client';
+import { agentToRead, currentDid, getAgent } from './client';
 
 /**
  * 表示してよい画像の形式 (security review M3)。**他人が書いた property が MIME を決める**ので、
@@ -100,7 +100,9 @@ export async function fetchRemoteBlob(
   // **他の経路へは落ちない** (#333)。以前は PDS の `/blob/<did>/<cid>` を試していたが、
   // そういう endpoint は PDS に無く (常に 404)、PDS の URL が `/` で終わると `//blob/` にも
   // なっていた。由来の誤りなどの本当の原因を 404 で隠すだけだった
-  const res = await getAgent().api.com.atproto.sync.getBlob({ did, cid });
+  // 他の PDS の blob は、その DID の PDS から取る (#342 R1)
+  const reader = await agentToRead(did);
+  const res = await reader.api.com.atproto.sync.getBlob({ did, cid });
   if (!res.success) {
     throw new Error(`Failed to resolve blob ${cid} from ${did}`);
   }

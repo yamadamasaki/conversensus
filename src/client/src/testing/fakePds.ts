@@ -32,6 +32,11 @@ export type FakePds = {
   handles: (url: URL) => boolean;
   fetch: (request: Request) => Promise<Response>;
   addAccount: (account: FakeAccount) => void;
+  /**
+   * この PDS のアカウントの DID 文書 (無ければ undefined)。PDS の向け先はこの PDS を指す。
+   * 本物では plc.directory が持つもので、偽の PLC (`fakePlc.ts`) がこれを配る
+   */
+  didDocument: (did: Did) => object | undefined;
   /** 以後この DID の書き込みを、読み手から隠す (冒頭の注を参照) */
   withhold: (did: Did) => void;
   /** 隠していた書き込みを公開し、以後は即時に公開する */
@@ -311,6 +316,21 @@ export function createFakePds(serviceUrl: string): FakePds {
     rejected: () => [...rejected],
     addAccount: (account) => {
       accounts.set(account.did, account);
+    },
+    didDocument: (did) => {
+      const account = accounts.get(did);
+      if (!account) return undefined;
+      return {
+        id: did,
+        alsoKnownAs: [`at://${account.handle}`],
+        service: [
+          {
+            id: '#atproto_pds',
+            type: 'AtprotoPersonalDataServer',
+            serviceEndpoint: origin,
+          },
+        ],
+      };
     },
     withhold: (did) => {
       if (!withheld.has(did)) withheld.set(did, []);

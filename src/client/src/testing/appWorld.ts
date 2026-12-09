@@ -39,7 +39,7 @@ import {
   IN_MEMORY,
 } from '@conversensus/shared/src/store/bunSqliteDriver';
 import { setLocalBackend } from '../api';
-import { logout, setAuthBackend } from '../atproto/client';
+import { logout, setAuthBackend, setDidResolver } from '../atproto/client';
 import { passwordAuth } from '../atproto/passwordAuth';
 import { setLiveChannelFactory } from '../hooks/useLiveChannel';
 import type { LocalBackend } from '../local/backend';
@@ -47,6 +47,7 @@ import { broadcastingBackend } from '../local/localChanges';
 import { storeBackend } from '../local/storeBackend';
 import { FakeLiveChannel } from './fakeLiveChannel';
 import { createFakePds, type FakePds } from './fakePds';
+import { createFakePlc } from './fakePlc';
 
 /** 偽の PDS の origin。パスワードの認証 (`passwordAuth`) をここへ向ける */
 export const PDS_ORIGIN = 'http://localhost:2583';
@@ -105,6 +106,9 @@ export async function createAppWorld(): Promise<AppWorld> {
   // WebSocket を開かない。偽の PDS は firehose を持たない
   const live = new FakeLiveChannel();
   setLiveChannelFactory(() => live);
+  // 他の actor の repo は DID 文書が指す PDS へ読みに行く (#342 R1)
+  const plc = createFakePlc([pds]);
+  setDidResolver(null);
   const unhandled: string[] = [];
   const devices = new Map<string, Device>();
   let current: Device | null = null;
@@ -116,6 +120,7 @@ export async function createAppWorld(): Promise<AppWorld> {
     const url = new URL(request.url);
     // ローカル正典は fetch を通らない (`storeBackend`)。ここに来たら HTTP の既定が漏れている
     if (pds.handles(url)) return pds.fetch(request);
+    if (plc.handles(url)) return plc.fetch(request);
     unhandled.push(request.url);
     return new Response('appWorld: unhandled', { status: 599 });
   }) as typeof fetch;
@@ -165,6 +170,7 @@ export async function createAppWorld(): Promise<AppWorld> {
       localStorage.clear();
       replaceHash('');
       globalThis.fetch = realFetch;
+      setDidResolver(null);
       setLocalBackend(null);
       setAuthBackend(null);
       setLiveChannelFactory(null);
