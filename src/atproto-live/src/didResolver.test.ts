@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import type { Did } from '@conversensus/shared';
 import fc from 'fast-check';
 import {
   createDidResolver,
+  type Did,
+  type DidSummary,
   didDocumentUrl,
+  pdsUrlsOf,
   summarizeDidDocument,
 } from './didResolver';
 
@@ -160,5 +162,31 @@ describe('createDidResolver', () => {
     const w = world(() => Response.json({}));
     expect(await w.resolve('genesis' as Did)).toBeNull();
     expect(w.calls).toEqual([]);
+  });
+});
+
+describe('pdsUrlsOf', () => {
+  test('DID たちの PDS を重複なしで返し、分からない DID は落とす', async () => {
+    const table: Record<Did, DidSummary | null> = {
+      'did:plc:alice': { pds: 'http://pds1', claimedHandle: null },
+      'did:plc:bob': { pds: 'http://pds1', claimedHandle: null },
+      'did:plc:carol': { pds: 'http://pds2', claimedHandle: null },
+      'did:plc:gone': null,
+    };
+    const asked: Did[] = [];
+    const resolve = async (did: Did) => {
+      asked.push(did);
+      return table[did] ?? null;
+    };
+    const urls = await pdsUrlsOf(resolve, [
+      'did:plc:alice',
+      'did:plc:bob',
+      'did:plc:carol',
+      'did:plc:gone',
+      'did:plc:alice',
+    ]);
+    expect(urls.sort()).toEqual(['http://pds1', 'http://pds2']);
+    // 同じ DID は 1 回だけ引く
+    expect(asked.filter((d) => d === 'did:plc:alice')).toHaveLength(1);
   });
 });

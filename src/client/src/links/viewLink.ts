@@ -22,13 +22,13 @@
  * 取り違えない (`parseViewHash` は null を返す)。
  */
 
+import { isDidString } from '@conversensus/atproto-live';
 import {
   type Did,
   type GraphViewAddress,
   GraphViewAddressSchema,
   HEAD_CUT,
 } from '@conversensus/shared';
-import { isDidString } from '../atproto/didResolver';
 
 /** view のリンクの fragment の頭 */
 export const VIEW_HASH_PREFIX = '#/v/';

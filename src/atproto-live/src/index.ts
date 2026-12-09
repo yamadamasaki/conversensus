@@ -5,9 +5,22 @@
  * 経路 (`startLiveSync` の `run`) を持っていること。合図の鍵 (`LiveChannel` の `keysOf`) も使う側が決める。
  *
  * 3 層: フレームを解く (`firehose`) → PDS に繋いで合図を配る (`LiveChannel`) → 合図で取りに行く
- * (`startLiveSync`)
+ * (`startLiveSync`)。繋ぐ先の PDS は参加者の DID から引く (`didResolver`、#342)
  */
 
+export {
+  createDidResolver,
+  DID_RESOLUTION_TTL_MS,
+  type Did,
+  type DidResolver,
+  type DidResolverDeps,
+  type DidSummary,
+  didDocumentUrl,
+  isDidString,
+  PLC_DIRECTORY_URL,
+  pdsUrlsOf,
+  summarizeDidDocument,
+} from './didResolver';
 export {
   type CommitPath,
   decodeFirehoseFrame,

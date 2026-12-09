@@ -18,8 +18,8 @@
  * ようにする**ためである (hook は具体のモジュールを直接束ねているので単体で触れない)。
  */
 
+import { isDidString } from '@conversensus/atproto-live';
 import type { Did } from '@conversensus/shared';
-import { isDidString } from '../atproto/didResolver';
 import { messages } from '../i18n/messages';
 
 export type PlanInvitationsDeps = {

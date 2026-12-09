@@ -101,7 +101,7 @@ scope は `atproto transition:generic`。
 | R | 状態 |
 | --- | --- |
 | R0 | **実機待ち** (利用者)。手順は `user-test-environment.md` §5.14 |
-| R1 | 済。`didResolver.ts`・`agentToRead` (client.ts)。偽の PLC (`testing/fakePlc.ts`) |
+| R1 | 済。`didResolver.ts` (#310 で `src/atproto-live` へ移した)・`agentToRead` (client.ts)。偽の PLC (`testing/fakePlc.ts`) |
 | R2 | 済。招待の入力に DID も入れられる (開発用の 2 台目の PDS のハンドルは 1 台目から引けないため) |
 | R3 | 済。DID 文書の `alsoKnownAs` を自分たちの PDS で引き直して確かめる。開発環境では carol は DID で出る |
 | R4・R4b | 済。数えるのは**合図にならなかったフレーム** (書き込みの量ではない)。上限 300/分、控えの期限 1 時間 |
