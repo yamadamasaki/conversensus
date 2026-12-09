@@ -4,12 +4,14 @@ data/
 data-*/
 .env
 infra/pds/.env
+infra/pds/.env.pds2
 infra/pds/certs/
 src/client/.env.local
 .omc
 src/client/.vite/
 .claude/settings.local.json
 infra/pds/pds-data
+infra/pds/pds2-data
 .gitnexus
 /playwright-report/
 /test-results/

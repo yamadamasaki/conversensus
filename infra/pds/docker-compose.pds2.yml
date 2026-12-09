@@ -1,0 +1,31 @@
+# 2 台目の開発用 PDS (#342: PDS をまたぐ共同作業を手元で試す)
+#
+# 起動: cd infra/pds && docker compose -f docker-compose.pds2.yml -p pds2 up -d
+#
+# - **ホストの :3001 で公開する。**PDS_HOSTNAME=localhost の PDS は自分を `http://localhost:<PDS_PORT>` と
+#   名乗り、アカウントの DID 文書もそこを指す (1 台目の :3000 と同じ理由。OAuth が直接届く必要がある)
+# - **ハンドルは `.pds2.test`。**1 台目は `.test`。1 台目は自分のドメインのハンドルを自分の DB でしか
+#   引かないので、`carol.pds2.test` は 1 台目からは解決できない。ログインと招待は DID で行う
+#   (user-test-environment.md §5.14)
+# - Caddy (https) は付けない。1 台目の Caddy は使っていない
+services:
+  pds:
+    # 1 台目 (docker-compose.yml) と同じ版にそろえる
+    image: ghcr.io/bluesky-social/pds:0.4.5051
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./pds2-data:/pds
+    env_file:
+      - .env.pds2
+    environment:
+      PDS_DATA_DIRECTORY: /pds
+      PDS_BLOBSTORE_DISK_LOCATION: /pds/blocks
+      PDS_PORT: "3001"
+      PDS_SERVICE_HANDLE_DOMAINS: ".pds2.test"
+      # 1 台目と区別する (どちらも既定は did:web:localhost)
+      PDS_SERVICE_DID: "did:web:localhost%3A3001"
+      PDS_DID_PLC_URL: https://plc.directory
+      PDS_CRAWLERS: ""
+      PDS_DEV_MODE: "true"

@@ -615,6 +615,35 @@ template graph の種類の node・edge に言語ごとの名前 (`label:<言語
 - ほかの参加者の画面には関わらない (端末ごとの好み)
 - 検索は今までどおり system を探さない
 
+### 5.14 別の PDS の人と共同作業する (#342)
+
+2 台目の開発用 PDS (:3001) を立て、そこのアカウント carol と、1 台目 (:3000) の alice が一緒に書く。
+計画は `deepse/plans/refine-342-cross-pds.md`。
+
+```shell
+cd infra/pds
+bash setup.sh .env.pds2                                       # 初回だけ。秘密を作る
+docker compose -f docker-compose.pds2.yml -p pds2 up -d       # :3001
+curl -s http://localhost:3001/xrpc/_health
+```
+
+| ハンドル | DID | パスワード |
+| --- | --- | --- |
+| `carol.pds2.test` | `did:plc:i2n3rfytkyfc2s7gccs7zeip` | `devpassword123` |
+
+アカウントを足すときは、`.env.pds2` の管理者パスワードで招待コードを作り `createAccount` する
+(1 台目と同じ手順。URL を :3001 に、ハンドルを `.pds2.test` にする)。
+
+**⚠️ carol はハンドルではなく DID でログインし、DID で招待する。**アプリはハンドルの解決を 1 台目に頼むが、
+1 台目は自分のドメイン (`.test`) のハンドルしか引けず、`carol.pds2.test` を解決できない
+(本番では各 PDS が `https://<handle>/.well-known/atproto-did` で答えるので起きない)。
+DID 文書は plc.directory にあり、carol の PDS (`http://localhost:3001`) を指している。
+
+```shell
+# carol 側 (別の origin)
+cd src/client && bunx vite --port 5176 --strictPort   # 127.0.0.1:5176
+```
+
 ## 6. 2 台目 (device B) を同じマシンで動かす
 
 remote 同期の検証では, 「別端末が PDS 経由で受け取れるか」を見たいことがある. step3 Phase 2
