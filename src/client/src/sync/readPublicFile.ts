@@ -11,8 +11,8 @@
  *   op は自分で読まないと欠ける (`collectParticipantBatches` の `includeDeparted`)
  * - branch の op-log は、開くときに同じ名簿で集める。1 度読んだ File は覚えておく (Q4: 開いた時に読むだけ)
  *
- * 読む先は今は自分たちの PDS だけである (Q2)。名簿は他の PDS の参加者を無効とするので、PDS をまたぐ
- * 読み取りは #342 で扱う。
+ * 参加者が別々の PDS にいても読める (#342 R5)。各 repo はその DID の PDS へ読みに行く (`agentToRead`)。
+ * #432 の時点 (自分たちの PDS だけ、計画 Q2) の制限は外れた。
  */
 
 import {
