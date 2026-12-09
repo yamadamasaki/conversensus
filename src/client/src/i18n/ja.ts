@@ -329,7 +329,6 @@ export const ja = {
       issuerNotInvited: '発行者が招待されていない',
       targetNotInRoster: '対象が名簿にいない',
       targetAlreadyParticipating: '対象は既に参加者',
-      targetForeignPds: '対象が別の PDS のアカウント',
       duplicateGenesis: '起点が二重',
       rosterNotEmpty: 'まだ参加している人がいる',
       noGenesis: '起点がまだ見えていない',
@@ -657,7 +656,8 @@ export const ja = {
     notFound: (handle: string) => `${handle} は見つからない`,
     self: (handle: string) => `${handle} は自分自身である`,
     alreadyParticipating: (handle: string) => `${handle} は既に参加している`,
-    foreignPds: (handle: string) => `${handle} は別の PDS のアカウントである`,
+    unreachable: (handle: string) =>
+      `${handle} の PDS が分からない (DID 文書を引けない)`,
   },
   imageErrors: {
     notImage: (mime: string) => `画像ではないので追加できません (${mime})`,

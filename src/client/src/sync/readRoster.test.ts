@@ -60,7 +60,6 @@ function makeDeps(
       reads.push(repo);
       return repos[repo] ?? [];
     },
-    buildLocalDidPredicate: async () => () => true,
     ...over,
   };
 }
@@ -433,7 +432,6 @@ describe('性質', () => {
               await new Promise((r) => setTimeout(r, delays[i] ?? 0));
               return repos[repo] ?? [];
             },
-            buildLocalDidPredicate: async () => () => true,
           };
           const r = await readRoster(deps, { fileId: FILE, seed: A });
           expect([...r.participation.participating].sort()).toEqual([A, B, C]);

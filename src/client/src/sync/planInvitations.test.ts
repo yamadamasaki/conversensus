@@ -5,7 +5,10 @@ import { planInvitations } from './planInvitations';
 
 const A = 'did:plc:alice' as Did;
 const B = 'did:plc:bob' as Did;
+/** 別の PDS にいるが、ハンドルは引ける人 */
 const FOREIGN = 'did:plc:elsewhere' as Did;
+/** DID 文書を引けない (PDS が分からない) 人 */
+const LOST = 'did:plc:lost' as Did;
 /** 依頼を出す本人。**名簿の誰でもない** — 自分自身の判定だけを別に試すため */
 const ME = 'did:plc:me' as Did;
 
@@ -13,6 +16,7 @@ const DIRECTORY: Record<string, Did> = {
   'alice.test': A,
   'bob.test': B,
   'far.away': FOREIGN,
+  'lost.example': LOST,
 };
 
 function makeDeps(over: Partial<PlanInvitationsDeps> = {}) {
@@ -22,7 +26,7 @@ function makeDeps(over: Partial<PlanInvitationsDeps> = {}) {
       asked.push(handle);
       return DIRECTORY[handle] ?? null;
     },
-    isLocalDid: async (did) => did !== FOREIGN,
+    isReachable: async (did) => did !== LOST,
     isParticipating: () => false,
     viewer: ME,
     ...over,
@@ -71,13 +75,33 @@ describe('planInvitations', () => {
     expect(plan.problems).toEqual(['alice.test は自分自身である']);
   });
 
-  test('別の PDS のアカウントは理由を返す', async () => {
-    // 仕様は他 PDS への依頼を「やらない」ではなく「無効とする」と定めている。
-    // 畳み込みも同じ判定をするが、ここで止めれば理由が画面に出る
+  test('別の PDS のアカウントも依頼先になる (#342)', async () => {
     const { deps } = makeDeps();
-    const plan = await planInvitations(deps, ['far.away']);
+    expect(await planInvitations(deps, ['far.away'])).toEqual({
+      targets: [FOREIGN],
+      problems: [],
+    });
+  });
+
+  test('PDS が分からない人は理由を返す', async () => {
+    // 畳み込みは通すが、相手の repo を読めないので承認が届かない
+    const { deps } = makeDeps();
+    const plan = await planInvitations(deps, ['lost.example']);
     expect(plan.targets).toEqual([]);
-    expect(plan.problems).toEqual(['far.away は別の PDS のアカウントである']);
+    expect(plan.problems).toEqual([
+      'lost.example の PDS が分からない (DID 文書を引けない)',
+    ]);
+  });
+
+  test('ハンドルの代わりに DID を入れられる。DID はハンドルとして引かない', async () => {
+    // ハンドルを引けない相手 (開発用の 2 台目の PDS など) も、DID が分かれば招待できる
+    const { deps, asked } = makeDeps();
+    const plan = await planInvitations(deps, [FOREIGN, 'did:plc:lost']);
+    expect(plan.targets).toEqual([FOREIGN]);
+    expect(plan.problems).toEqual([
+      'did:plc:lost の PDS が分からない (DID 文書を引けない)',
+    ]);
+    expect(asked).toEqual([]);
   });
 
   test('通る分は書く — 1 人の失敗で全員を捨てない', async () => {
@@ -97,12 +121,12 @@ describe('planInvitations', () => {
     const plan = await planInvitations(deps, [
       'nobody.test',
       'alice.test',
-      'far.away',
+      'lost.example',
     ]);
     expect(plan.problems).toEqual([
       'nobody.test は見つからない',
       'alice.test は既に参加している',
-      'far.away は別の PDS のアカウントである',
+      'lost.example の PDS が分からない (DID 文書を引けない)',
     ]);
   });
 

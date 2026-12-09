@@ -166,8 +166,7 @@ function report(batches: JudgmentBatch[]) {
     console.log('⚠️ 起点が無い。この File では依頼が 1 件残らず捨てられる\n');
   }
 
-  // 他 PDS の判定はここでは行えないので、すべて自 PDS とみなして畳む
-  const participation = foldParticipation(batches, { isLocalDid: () => true });
+  const participation = foldParticipation(batches);
   console.log(
     `参加中: ${[...participation.participating].join(', ') || '(なし)'}`,
   );
@@ -224,8 +223,6 @@ async function seedRead(fileId: string, seedName: string) {
           .filter((e) => e.fileId === fileId)
           .map((e) => e.batch);
       },
-      // 他 PDS の判定はここでは行えないので、すべて自 PDS とみなす (平ら読みと同じ)
-      buildLocalDidPredicate: async () => () => true,
     },
     { fileId: fileId as FileId, seed, passes },
   );

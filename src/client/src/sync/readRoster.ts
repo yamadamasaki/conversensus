@@ -28,7 +28,6 @@
  */
 
 import {
-  collectInviteTargets,
   type Did,
   didFromActor,
   type FileId,
@@ -41,10 +40,6 @@ import {
 export type ReadRosterDeps = {
   /** その repo の、その File の判断ログを読む */
   fetchJudgments: (fileId: FileId, repo: Did) => Promise<JudgmentBatch[]>;
-  /** 招待先の DID の PDS 所属をまとめて解決し、同期の述語にする */
-  buildLocalDidPredicate: (
-    dids: Iterable<Did>,
-  ) => Promise<(did: Did) => boolean>;
 };
 
 export type ReadRosterOptions = {
@@ -201,16 +196,11 @@ export async function readRoster(
 
   // 創設者は起点から招待の鎖を辿って決める (H2)。鎖の先がまだ読めていなければ null で、
   // どの起点も採らない — 起点が見えていないときと同じ扱いになる
-  const fold = async (): Promise<Participation> =>
-    foldParticipation(batches, {
-      isLocalDid: await deps.buildLocalDidPredicate(
-        collectInviteTargets(batches),
-      ),
-      founder: findFounder(batches, seed),
-    });
+  const fold = (): Participation =>
+    foldParticipation(batches, { founder: findFounder(batches, seed) });
 
   await readAll([seed]);
-  let participation = await fold();
+  let participation = fold();
 
   // `'converge'` は「広がりが止まるまで」。下の break が必ず効く —
   // 広げる先は読んだ batch に現れた DID だけで、visited は単調に増えるからである
@@ -221,7 +211,7 @@ export async function readRoster(
     if ([...next].every((did) => visited.has(did) || skipped.includes(did)))
       break;
     await readAll(next);
-    participation = await fold();
+    participation = fold();
   }
 
   if (skipped.length > 0)

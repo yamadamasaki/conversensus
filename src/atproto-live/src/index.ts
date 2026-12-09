@@ -16,7 +16,10 @@ export {
   SUBSCRIBE_REPOS_PATH,
 } from './firehose';
 export {
+  createHeavyPdsMemory,
   createWebSocket,
+  HEAVY_PDS_TTL_MS,
+  type HeavyPdsMemory,
   LiveChannel,
   type LiveChannelDeps,
   type LiveHint,
@@ -25,6 +28,8 @@ export {
   RECONNECT_MIN_MS,
   type SocketHandlers,
   type SocketLike,
+  WASTE_WINDOW_MS,
+  WASTED_FRAMES_PER_MINUTE,
 } from './liveChannel';
 export {
   type LiveSync,

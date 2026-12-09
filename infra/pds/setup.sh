@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # ローカル PDS 開発環境のセットアップスクリプト
-# 実行: bash infra/pds/setup.sh
+# 実行: bash infra/pds/setup.sh            (1 台目: .env)
+#       bash infra/pds/setup.sh .env.pds2  (2 台目: docker-compose.pds2.yml が読む, #342)
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/.env"
+ENV_FILE="$SCRIPT_DIR/${1:-.env}"
 
 if [ -f "$ENV_FILE" ]; then
   echo ".env はすでに存在します。上書きしますか? (y/N)"
@@ -39,7 +40,8 @@ echo "管理者パスワード: $ADMIN_PASSWORD"
 echo "(このパスワードはアカウント作成時に使用します)"
 echo ""
 echo "次のコマンドで PDS を起動してください:"
-echo "  cd infra/pds && docker compose up -d"
+echo "  1 台目: cd infra/pds && docker compose up -d"
+echo "  2 台目: cd infra/pds && docker compose -f docker-compose.pds2.yml -p pds2 up -d"
 echo ""
-echo "起動確認:"
+echo "起動確認 (2 台目は :3001):"
 echo "  curl http://localhost:3000/xrpc/com.atproto.server.describeServer"

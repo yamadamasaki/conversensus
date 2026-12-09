@@ -18,7 +18,7 @@ const A = 'did:plc:alice';
 const B = 'did:plc:bob';
 const C = 'did:plc:carol';
 
-const deps = { isLocalDid: () => true };
+const deps = {};
 
 let seq = 0;
 const jb = (did: string, clock: number, ops: JudgmentOp[]): JudgmentBatch => ({
@@ -100,14 +100,11 @@ describe('状態', () => {
     expect(rowOf(rows, C)?.status).toBe('sent');
   });
 
-  test('他 PDS への招待は一覧に載せない', () => {
-    // 名簿に関わったことが一度も無い。承認だけを invalid にするのは、
-    // 「その人が参加しようとした」事実が本人にも招待者にも見えるべきだからである
+  test('捨てられた招待の相手は一覧に載せない', () => {
+    // 参加者でない B の招待は捨てられ、C は名簿に関わったことが一度も無い。承認だけを invalid に
+    // するのは、「その人が参加しようとした」事実が本人にも招待者にも見えるべきだからである
     const rows = rosterRows(
-      foldParticipation(
-        [jb(A, 1, [genesis()]), jb(A, 2, [invite('did:plc:elsewhere')])],
-        { isLocalDid: (d) => d !== 'did:plc:elsewhere' },
-      ),
+      foldParticipation([jb(A, 1, [genesis()]), jb(B, 2, [invite(C)])]),
       A,
     );
     expect(rows.map((r) => r.did)).toEqual([A]);

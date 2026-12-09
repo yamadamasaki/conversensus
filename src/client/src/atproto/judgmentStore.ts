@@ -19,7 +19,6 @@ import type { ReadRosterOptions, ReadRosterResult } from '../sync/readRoster';
 import { readRoster } from '../sync/readRoster';
 import { batchRkey } from './batchRkey';
 import { judgments } from './collections';
-import { buildLocalDidPredicate } from './identity';
 import {
   isJudgmentRecordValue,
   judgmentToRecord,
@@ -103,7 +102,6 @@ export function loadRoster(
   return readRoster(
     {
       fetchJudgments: (fileId, repo) => fetchJudgments(fileId, repo),
-      buildLocalDidPredicate: (dids) => buildLocalDidPredicate(dids),
     },
     options,
   );

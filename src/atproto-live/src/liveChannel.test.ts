@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { encode, Tagged } from 'cborg';
 import type { FirehoseCommit } from './firehose';
-import { LiveChannel, type LiveHint, type SocketHandlers } from './liveChannel';
+import {
+  createHeavyPdsMemory,
+  LiveChannel,
+  type LiveChannelDeps,
+  type LiveHint,
+  type SocketHandlers,
+} from './liveChannel';
 
 const PDS = 'https://pds.example';
 /** 合図を出す collection (使う側が決めるもの。試験では 1 つ) */
@@ -37,12 +43,17 @@ afterEach(() => {
   for (const stop of stops.splice(0)) stop();
 });
 
-function setup(initiallyActive = true) {
+function setup(
+  initiallyActive = true,
+  over: Partial<LiveChannelDeps<string>> = {},
+) {
   const sockets: FakeSocket[] = [];
   let active = initiallyActive;
   let onActivity = () => {};
   const channel = new LiveChannel<string>({
     pdsUrls: [PDS],
+    // テストごとに新しい控え (既定はタブに 1 つで、テストをまたいで残る)
+    heavyPds: createHeavyPdsMemory(),
     keysOf,
     createSocket: (url, handlers) => {
       const socket: FakeSocket = { url, handlers, closed: false };
@@ -60,6 +71,7 @@ function setup(initiallyActive = true) {
     },
     reconnectMinMs: 5,
     reconnectMaxMs: 20,
+    ...over,
   });
   const hints: LiveHint<string>[] = [];
   channel.onHint((hint) => hints.push(hint));
@@ -167,5 +179,111 @@ describe('LiveChannel (#252・#310)', () => {
     sockets[0]?.handlers.onClose();
     await wait(10);
     expect(sockets).toHaveLength(1);
+  });
+});
+
+const PDS2 = 'https://pds2.example';
+const firehoseOf = (pds: string) =>
+  `${pds.replace('https:', 'wss:')}/xrpc/com.atproto.sync.subscribeRepos`;
+
+describe('繋ぐ先を替える (#342 R4)', () => {
+  test('増えた PDS には繋ぎ、既にある接続は繋ぎ直さない', () => {
+    const { channel, sockets } = setup();
+    sockets[0]?.handlers.onOpen();
+    channel.setPdsUrls([PDS, PDS2]);
+    expect(sockets.map((s) => s.url)).toEqual([
+      firehoseOf(PDS),
+      firehoseOf(PDS2),
+    ]);
+    expect(sockets[0]?.closed).toBe(false);
+  });
+
+  test('無くなった PDS は切り、繋ぎ直さない', async () => {
+    const { channel, sockets } = setup();
+    channel.setPdsUrls([PDS, PDS2]);
+    channel.setPdsUrls([PDS2]);
+    expect(sockets[0]?.closed).toBe(true);
+    sockets[0]?.handlers.onClose();
+    await wait(10);
+    expect(sockets).toHaveLength(2);
+  });
+
+  test('見ていない間に足した PDS は、見たときに繋ぐ', () => {
+    const { channel, sockets, setActive } = setup(false);
+    channel.setPdsUrls([PDS, PDS2]);
+    expect(sockets).toHaveLength(0);
+    setActive(true);
+    expect(sockets).toHaveLength(2);
+  });
+});
+
+describe('流れの太い PDS を落とす (#342 R4b, Q3)', () => {
+  const LIMIT = 3;
+  const noise = () => commitFrame(['app.bsky.feed.post/x']);
+
+  function heavySetup() {
+    let clock = 0;
+    const heavyPds = createHeavyPdsMemory({ now: () => clock, ttlMs: 1000 });
+    const world = setup(true, {
+      pdsUrls: [PDS, PDS2],
+      wastedFramesPerMinute: LIMIT,
+      heavyPds,
+      now: () => clock,
+    });
+    for (const s of world.sockets) s.handlers.onOpen();
+    world.hints.length = 0;
+    return {
+      ...world,
+      heavyPds,
+      advance: (ms: number) => {
+        clock += ms;
+      },
+    };
+  }
+
+  test('1 分に上限を超えて捨てたら、その PDS だけを切って知らせる', () => {
+    const { channel, sockets, hints } = heavySetup();
+    for (let i = 0; i < LIMIT; i++) sockets[0]?.handlers.onMessage(noise());
+    expect(sockets[0]?.closed).toBe(false);
+    sockets[0]?.handlers.onMessage(noise());
+    expect(sockets[0]?.closed).toBe(true);
+    expect(sockets[1]?.closed).toBe(false);
+    expect(channel.isConnected()).toBe(true);
+    expect(hints).toEqual([{ key: null }]);
+  });
+
+  test('合図になるフレームは数えない (活発な小さな PDS を落とさない)', () => {
+    const { sockets } = heavySetup();
+    for (let i = 0; i < LIMIT * 10; i++)
+      sockets[0]?.handlers.onMessage(commitFrame([`${HINTED}/doc1:${i}`]));
+    expect(sockets[0]?.closed).toBe(false);
+  });
+
+  test('窓が変われば数え直す (ゆっくり捨てる PDS は落とさない)', () => {
+    const { sockets, advance } = heavySetup();
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < LIMIT; i++) sockets[0]?.handlers.onMessage(noise());
+      advance(60_000);
+    }
+    expect(sockets[0]?.closed).toBe(false);
+  });
+
+  test('太いと覚えた PDS には繋ぎ直さず、流れを作り直しても繋がない', async () => {
+    const { sockets, heavyPds } = heavySetup();
+    for (let i = 0; i <= LIMIT; i++) sockets[0]?.handlers.onMessage(noise());
+    sockets[0]?.handlers.onClose();
+    await wait(10);
+    expect(sockets).toHaveLength(2);
+
+    const again = setup(true, { pdsUrls: [PDS, PDS2], heavyPds });
+    expect(again.sockets.map((s) => s.url)).toEqual([firehoseOf(PDS2)]);
+  });
+
+  test('期限が過ぎたら繋いで測り直す', () => {
+    const { heavyPds, sockets, advance } = heavySetup();
+    for (let i = 0; i <= LIMIT; i++) sockets[0]?.handlers.onMessage(noise());
+    advance(1000);
+    const again = setup(true, { pdsUrls: [PDS], heavyPds });
+    expect(again.sockets.map((s) => s.url)).toEqual([firehoseOf(PDS)]);
   });
 });

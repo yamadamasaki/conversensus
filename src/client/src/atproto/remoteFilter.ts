@@ -64,7 +64,7 @@ import {
  * - 入力の順序を保つ。
  *
  * @param myDid この端末がログインしている DID。**省略できない** — 既定値を持たせると、
- *   配線を忘れた瞬間に他 actor の op-log が自分の repo へ流れ出す (`isLocalDid` と同じ判断)
+ *   配線を忘れた瞬間に他 actor の op-log が自分の repo へ流れ出す
  */
 export function filterBatchesForRemote(
   batches: readonly Batch[],

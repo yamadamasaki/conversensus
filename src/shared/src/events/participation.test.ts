@@ -15,9 +15,7 @@ const B = 'did:plc:bob';
 const C = 'did:plc:carol';
 const FOREIGN = 'did:plc:elsewhere';
 
-/** この PDS に属する DID。仕様は他 PDS のアカウントの招待を「無効とする」 */
-const LOCAL = new Set([A, B, C]);
-const deps = { isLocalDid: (did: string) => LOCAL.has(did) };
+const deps = {};
 
 let seq = 0;
 const bid = () =>
@@ -119,15 +117,18 @@ describe('招待と承認', () => {
     expect(reasons(r)).toEqual(['issuerNotParticipating']);
   });
 
-  test('他 PDS の DID への招待は捨てられる', () => {
-    // 仕様は「やらない」ではなく**「無効とする」**と定めているので、
-    // UI の入力チェックではなく pre 条件である
+  test('別の PDS の DID も招待でき、承認すれば参加者になる (#342)', () => {
+    // step2 は「無効とする」と定めて pre 条件で捨てていた。連合で規則ごと外した
     const r = foldParticipation(
-      [jb(A, 1, [genesis()]), jb(A, 2, [invite(FOREIGN)])],
+      [
+        jb(A, 1, [genesis()]),
+        jb(A, 2, [invite(FOREIGN)]),
+        jb(FOREIGN, 3, [accept(A)]),
+      ],
       deps,
     );
-    expect(reasons(r)).toEqual(['targetForeignPds']);
-    expect(r.invited.size).toBe(0);
+    expect(reasons(r)).toEqual([]);
+    expect(r.participating.has(FOREIGN)).toBe(true);
   });
 
   test('既に参加している actor への招待は捨てられる', () => {

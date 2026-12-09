@@ -4,9 +4,12 @@
  * 仕様: `deepse/requirements/spec/participation.md`
  * 「依頼相手が見つからなかったり, すでに参加中であったりする場合には, その旨をダイアログで知らせる」
  *
- * **書いても畳み込みが捨てるものを書かない。**見つからないハンドル、既に参加している人、
- * 別の PDS のアカウントは、判断ログに書いたところで pre 条件で落ちる。捨てられると
- * 分かっているものを書かず、その場で理由を返す。
+ * **書いても畳み込みが捨てるもの・届かないものを書かない。**見つからないハンドル・既に参加している人は
+ * 判断ログに書いたところで pre 条件で落ちる。PDS が分からない DID は、書いても相手の repo を読めない。
+ * それらを書かず、その場で理由を返す。
+ *
+ * **ハンドルの代わりに DID も入れられる** (#342)。ハンドルを引けない相手 (開発用の 2 台目の PDS、
+ * 自分の PDS がハンドルを引けない場合) でも DID が分かれば招待できる。
  *
  * **通る分は書く。**5 人中 1 人が見つからないときに 4 人分を捨てると打ち直しになる。
  * 仕分けであって、可否の判定ではない。
@@ -16,13 +19,17 @@
  */
 
 import type { Did } from '@conversensus/shared';
+import { isDidString } from '../atproto/didResolver';
 import { messages } from '../i18n/messages';
 
 export type PlanInvitationsDeps = {
   /** ハンドル名から DID を引く。解決できなければ `null` */
   resolveHandle: (handle: string) => Promise<Did | null>;
-  /** その DID がこの PDS に属するか */
-  isLocalDid: (did: Did) => Promise<boolean>;
+  /**
+   * その DID の PDS が分かるか (DID 文書を引けるか)。#342 で「この PDS に属するか」から替えた —
+   * 別の PDS の人も招待できるが、PDS が分からなければその人の repo を読めない
+   */
+  isReachable: (did: Did) => Promise<boolean>;
   /** その DID が既に参加者か。名簿から見る (ネットワークは要らない) */
   isParticipating: (did: Did) => boolean;
   /**
@@ -51,7 +58,11 @@ export async function planInvitations(
   const unique = [...new Set(handles.map((h) => h.trim()).filter(Boolean))];
   const resolved = await Promise.all(
     unique.map(
-      async (handle) => [handle, await deps.resolveHandle(handle)] as const,
+      async (handle) =>
+        [
+          handle,
+          isDidString(handle) ? handle : await deps.resolveHandle(handle),
+        ] as const,
     ),
   );
 
@@ -71,11 +82,9 @@ export async function planInvitations(
       problems.push(messages().participation.alreadyParticipating(handle));
       continue;
     }
-    if (!(await deps.isLocalDid(did))) {
-      // 仕様は他 PDS のアカウントへの依頼を「やらない」ではなく**「無効とする」**と
-      // 定めている。畳み込みも同じ判定をする (`targetForeignPds`) が、
-      // ここで止めれば「なぜ相手が一覧に出ないのか」が画面に出る
-      problems.push(messages().participation.foreignPds(handle));
+    if (!(await deps.isReachable(did))) {
+      // 畳み込みは通すが、相手の repo を読めないので承認が届かない。ここで止めれば理由が画面に出る
+      problems.push(messages().participation.unreachable(handle));
       continue;
     }
     // **既に依頼済でも通す。**参加コードの再発行は正当な操作で、畳み込みも

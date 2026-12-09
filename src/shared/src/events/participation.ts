@@ -105,8 +105,6 @@ export type RejectReason =
   | 'targetNotInRoster'
   /** 招待の対象が既に参加者である */
   | 'targetAlreadyParticipating'
-  /** 被招待者の DID がこの PDS に属さない (仕様は「無効とする」と定める) */
-  | 'targetForeignPds'
   /** この File の genesis は既に出ている */
   | 'duplicateGenesis'
   /** 引き取ろうとしたが, まだ誰かが参加している */
@@ -169,15 +167,13 @@ export type Participation = {
   founder?: Did;
 };
 
+/**
+ * 畳み込みに渡すもの。
+ *
+ * **招待の対象の PDS は問わない** (#342 Q2)。step2 は他の PDS のアカウントの招待を「無効とする」と定め、
+ * ここで `isLocalDid` を pre 条件にしていた (`spec-step2.md`)。連合では外した。
+ */
 export type FoldParticipationDeps = {
-  /**
-   * その DID がこの PDS に属するか。
-   *
-   * **省略可能にしていない。**仕様は他 PDS のアカウントの招待を「やらない」ではなく
-   * **「無効とする」**と定めている (`spec-step2.md`) ので、これは UI の入力チェックでは
-   * なく pre 条件の一部である。既定値を持たせると、配線を忘れた瞬間に検証が消える。
-   */
-  isLocalDid: (did: Did) => boolean;
   /**
    * File の創設者 (`findFounder`)。**渡したら、創設者の起点 (genesis) だけを採る**。
    * `null` は「まだ分からない」で、どの起点も採らない (起点が見えていないのと同じ扱い)。
@@ -197,7 +193,7 @@ export type FoldParticipationDeps = {
  */
 export function foldParticipation(
   batches: readonly JudgmentBatch[],
-  { isLocalDid, founder }: FoldParticipationDeps,
+  { founder }: FoldParticipationDeps = {},
 ): Participation {
   const participating = new Set<Did>();
   const invited = new Map<Did, Did>();
@@ -259,10 +255,6 @@ export function foldParticipation(
         case 'participation.invite':
           if (!participating.has(issuer)) {
             reject('issuerNotParticipating');
-            break;
-          }
-          if (!isLocalDid(op.target)) {
-            reject('targetForeignPds');
             break;
           }
           if (participating.has(op.target)) {
@@ -426,26 +418,6 @@ export function hasEverParticipated(
   return (participation.history.get(did) ?? []).some(
     (e) => e.kind === 'genesis' || e.kind === 'accept' || e.kind === 'reopen',
   );
-}
-
-/**
- * 判断 batch 列に現れる**招待先の DID** を集める。
- *
- * `foldParticipation` の `isLocalDid` は**同期**の述語である。「その DID がこの PDS に
- * 属するか」の判定はネットワークを伴うので、畳み込みの中では待てない。そこで
- * **畳む前にまとめて解決しておく**ための材料をここで取り出す。
- *
- * 畳み込みを同期に保つのは、それが決定論の土台だからである — 非同期にすると、
- * 「あらゆる配送順で同じ名簿になる」の検証に解決の順序まで入り込む。
- */
-export function collectInviteTargets(
-  batches: readonly JudgmentBatch[],
-): Set<Did> {
-  const targets = new Set<Did>();
-  for (const batch of batches)
-    for (const op of batch.ops)
-      if (op.kind === 'participation.invite') targets.add(op.target);
-  return targets;
 }
 
 /**

@@ -28,18 +28,13 @@ import {
   GraphViewAddressSchema,
   HEAD_CUT,
 } from '@conversensus/shared';
+import { isDidString } from '../atproto/didResolver';
 
 /** view のリンクの fragment の頭 */
 export const VIEW_HASH_PREFIX = '#/v/';
 
 const PARAM = { at: 'at', node: 'n', edge: 'e', by: 'by' } as const;
 const AT_SEPARATOR = '@';
-
-/**
- * DID の形 (`did:<method>:<id>`, W3C DID Core の構文)。**外から来た値なので検める** — 名簿の起点として
- * PDS への問い合わせに使う
- */
-const DID_PATTERN = /^did:[a-z0-9]+:[A-Za-z0-9._:%-]+$/;
 
 /** リンクに載せるもの。アドレスの他に、リンクを渡した人 (#432) */
 export type ViewLink = {
@@ -152,6 +147,7 @@ export function parseViewLink(hash: string): ViewLink | null {
   const by = params.get(PARAM.by);
   return {
     address: parsed.data,
-    by: by !== null && DID_PATTERN.test(by) ? by : null,
+    // **外から来た値なので検める** — 名簿の起点として PDS への問い合わせに使う
+    by: by !== null && isDidString(by) ? by : null,
   };
 }

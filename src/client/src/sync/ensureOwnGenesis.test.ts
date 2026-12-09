@@ -147,7 +147,7 @@ describe('ensureOwnGenesis', () => {
       invite(ACTOR, 7, BOB),
       invite(ACTOR, 8, BOB),
     ];
-    const before = foldParticipation(known, { isLocalDid: () => true });
+    const before = foldParticipation(known);
     expect(before.invited.size).toBe(0);
     expect(before.rejected.map((r) => r.reason)).toEqual([
       'issuerNotParticipating',
@@ -158,9 +158,7 @@ describe('ensureOwnGenesis', () => {
     const { deps, written } = makeDeps();
     expect(await ensureOwnGenesis(deps, F1, known)).toBe(true);
 
-    const after = foldParticipation([...known, ...written], {
-      isLocalDid: () => true,
-    });
+    const after = foldParticipation([...known, ...written]);
     expect(after.participating.has(ALICE)).toBe(true);
     expect(after.invited.get(BOB)).toBe(ALICE);
     expect(after.rejected).toEqual([]);

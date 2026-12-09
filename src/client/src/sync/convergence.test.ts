@@ -55,7 +55,7 @@ function projectionAt(
   batches: readonly Batch[],
   viewer: Did,
 ) {
-  const p = foldParticipation(judgments, { isLocalDid: () => true });
+  const p = foldParticipation(judgments);
   const mine = batches.filter((b) => didFromActor(b.actor) === viewer);
   const others = filterByParticipation(
     p,
@@ -326,7 +326,7 @@ describe('多アクタの収束 (step2 Phase 2 S7)', () => {
         (jSeeds, gSeeds, author, at, op) => {
           const judgments = buildJ(jSeeds as [Did, number, JudgmentOp[]][]);
           const batches = buildG(gSeeds as [Did, number, Op[]][]);
-          const p = foldParticipation(judgments, { isLocalDid: () => true });
+          const p = foldParticipation(judgments);
 
           // 前提: その actor はその時点で参加していない。**自分自身は除く** —
           // ローカル正典にフィルタはかからないので、命題の対象外である
@@ -346,7 +346,7 @@ describe('多アクタの収束 (step2 Phase 2 S7)', () => {
     fc.assert(
       fc.property(judgmentLog, fc.integer(), (jSeeds, s) => {
         const judgments = buildJ(jSeeds as [Did, number, JudgmentOp[]][]);
-        const deps = { isLocalDid: () => true };
+        const deps = {};
         const one = foldParticipation(judgments, deps);
         const other = foldParticipation(shuffled(judgments, s).reverse(), deps);
         expect([...one.participating].sort()).toEqual(

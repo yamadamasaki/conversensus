@@ -37,8 +37,7 @@ const revoke = (target: string): JudgmentOp => ({
 const resign = (): JudgmentOp => ({ kind: 'participation.resign' });
 const reopen = (): JudgmentOp => ({ kind: 'participation.reopen' });
 
-const fold = (batches: JudgmentBatch[]) =>
-  foldParticipation(batches, { isLocalDid: () => true });
+const fold = (batches: JudgmentBatch[]) => foldParticipation(batches);
 
 describe('rejoinObligation', () => {
   test('初参加には義務が無い — 取りこぼしようがない', () => {

@@ -82,7 +82,7 @@ import { useFileSheetOperations } from './hooks/useFileSheetOperations';
 import { useFolders } from './hooks/useFolders';
 import { useGraphPanels } from './hooks/useGraphPanels';
 import { NO_GROUP_ABILITY } from './hooks/useGroupNodes';
-import { useLiveChannel } from './hooks/useLiveChannel';
+import { useLiveChannel, useLivePdsUrls } from './hooks/useLiveChannel';
 import { useLocalOnlyCount } from './hooks/useLocalOnlyCount';
 import { useMergerSnapshot } from './hooks/useMergerSnapshot';
 import { useNoticeInbox } from './hooks/useNoticeInbox';
@@ -359,6 +359,8 @@ export default function App() {
     // 未ログインの編集を出し直すか訊くときに見せる (FPR 前 L-1)
     accountLabel: atprotoSession?.handle,
   });
+  // 同期した File の参加者の PDS にも繋ぐ (#342 R4)
+  useLivePdsUrls(live, fileOps.rosterDids);
 
   /**
    * File を開いたら、まだ決着していない fork を op-log から出す (step3 Phase 6 S6-1b)。
