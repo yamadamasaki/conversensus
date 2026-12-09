@@ -26,11 +26,8 @@ import type {
 } from '@conversensus/shared';
 import { didFromActor } from '@conversensus/shared';
 import { useCallback, useRef, useState } from 'react';
-import {
-  handleLabels,
-  isDidOnThisPds,
-  resolveHandle,
-} from '../atproto/identity';
+import { isDidReachable } from '../atproto/client';
+import { handleLabels, resolveHandle } from '../atproto/identity';
 import { loadRoster, putJudgment } from '../atproto/judgmentStore';
 import { fileNameLabels, remoteFileRef } from '../atproto/remoteFileName';
 import type { LabelResolver } from '../display/labelCache';
@@ -231,9 +228,9 @@ export function useParticipation({
    * なので、1 人ずつ batch にすると clock が人数分進み、判断ログが依頼のたびに
    * 膨らむ。畳み込みは 1 batch の中の op を順に見るので、まとめても結果は変わらない。
    *
-   * **書く前に確かめる。**見つからないハンドル、既に参加している人、別の PDS の
-   * アカウントは、書いても畳み込みが捨てる。捨てられると分かっているものを書かず、
-   * その場で理由を返す (仕様「その旨をダイアログで知らせる」)。
+   * **書く前に確かめる。**見つからないハンドル・既に参加している人は書いても畳み込みが捨て、
+   * PDS が分からない DID は書いても相手の repo を読めない。それらを書かず、
+   * その場で理由を返す (仕様「その旨をダイアログで知らせる」)。別の PDS の人も招待できる (#342)
    *
    * **通る分は書く。**5 人中 1 人が見つからないときに 4 人分を捨てると、
    * 打ち直しになる。通った分を書いて、通らなかった分だけを知らせる。
@@ -244,7 +241,7 @@ export function useParticipation({
       const { targets, problems } = await planInvitations(
         {
           resolveHandle,
-          isLocalDid: isDidOnThisPds,
+          isReachable: isDidReachable,
           isParticipating: (did) =>
             state.rows.some((r) => r.did === did && r.status === 'accepted'),
           viewer,

@@ -320,7 +320,6 @@ export const en: Messages = {
       issuerNotInvited: 'the issuer was not invited',
       targetNotInRoster: 'the target is not in the list',
       targetAlreadyParticipating: 'the target is already a participant',
-      targetForeignPds: 'the target is an account on another PDS',
       duplicateGenesis: 'the origin is duplicated',
       rosterNotEmpty: 'someone is still participating',
       noGenesis: 'the origin is not visible yet',
@@ -657,7 +656,8 @@ export const en: Messages = {
     self: (handle: string) => `${handle} is yourself`,
     alreadyParticipating: (handle: string) =>
       `${handle} is already participating`,
-    foreignPds: (handle: string) => `${handle} is an account on another PDS`,
+    unreachable: (handle: string) =>
+      `cannot find the PDS of ${handle} (its DID document cannot be fetched)`,
   },
   imageErrors: {
     notImage: (mime: string) =>

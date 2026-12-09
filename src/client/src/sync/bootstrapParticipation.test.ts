@@ -108,10 +108,7 @@ describe('bootstrapParticipation', () => {
     const { deps, written } = makeDeps();
     await bootstrapParticipation(deps);
 
-    const roster = foldParticipation(
-      written.map((w) => w.batch),
-      { isLocalDid: () => true },
-    );
+    const roster = foldParticipation(written.map((w) => w.batch));
     expect([...roster.participating]).toEqual([ALICE]);
     expect(roster.rejected).toEqual([]);
   });

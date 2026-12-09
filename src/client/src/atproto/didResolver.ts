@@ -30,6 +30,14 @@ const DID_WEB_DOCUMENT_PATH = '/.well-known/did.json';
 /** did:web が指してよいもの: ホスト名と、あればポート */
 const DID_WEB_HOST = /^[A-Za-z0-9.-]+(:\d+)?$/;
 
+/** DID の書式 (`did:<method>:<id>`, W3C DID Core の構文) */
+const DID_PATTERN = /^did:[a-z0-9]+:[A-Za-z0-9._:%-]+$/;
+
+/** DID の書式か。ハンドルの代わりに DID を入れられる所 (招待・リンク) が使う */
+export function isDidString(value: string): value is Did {
+  return DID_PATTERN.test(value);
+}
+
 /** DID 文書のうち、conversensus が使う所 */
 export type DidSummary = {
   /** repo を持つ PDS の URL */

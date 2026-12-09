@@ -49,7 +49,7 @@ const eventsOf = (
   batches: JudgmentBatch[],
   did: Did,
 ): readonly ParticipationEvent[] =>
-  foldParticipation(batches, { isLocalDid: () => true }).history.get(did) ?? [];
+  foldParticipation(batches).history.get(did) ?? [];
 
 describe('participationRounds', () => {
   test('依頼のみ (依頼中)', () => {

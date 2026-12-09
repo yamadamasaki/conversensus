@@ -115,6 +115,11 @@ export async function agentToRead(repo: Did): Promise<Agent> {
   return reader;
 }
 
+/** その DID の PDS が分かるか (DID 文書を引けるか)。招待の前に確かめる */
+export async function isDidReachable(did: Did): Promise<boolean> {
+  return (await resolveDid(did)) !== null;
+}
+
 /** DID 文書が名乗るハンドル (確かめていない。`identity.ts` が逆引きで確かめる) */
 export async function claimedHandleOf(did: Did): Promise<string | null> {
   return (await resolveDid(did))?.claimedHandle ?? null;
