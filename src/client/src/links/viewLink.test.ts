@@ -116,6 +116,7 @@ describe('viewHash / parseViewHash', () => {
     ['壊れた %', `#/v/%E0%A4%A/${SHEET}`],
     ['seq の無い at', `#/v/${FILE}/${SHEET}?at=alice`],
     ['seq が数でない at', `#/v/${FILE}/${SHEET}?at=alice@x`],
+    ['seq が 0 の at (seq は 1 から)', `#/v/${FILE}/${SHEET}?at=alice@0`],
     ['actor の無い at', `#/v/${FILE}/${SHEET}?at=@3`],
     ['形の違う強調', `#/v/${FILE}/${SHEET}?n=not-a-uuid`],
   ])('view のリンクでなければ null: %s', (_, hash) => {
@@ -169,7 +170,11 @@ describe('リンクを渡した人 by (#432)', () => {
   test('by はアドレスを変えない (性質): 切断面・強調・branch と並んでも', () => {
     const cut = fc.oneof(
       fc.constant(HEAD_CUT),
-      fc.dictionary(fc.constantFrom('did:plc:a', 'did:web:x.y#d'), fc.nat()),
+      fc.dictionary(
+        fc.constantFrom('did:plc:a', 'did:web:x.y#d'),
+        // seq は 1 から (VersionVectorSchema)。0 は読めない切断面で、往復の対象の外
+        fc.integer({ min: 1, max: 1_000_000 }),
+      ),
     );
     fc.assert(
       fc.property(

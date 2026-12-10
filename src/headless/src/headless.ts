@@ -335,6 +335,15 @@ export class Headless {
   }
 
   /**
+   * File の創設者 (名簿の founder)。genesis に載った画像はその repo にある (#333)。分からなければ undefined
+   */
+  async founder(fileId: FileId): Promise<Did | undefined> {
+    const { roster } = this.requireConnection();
+    const { participation } = await roster.read(fileId);
+    return participation.founder ?? undefined;
+  }
+
+  /**
    * 自分が agent であると宣言する (設計 agent-actor.md D2)。operator はハンドル名か DID で受ける。
    * 宣言を置き換える (前の宣言は残らない)。operator が App の参加者一覧で認めると「裏付けあり」になる
    */

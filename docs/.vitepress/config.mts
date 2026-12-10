@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, type MarkdownEnv } from 'vitepress';
 
 /**
@@ -9,6 +11,8 @@ import { defineConfig, type MarkdownEnv } from 'vitepress';
  *   言語の切り替えは URL の先頭で言語を見分けるので、rewrites で付け替える
  * - 図は原稿からの相対パス (`../images/ja/…`) のまま。Vite が原稿の場所から解決する
  * - 図を撮るスクリプト (`shots/`) はサイトに含めない
+ * - `cskg/` は CS KnowledgeGraph から作った文書 (#433)。手で書かず、リリースごとに export_markdown で
+ *   作り直す (`deepse/architecture/release-procedure.md`)。目次はディレクトリの中身から作る
  */
 
 type Chapters = readonly (readonly [page: string, title: string])[];
@@ -50,6 +54,57 @@ function introSidebar(base: string, heading: string, chapters: Chapters) {
   };
 }
 
+/** CS KnowledgeGraph の文書の置き場所 (原稿のディレクトリと URL の両方。`isCskgSource` も同じ名前を見る) */
+const CSKG_DIR = 'cskg';
+const CSKG_INDEX = 'index';
+const MARKDOWN_EXTENSION = '.md';
+
+/**
+ * CS KnowledgeGraph の文書の目次。export_markdown が書いた文書を並べるだけなので、Sheet を足しても
+ * ここは変えない。題は文書の `# ` の行、順は front matter の `order` (start node の `markdown.frontmatter`
+ * に書く。無ければ後ろ) → 題。`index` (目次の文書) は見出しの link にする
+ */
+function cskgSidebar() {
+  const dir = join(import.meta.dirname, '..', CSKG_DIR);
+  let names: string[];
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(MARKDOWN_EXTENSION));
+  } catch {
+    return {};
+  }
+  const pages = names
+    .map((name) => {
+      const text = readFileSync(join(dir, name), 'utf8');
+      const frontmatter = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
+      const order = frontmatter.match(/^order:\s*(\d+)\s*$/m)?.[1];
+      return {
+        page: name.slice(0, -MARKDOWN_EXTENSION.length),
+        title: text.match(/^# (.+)$/m)?.[1]?.trim() ?? name,
+        order: order === undefined ? Number.POSITIVE_INFINITY : Number(order),
+      };
+    })
+    .filter((p) => p.page !== CSKG_INDEX)
+    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+  const base = `/${CSKG_DIR}/`;
+  return {
+    [base]: [
+      {
+        text: 'CS KnowledgeGraph',
+        link: base,
+        items: pages.map(({ page, title }) => ({
+          text: title,
+          link: `${base}${page}`,
+        })),
+      },
+    ],
+  };
+}
+
+/** CS KnowledgeGraph の文書か (原稿の path で見る) */
+function isCskgSource(env: MarkdownEnv): boolean {
+  return /[\\/]cskg[\\/]/.test(env.path);
+}
+
 /**
  * 注記 (`> [!NOTE]`) の見出しの日本語。VitePress の `markdown.container` の見出しは
  * **サイト全体で 1 組**しか持てないので、既定 (英語) のまま作らせ、英語の原稿以外では
@@ -85,6 +140,17 @@ export default defineConfig({
             token.meta.title = titles[1];
         }
       });
+      // CS KnowledgeGraph の文書は graph の本文 (他の参加者が書いた文) から作る。Vue の template として
+      // 読ませない (`{{ }}` を式として評価させない) ため、ページ全体を v-pre で包む
+      md.core.ruler.push('cskg-v-pre', (state) => {
+        if (!isCskgSource(state.env as MarkdownEnv)) return;
+        const open = new state.Token('html_block', '', 0);
+        open.content = '<div v-pre>\n';
+        const close = new state.Token('html_block', '', 0);
+        close.content = '</div>\n';
+        state.tokens.unshift(open);
+        state.tokens.push(close);
+      });
     },
   },
   rewrites: {
@@ -98,9 +164,13 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: '入門', link: '/intro/' },
+          { text: 'CS KnowledgeGraph', link: `/${CSKG_DIR}/` },
           { text: 'アプリを開く', link: 'https://app.conversensus.site/' },
         ],
-        sidebar: introSidebar('/intro/', 'Conversensus 入門', INTRO_JA),
+        sidebar: {
+          ...introSidebar('/intro/', 'Conversensus 入門', INTRO_JA),
+          ...cskgSidebar(),
+        },
         outline: { label: 'このページの内容' },
         docFooter: { prev: '前へ', next: '次へ' },
         langMenuLabel: '言語',

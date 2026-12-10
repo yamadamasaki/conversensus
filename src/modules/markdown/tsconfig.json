@@ -1,0 +1,10 @@
+{
+  /* graph → markdown の module (#348、計画 refine-348-graph-to-markdown.md)。芯 (木を作る・書く) は shared の上の
+     純粋な関数だが、headless の口 (markdownHeadless.ts) が headless を読むので、依頼の module と同じく
+     client の単体テストと同じ設定で見る */
+  "extends": "../../client/tsconfig.test.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo"
+  },
+  "include": ["src", "../../client/src/vite-env.d.ts"]
+}

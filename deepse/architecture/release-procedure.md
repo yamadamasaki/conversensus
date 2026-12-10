@@ -21,6 +21,13 @@
   - 何を書くかは, 前の tag からの commit と issue から拾う (`git log --oneline v<前の版>..main`)。
     既存の node は `read_node` (近傍) と `search` で探してから書き足す — 同じものを 2 つ作らない
   - 書き終えたら export を `deepse/knowledge-graph/CS KnowledgeGraph.conversensus` に置き, 準備の branch に commit する
+  - 文書のサイトの CS KnowledgeGraph (`docs/cskg/`, #433) を作り直す。書くのは agent
+    - `docs/cskg/` を空にしてから, 本番の MCP の `export_markdown` に CS KnowledgeGraph の fileId と
+      `docs/cskg/` の絶対 path を渡す (export_markdown は上書きするだけなので, 消えた・名前の変わった Sheet の文書が残らないように)
+    - 文書になるのは start node (property `markdown.document` に文書の名前) を持つ Sheet だけ。Sheet を足したら
+      start node も置く。目次の順は start node の `markdown.frontmatter` の `order: <数>`
+    - 返事に `could not fetch image` があれば, その画像の link は壊れている。原因を見てから進む
+    - `bun run docs:build` が通ることを確かめ, 準備の branch に commit する
 
 ## リリース作業
 

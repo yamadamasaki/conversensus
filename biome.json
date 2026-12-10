@@ -50,6 +50,8 @@
 										"group": [
 											"@conversensus/request",
 											"@conversensus/request/**",
+											"@conversensus/markdown",
+											"@conversensus/markdown/**",
 											"**/modules/**"
 										],
 										"message": "core (shared・client・headless) は module を import しない。module を使うかは入口 (src/client/src/main.tsx・src/headless/src/mcp.ts) が決める (計画 node-actions-request-module.md §3.2・N4・B4)"

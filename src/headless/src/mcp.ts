@@ -15,6 +15,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { MARKDOWN_HEADLESS_MODULE } from '@conversensus/markdown/src/markdownHeadless';
 import { REQUEST_HEADLESS_MODULE } from '@conversensus/request/src/requestHeadless';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { DEFAULT_DATA_DIR, DEFAULT_PDS_URL, OAUTH_FILE } from './cli';
@@ -26,6 +27,7 @@ import { oauthLoopback } from './oauthLoopback';
 /** この入口が使う module */
 export const HEADLESS_MODULES: readonly HeadlessModule[] = [
   REQUEST_HEADLESS_MODULE,
+  MARKDOWN_HEADLESS_MODULE,
 ];
 
 /** 引数から置き場所と PDS を読む (`--data <dir>`、`--pds <url>`) */
