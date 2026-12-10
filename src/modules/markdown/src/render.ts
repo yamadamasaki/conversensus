@@ -7,7 +7,7 @@
  * - `heading`: 本文の 1 行目を見出しに、残りを本文に。深さは見出しの入れ子で 1 つずつ下がる (最大 6)
  * - `paragraph`: 本文をそのまま (本文はもともと markdown)
  * - `list`: 本文の後に、子孫を入れ子の箇条書きにする
- * - `image`: 画像の URL が分かれば `![題](URL)`、分からなければ段落
+ * - `image`: 画像の URL が分かれば `![題](URL)` と、その下に残りの本文。分からなければ段落
  * - 関連: 中身の後に `- <edge の label> → [題](link)`。link が無い (先がどの文書にも無い) ものは書かない
  * - Sheet の参照の node: その Sheet の文書が分かれば、題をその文書への link にする
  *
@@ -140,9 +140,18 @@ export function renderMarkdown(
         childLevel = level + 1;
         break;
       }
-      case 'image':
-        out.push(`${tag}\n${imageOf(node) ?? contentOf(node)}`);
+      case 'image': {
+        // 画像の題は 1 行目 (alt)。残りの本文は説明として画像の下に置く
+        const image = imageOf(node);
+        if (image === undefined) {
+          out.push(`${tag}\n${contentOf(node)}`);
+          break;
+        }
+        out.push(`${tag}\n${image}`);
+        const caption = bodyOf(contentOf(node));
+        if (caption) out.push(caption);
         break;
+      }
       case 'paragraph':
       case 'list':
         out.push(`${tag}\n${contentOf(node)}`);

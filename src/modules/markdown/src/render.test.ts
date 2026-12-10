@@ -159,6 +159,21 @@ describe('renderMarkdown', () => {
     expect(render(nodes)).toContain('<a id="img"></a>\n図 1');
   });
 
+  test('image: 1 行目は alt、残りの本文は画像の下の説明', () => {
+    const nodes: NodeSpec[] = [
+      startNode(),
+      {
+        id: 'img',
+        content: '図 1\n\n説明の文',
+        nodeType: IMAGE_NODE_TYPE,
+        at: [0, 0],
+      },
+    ];
+    expect(render(nodes, [], { imageUrlOf: () => 'images/img.png' })).toContain(
+      '<a id="img"></a>\n![図 1](images/img.png)\n\n説明の文',
+    );
+  });
+
   test('front matter と、題の無い start node は文書の名前', () => {
     const md = render([
       startNode({ [FRONTMATTER_PROPERTY]: 'title: X\norder: 2' }, ''),

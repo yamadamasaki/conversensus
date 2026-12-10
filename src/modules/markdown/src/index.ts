@@ -6,6 +6,7 @@
  */
 
 export * from './exportFile';
+export * from './images';
 export * from './links';
 export * from './mapping';
 export * from './outline';
