@@ -314,7 +314,9 @@ deps は知っている全 actor の項目を持ち、2 人の開発環境でも
 <a id="n-8f8af9ca-990e-46c8-96f4-7e03b7aa30c4"></a>
 **liveChannel (firehose を合図に)**
 
-参加者の PDS の `subscribeRepos` に直接繋ぎ、collection と rkey の中の fileId だけで絞って「この File に書き込みがあった」を配る。中身は今の受信の経路で取る。タブが背後・オフラインのときは切り、繋ぎ直しは間隔を延ばしながら
+参加者の PDS の `subscribeRepos` に直接繋ぎ、collection と rkey の中の fileId だけで絞って「この File に書き込みがあった」を配る。中身は今の受信の経路で取る。タブが背後・オフラインのときは切り、繋ぎ直しは間隔を延ばしながら。
+
+繋ぐ先は自分の PDS と、同期した File の参加者・招待中の人の PDS (`setPdsUrls` で後から足す、v1.8.0 #342)。合図にならなかったフレームを 1 分の窓で数え、300 を超えた PDS (流れの太い PDS) は切って 1 時間覚える。部品は package `@conversensus/atproto-live` (`src/atproto-live`、conversensus を import しない、#310)
 
 - participates-in → [相手の編集が、定期同期を待たずに届く](#n-52001200-1af0-45be-b297-621b53fd4e36)
 
@@ -531,12 +533,12 @@ handle を入れて、その人の PDS で同意する。得たセッション�
 <a id="n-b44e6d0b-add3-49a5-b429-74700ede0fd1"></a>
 **ログイン × security**
 
-app password を 1 つの PDS に固定していた形をやめ、ATProto OAuth で handle から PDS を引く (step3 Phase 2 D7)。ログインできることと招待できる相手の範囲は別の話なので、同じ PDS に限る規則は変えない
+app password を 1 つの PDS に固定していた形をやめ、ATProto OAuth で handle から PDS を引く (step3 Phase 2 D7)。ログインできることと招待できる相手の範囲は別の話として、v1.7.0 までは同じ PDS に限る規則を残した。v1.8.0 (#342) で外した: 別の PDS の参加者の repo は認証無しで読み、handle は自分たちの PDS で確かめ直す
 
 - dimension → [ログイン (自分の PDS に書く権限を得る)](#n-d114f622-5e30-48e7-9fcb-98b42256ea9f)
 - dimension → [security](#n-8f94c3b9-b02c-4c67-9f28-286f9ce318c5)
 - decision → [ATProto OAuth (`@atproto/oauth-client-browser`)](#n-e1b7b74c-6b95-454b-af49-03df5fdec2bc)
-- decision → [handle の解決を自分たちの PDS に頼む・isLocalDid](#n-3c24c067-222d-4a89-8371-a85c4cda5a5b)
+- decision → [handle の解決を自分たちの PDS に頼む・handle を確かめる](#n-3c24c067-222d-4a89-8371-a85c4cda5a5b)
 
 <a id="n-e1b7b74c-6b95-454b-af49-03df5fdec2bc"></a>
 **ATProto OAuth (`@atproto/oauth-client-browser`)**
@@ -554,7 +556,7 @@ scope は `atproto transition:generic`。本番は配信元の `/client-metadata
 <a id="n-0cdfe451-03f9-4ed6-a1c7-747a688a2b34"></a>
 **identity の解決**
 
-handle → DID → PDS を引く。招待できる相手 (同じ PDS か) の判定にも使う
+handle → DID → PDS を引く。DID → PDS は DID 文書から (did:plc は plc.directory、did:web は `/.well-known/did.json`)、ブラウザと headless から直接引き、10 分覚える (`atproto-live` の `didResolver`、v1.8.0 #342)。他の actor の repo は、その DID の PDS へ認証無しで読みに行く (`agentToRead`)。招待の前には「DID 文書を引けるか」だけを確かめる
 
 <a id="n-f52bc536-e178-4e8f-a807-ec2f1ac2d623"></a>
 **identity の解決 × security (利用者の情報を外に出さない)**
@@ -563,7 +565,7 @@ handle の解決を公開サービスに頼むと、誰がどの handle を引�
 
 - dimension → [identity の解決](#n-0cdfe451-03f9-4ed6-a1c7-747a688a2b34)
 - dimension → [security](#n-8f94c3b9-b02c-4c67-9f28-286f9ce318c5)
-- decision → [handle の解決を自分たちの PDS に頼む・isLocalDid](#n-3c24c067-222d-4a89-8371-a85c4cda5a5b)
+- decision → [handle の解決を自分たちの PDS に頼む・handle を確かめる](#n-3c24c067-222d-4a89-8371-a85c4cda5a5b)
 
 <a id="n-b34bf28f-8752-4cdb-a582-f7188b476033"></a>
 **headless の認証 (OAuth loopback / app password)**
@@ -571,9 +573,9 @@ handle の解決を公開サービスに頼むと、誰がどの handle を引�
 対話で使う agent は OAuth の loopback client (ブラウザで一度だけ同意、最長 2 週間)。常駐の agent は app password (取り消すまで失効しない)。DPoP の秘密鍵を含むセッションは置き場所に、持ち主だけが読める権限で置く
 
 <a id="n-3c24c067-222d-4a89-8371-a85c4cda5a5b"></a>
-**handle の解決を自分たちの PDS に頼む・isLocalDid**
+**handle の解決を自分たちの PDS に頼む・handle を確かめる**
 
-handle の解決は Bluesky の公開サービスではなく自分たちの PDS に頼む。招待できるのは同じ PDS の DID に限る (`isLocalDid`)
+handle の解決は Bluesky の公開サービスではなく自分たちの PDS に頼む。別の PDS の人の handle は、DID 文書の `alsoKnownAs` を自分たちの PDS の `resolveHandle` で引き直して確かめ、確かめられなければ DID を出す (他人のドメインを名乗らせない、v1.8.0 #342)。v1.7.0 までは招待できる相手を同じ PDS の DID に限っていた (`isLocalDid`、外した)
 
 <a id="n-a5ae3613-21e8-418b-bd7a-b69578fb27af"></a>
 
@@ -1277,6 +1279,20 @@ module は React Flow も store も触らず、渡された値を読んで Graph
 **入口だけが module を選ぶ (向きは lint で守る)**
 
 module は `src/modules/<名前>` の workspace package。core (shared・client・headless) は module を import せず、使う module は入口が決める — 画面は `main.tsx`、headless は `mcp.ts` (`HEADLESS_MODULES`)。biome の `noRestrictedImports` が向きを機械的に確かめる
+
+- 例 → [**module markdown (graph → markdown)** (v1.8.0、#348)](#n-22ea450a-8907-4b1c-a739-e7c3e399424e)
+
+<a id="n-22ea450a-8907-4b1c-a739-e7c3e399424e"></a>
+**module markdown (graph → markdown)** (v1.8.0、#348)
+
+`src/modules/markdown`。2 段: `deriveOutline` (graph → 文書の木) → `renderMarkdown` (木 → markdown)。
+- 木: group が居場所を決め、edge は group に入っていない node だけを子として引く。2 回目の訪問は link (循環)。対応付けの無いものは start node の `markdown.unmapped` (include / ignore) で
+- 対応付けは property `markdown.block` (node)・`markdown.edge` (edge)、template の既定値 `<templateId>.markdown.*` でも
+- 文書をまたぐ link: この File の trunk の最新を指す Deep Link だけを文書のアンカーに読み替える
+- 入口は headless (`HEADLESS_MODULES`、MCP の export_markdown)。画面の口はまだ無い (#464)
+
+- [計画 refine-348-graph-to-markdown.md](https://github.com/yamadamasaki/conversensus/blob/main/deepse/plans/refine-348-graph-to-markdown.md)
+- [outline.ts](https://github.com/yamadamasaki/conversensus/blob/main/src/modules/markdown/src/outline.ts)
 
 <a id="n-2675c246-860e-47ac-9731-c1a44c18cb2e"></a>
 

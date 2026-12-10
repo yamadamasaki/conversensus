@@ -557,6 +557,7 @@ Claude Code を起動し直し、道具 `accept_invitation` に参加コード�
 前のリリースから CS の構成や振る舞いが変わったときに、リリースの準備として行う。書くのは agent (`conversensus-prod`)、確かめるのは利用者
 
 - refers-to → [本番の MCP Server](#n-0fee5c30-2105-481c-a472-82702ef2bc26)
+- 次に → [**文書のサイトの CS KnowledgeGraph を作り直す** (v1.8.0 から)](#n-d719d0cb-2b5b-4bd9-a3fa-666be4db1e01)
 
 <a id="n-fc4a0241-e794-40c5-9b6c-fa581e125130"></a>
 **agent が本番の File に書き足す**
@@ -581,6 +582,17 @@ Claude Code を起動し直し、道具 `accept_invitation` に参加コード�
 **確認**: 準備の PR に export が入っている
 
 - is-part-of → [**CS Knowledge Graph を更新する** (v1.6.0 から)](#n-67f9fefc-7204-4c7f-95c6-44ebf7727815)
+
+<a id="n-d719d0cb-2b5b-4bd9-a3fa-666be4db1e01"></a>
+**文書のサイトの CS KnowledgeGraph を作り直す** (v1.8.0 から)
+
+**前の状態**: CS KnowledgeGraph を更新し終えた
+
+**操作**: `docs/cskg/` を空にしてから、本番の MCP の `export_markdown` に CS KnowledgeGraph の fileId と `docs/cskg/` の絶対 path を渡す。`bun run docs:build` が通ることを確かめ、準備の branch に commit する
+
+**後の状態**: Sheet ごとの文書 (start node を持つ Sheet だけ、目次は metagraph) と画像がある。返事に `could not fetch image` が無い
+
+- [release-procedure.md](https://github.com/yamadamasaki/conversensus/blob/main/deepse/architecture/release-procedure.md)
 
 <a id="n-353acc54-6ce6-410e-b5bb-bd4cdc78b0e4"></a>
 
