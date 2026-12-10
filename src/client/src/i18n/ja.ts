@@ -184,6 +184,7 @@ export const ja = {
     logout: 'ログアウト',
     login: 'ATProto ログイン',
     guide: '入門を読む',
+    version: (label: string) => `版 ${label}`,
   },
   settings: {
     name: '名前',

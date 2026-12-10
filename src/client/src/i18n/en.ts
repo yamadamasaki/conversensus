@@ -180,6 +180,7 @@ export const en: Messages = {
     logout: 'Log out',
     login: 'Log in with ATProto',
     guide: 'Read the guide',
+    version: (label: string) => `Version ${label}`,
   },
   settings: {
     name: 'Name',

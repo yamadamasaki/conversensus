@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { AlertDialog } from './AlertDialog';
+import { AppVersion } from './AppVersion';
 import { TRUNK_PREFIX } from './atproto';
 import type { RemoteSyncQueue } from './atproto/remoteSyncQueue';
 import { readImportFile } from './files/readImportFile';
@@ -1366,6 +1367,7 @@ export function Sidebar({
         )}
         <GuideLink />
         <LanguageSwitcher />
+        <AppVersion />
       </div>
       {alertState && (
         <AlertDialog
