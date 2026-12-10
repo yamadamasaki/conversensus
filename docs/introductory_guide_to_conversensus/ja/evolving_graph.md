@@ -103,7 +103,7 @@ timeline には version tree が表示され, trunk と branch の分かれ方�
 
 「その時点のグラフを開く」を押すと, 過去のある時点のグラフがタブに表示されます. 過去の時点のグラフは読み取り専用で, 編集することはできません.
 
-header の「この view のリンクを写す」で, いま見ているグラフ (Sheet や branch) へのリンクを OS のクリップボードにコピーできます. このリンクを開くと, conversensus でそのグラフが表示されます.
+header の「この view のリンクを写す」で, いま見ているグラフ (Sheet や branch) へのリンクを OS のクリップボードにコピーできます. このリンクを開くと, conversensus でそのグラフが表示されます. File に参加していない人も, このリンクでグラフを読むだけで開くことができます (「グラフで対話する」参照).
 
 <figure>
 	<img src="../images/ja/evolving_graph-timeline.webp" alt="timeline pane の例">

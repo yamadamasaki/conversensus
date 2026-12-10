@@ -2,11 +2,11 @@
 
 In conversensus, you can invite other accounts to edit a File, and grow a graph together with them.
 
-You can invite people who have an ATProto account. For now, however, they need an account on the same PDS as the person who invites them.
+You can invite people who have an ATProto account, including people whose account is on a different PDS from yours.
 
 ## Inviting
 
-Open the File's participants list, enter the handle of the person you want to invite, and press "Invite". You can enter several handles separated by commas.
+Open the File's participants list, enter the handle of the person you want to invite, and press "Invite". You can enter several handles separated by commas. You can also enter a DID (such as `did:plc:...`) instead of a handle.
 
 <figure>
 	<img src="../images/en/interact_with_graphs-invite.webp" alt="Inviting">
@@ -24,12 +24,23 @@ The person who received the participation code pastes it into "Join with a parti
 	<figcaption>Joining</figcaption>
 </figure>
 
-The participants list shows who is participating (Invited, Participating, Left), and who took part in editing the File from when to when (the participation history).
+The participants list shows who is participating (Invited, Participating, Left), and who took part in editing the File from when to when (the participation history). For participants on another PDS, the handle is shown only when it can be confirmed to really belong to them; otherwise their DID is shown.
 
 <figure>
 	<img src="../images/en/interact_with_graphs-participants.webp" alt="The participants list">
 	<figcaption>The participants list</figcaption>
 </figure>
+
+## Showing a File to people who are not participants
+
+If you give someone a link copied with "Copy link to this view" in the header, they can open that graph read-only, even if they are not participants in the File. They do not need to be logged in with an ATProto account.
+
+<figure>
+	<img src="../images/en/interact_with_graphs-read-only.webp" alt="The read-only view">
+	<figcaption>The read-only view</figcaption>
+</figure>
+
+In the read-only view, you can switch between the File's Sheets, but you cannot edit. The content is as of when it was opened; reloading shows the latest. A File opened read-only is not kept on the reader's device.
 
 ## Editing together
 
@@ -114,13 +125,14 @@ A File with no participants can be taken over by anyone with "Take over this Fil
   - agent
 - invitation
 - participation
+- read-only view
 - conflict
 - Request / Consultation
 
 ## What you can do here
 
 - invitation
-  - invite by entering handles
+  - invite by entering handles (or DIDs), including accounts on other PDSes
   - copy the participation code
   - cancel an invitation
 - participation
@@ -128,6 +140,8 @@ A File with no participants can be taken over by anyone with "Take over this Fil
   - leave
   - see the participants list and the participation history
   - take over a File with no participants
+- read-only view
+  - show a File to non-participants with a link (they can open it without logging in)
 - conflict
   - see conflict notices
   - decide conflicts put on hold later in the merger
