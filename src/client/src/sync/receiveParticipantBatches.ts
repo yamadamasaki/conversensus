@@ -166,7 +166,13 @@ export async function collectParticipantBatches(
   deps: CollectParticipantDeps,
   {
     includeDeparted = false,
+    includes,
   }: {
+    /**
+     * 読む repo を絞る (#470)。省くとすべて。読まなかった repo は `readRepos` にも `unreadable` にも
+     * 入らない — 読まなかっただけで、読めなかったのではない
+     */
+    includes?: (did: Did) => Promise<boolean>;
     /**
      * 離脱した actor の repo も読む (#432)。参加者は離脱した人の参加期間の op を取り込み済みだが、
      * **手元に何も無い人** (参加していない人の読むだけの画面) は、読まないとその op が欠ける。
@@ -194,6 +200,7 @@ export async function collectParticipantBatches(
   };
 
   for (const did of repos) {
+    if (includes && !(await includes(did))) continue;
     let entries: RemoteBatch[];
     try {
       entries = await deps.pullRemoteForFile(fileId, did);
@@ -252,12 +259,15 @@ export async function receiveParticipantBatches(
   participation: Participation,
   viewer: Did,
   deps: ReceiveParticipantDeps,
+  /** 読む repo を絞る (#470、`collectParticipantBatches`)。省くとすべて */
+  includes?: (did: Did) => Promise<boolean>,
 ): Promise<ReceiveParticipantResult> {
   const collected = await collectParticipantBatches(
     fileId,
     participation,
     viewer,
     deps,
+    includes ? { includes } : {},
   );
   const noConflicts: DetectedConflicts = {
     conflicts: [],

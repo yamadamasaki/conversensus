@@ -13,16 +13,20 @@ function fakeLive(connected = true) {
   const listeners = new Set<(h: LiveHint<string>) => void>();
   const live: LiveSignal<string> & {
     connected: boolean;
-    hint: (key: string | null) => void;
+    hint: (
+      key: string | null,
+      origin?: { repo?: string; pds?: string },
+    ) => void;
   } = {
     connected,
     isConnected: () => live.connected,
+    covers: () => live.connected,
     onHint: (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    hint: (key) => {
-      for (const l of listeners) l({ key });
+    hint: (key, origin = {}) => {
+      for (const l of listeners) l({ key, ...origin });
     },
   };
   return live;
@@ -255,5 +259,113 @@ describe('startLiveSync (#310)', () => {
         },
       ),
     );
+  });
+});
+
+/** 契機の出どころ (#470) */
+type Origin = { full: boolean; repos: string[]; pdss: string[] };
+const originOf = (t: SyncTarget<string>): Origin => ({
+  full: t.full,
+  repos: [...t.repos].sort(),
+  pdss: [...t.pdss].sort(),
+});
+
+describe('契機の出どころを渡す (#470)', () => {
+  function originSetup(options: { active?: boolean } = {}) {
+    const origins: Origin[] = [];
+    const world = setup({
+      ...options,
+      run: async (t) => {
+        origins.push(originOf(t));
+      },
+    });
+    return { ...world, origins };
+  }
+
+  test('始めたときは出どころが分からない (full)', async () => {
+    const { origins, sync } = originSetup();
+    await sync.idle();
+    expect(origins).toEqual([{ full: true, repos: [], pdss: [] }]);
+  });
+
+  test('書き込みの合図は書いた repo を、null の合図は繋がりの変わった PDS を渡す', async () => {
+    const { live, origins, sync } = originSetup();
+    await sync.idle();
+    origins.length = 0;
+    live.hint('a', { repo: 'did:plc:bob' });
+    await sync.idle();
+    live.hint(null, { pds: 'https://pds2.example' });
+    await sync.idle();
+    expect(origins).toEqual([
+      { full: false, repos: ['did:plc:bob'], pdss: [] },
+      { full: false, repos: [], pdss: ['https://pds2.example'] },
+    ]);
+  });
+
+  test('出どころを持たない合図は full', async () => {
+    const { live, origins, sync } = originSetup();
+    await sync.idle();
+    origins.length = 0;
+    live.hint('a');
+    await sync.idle();
+    live.hint(null);
+    await sync.idle();
+    expect(origins).toEqual([
+      { full: true, repos: [], pdss: [] },
+      { full: true, repos: [], pdss: [] },
+    ]);
+  });
+
+  test('ポーリングは full ではない (何を読むかは使う側が決める)', async () => {
+    const origins: Origin[] = [];
+    setup({
+      connected: false,
+      pollIntervalMs: 5,
+      run: async (t) => {
+        origins.push(originOf(t));
+      },
+    });
+    await wait(30);
+    expect(origins.length).toBeGreaterThan(2);
+    expect(origins.slice(1).every((o) => !o.full)).toBe(true);
+  });
+
+  test('回してよくなったときは full (見ていない間の合図は来ていない)', async () => {
+    const { origins, sync, setActive } = originSetup();
+    await sync.idle();
+    origins.length = 0;
+    setActive(false);
+    setActive(true);
+    await sync.idle();
+    expect(origins).toEqual([{ full: true, repos: [], pdss: [] }]);
+  });
+
+  test('溜まった出どころはまとめて渡し、渡した後は空にする', async () => {
+    let release = () => {};
+    let first = true;
+    const origins: Origin[] = [];
+    const { live, sync } = setup({
+      run: async (t) => {
+        origins.push(originOf(t));
+        if (!first) return;
+        first = false;
+        await new Promise<void>((r) => {
+          release = r;
+        });
+      },
+    });
+    live.hint('a', { repo: 'did:plc:bob' });
+    live.hint('a', { repo: 'did:plc:carol' });
+    live.hint(null, { pds: 'https://pds2.example' });
+    release();
+    await sync.idle();
+    expect(origins).toEqual([
+      { full: true, repos: [], pdss: [] },
+      {
+        full: false,
+        repos: ['did:plc:bob', 'did:plc:carol'],
+        pdss: ['https://pds2.example'],
+      },
+    ]);
   });
 });

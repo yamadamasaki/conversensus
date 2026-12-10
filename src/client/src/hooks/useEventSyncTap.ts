@@ -23,6 +23,7 @@ import type {
 import { CausalClock } from '@conversensus/shared';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { fetchBatches, pushReceivedBatches } from '../api';
+import { pdsOf } from '../atproto/client';
 import type { RemoteSyncQueue } from '../atproto/remoteSyncQueue';
 import { SYNC_POLL_INTERVAL_MS } from '../config';
 import type { GraphEvent } from '../events/GraphEvent';
@@ -287,7 +288,7 @@ export function useEventSyncTap(
             fetchLocal,
             forkDeps,
             pollIntervalMs,
-            ...(live && { live }),
+            ...(live && { live, pdsOf }),
           })
         : null,
     [

@@ -98,7 +98,7 @@ describe('LiveChannel (#252・#310)', () => {
     expect(channel.isConnected()).toBe(false);
     sockets[0]?.handlers.onOpen();
     expect(channel.isConnected()).toBe(true);
-    expect(hints).toEqual([{ key: null }]);
+    expect(hints).toEqual([{ key: null, pds: PDS }]);
   });
 
   test('使う側の keysOf が返した鍵を合図にする。同じ鍵が 1 つの commit に並んでも合図は 1 つ', () => {
@@ -113,7 +113,11 @@ describe('LiveChannel (#252・#310)', () => {
         `app.bsky.feed.post/3l3qo2vutsw2b`,
       ]),
     );
-    expect(hints).toEqual([{ key: 'doc1' }, { key: 'doc2' }]);
+    // 書いた repo も載せる (受ける側が、その repo だけを読み直せるように、#470)
+    expect(hints).toEqual([
+      { key: 'doc1', repo: 'did:plc:bob' },
+      { key: 'doc2', repo: 'did:plc:bob' },
+    ]);
   });
 
   test('鍵の無い commit (keysOf が空) では合図を出さない', () => {
@@ -130,7 +134,7 @@ describe('LiveChannel (#252・#310)', () => {
     hints.length = 0;
     sockets[0]?.handlers.onClose();
     expect(channel.isConnected()).toBe(false);
-    expect(hints).toEqual([{ key: null }]);
+    expect(hints).toEqual([{ key: null, pds: PDS }]);
 
     await wait(10); // 最初の間隔 (5ms) の後に繋ぎ直す
     expect(sockets).toHaveLength(2);
@@ -156,7 +160,7 @@ describe('LiveChannel (#252・#310)', () => {
     setActive(false);
     expect(sockets[0]?.closed).toBe(true);
     expect(channel.isConnected()).toBe(false);
-    expect(hints).toEqual([{ key: null }]);
+    expect(hints).toEqual([{ key: null, pds: PDS }]);
 
     setActive(true);
     expect(sockets).toHaveLength(2);
@@ -226,7 +230,7 @@ describe('流れの太い PDS を落とす (#342 R4b, Q3)', () => {
     const heavyPds = createHeavyPdsMemory({ now: () => clock, ttlMs: 1000 });
     const world = setup(true, {
       pdsUrls: [PDS, PDS2],
-      wastedFramesPerMinute: LIMIT,
+      wastedFramesPerWindow: LIMIT,
       heavyPds,
       now: () => clock,
     });
@@ -241,15 +245,18 @@ describe('流れの太い PDS を落とす (#342 R4b, Q3)', () => {
     };
   }
 
-  test('1 分に上限を超えて捨てたら、その PDS だけを切って知らせる', () => {
+  test('窓のうちに上限を超えて捨てたら、その PDS だけを切って知らせる', () => {
     const { channel, sockets, hints } = heavySetup();
     for (let i = 0; i < LIMIT; i++) sockets[0]?.handlers.onMessage(noise());
     expect(sockets[0]?.closed).toBe(false);
     sockets[0]?.handlers.onMessage(noise());
     expect(sockets[0]?.closed).toBe(true);
     expect(sockets[1]?.closed).toBe(false);
-    expect(channel.isConnected()).toBe(true);
-    expect(hints).toEqual([{ key: null }]);
+    // 落とした PDS からは合図が来ないので、すべてに繋がっているとは言わない (#470)
+    expect(channel.isConnected()).toBe(false);
+    expect(channel.covers(PDS)).toBe(false);
+    expect(channel.covers(PDS2)).toBe(true);
+    expect(hints).toEqual([{ key: null, pds: PDS }]);
   });
 
   test('合図になるフレームは数えない (活発な小さな PDS を落とさない)', () => {
@@ -285,5 +292,28 @@ describe('流れの太い PDS を落とす (#342 R4b, Q3)', () => {
     advance(1000);
     const again = setup(true, { pdsUrls: [PDS], heavyPds });
     expect(again.sockets.map((s) => s.url)).toEqual([firehoseOf(PDS)]);
+  });
+});
+
+describe('合図の来る PDS (#470)', () => {
+  test('繋ぐべき PDS のすべてに繋がって、初めて繋がっているとする', () => {
+    const { channel, sockets } = setup(true, { pdsUrls: [PDS, PDS2] });
+    sockets[0]?.handlers.onOpen();
+    expect(channel.isConnected()).toBe(false);
+    expect(channel.covers(PDS)).toBe(true);
+    expect(channel.covers(PDS2)).toBe(false);
+    sockets[1]?.handlers.onOpen();
+    expect(channel.isConnected()).toBe(true);
+  });
+
+  test('繋ぐ先が無ければ、繋がっているとしない', () => {
+    const { channel } = setup(true, { pdsUrls: [] });
+    expect(channel.isConnected()).toBe(false);
+  });
+
+  test('URL の書き方の違い (末尾の /) は同じ PDS', () => {
+    const { channel, sockets } = setup();
+    sockets[0]?.handlers.onOpen();
+    expect(channel.covers(`${PDS}/`)).toBe(true);
   });
 });

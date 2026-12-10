@@ -75,7 +75,11 @@ describe('headlessLiveChannel (段 5 S2)', () => {
     const stop = channel.start();
     await until(() => hints.length >= 2);
     expect(channel.isConnected()).toBe(true);
-    expect(hints).toEqual([{ key: null }, { key: FILE }]);
+    // 合図は出どころを持つ: 繋がった PDS と、書いた repo (#470)
+    expect(hints).toEqual([
+      { key: null, pds: pdsUrl },
+      { key: FILE, repo: 'did:plc:alice' },
+    ]);
     stop();
     expect(channel.isConnected()).toBe(false);
   });

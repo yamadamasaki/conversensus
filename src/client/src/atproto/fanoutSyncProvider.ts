@@ -24,6 +24,7 @@ import {
   type SyncProvider,
 } from '../sync/syncProvider';
 import type { RemoteSyncQueue } from './remoteSyncQueue';
+import type { RemoteBatch } from './types';
 
 export type FanoutSyncProviderDeps = {
   /** ローカル正典 (daemon op-log) 側の provider。push の成否が編集フローを支配する */
@@ -79,11 +80,14 @@ export class FanoutSyncProvider implements SyncProvider {
    * push の flush と同じ鎖に載せて直列化する (`Outbox.flush` の多重起動を避ける)。
    * 失敗は握り潰す — 未送信はキューに残り、次の push か手動同期で再送される。
    */
-  async catchUpRemote(): Promise<void> {
+  async catchUpRemote(
+    /** 自分の repo のこのファイル分を読む関数。受信と読みを分け合うときに渡す (#470) */
+    pullOwn?: () => Promise<RemoteBatch[]>,
+  ): Promise<void> {
     const { batches } = await this.local.pull(INITIAL_CURSOR);
     this.remoteFlush = this.remoteFlush.then(async () => {
       await this.remoteQueue
-        .catchUp(batches, this.fileId)
+        .catchUp(batches, this.fileId, pullOwn)
         .then(warnIfNotFlushed, warnRemoteFailure);
     });
     return this.remoteFlush;

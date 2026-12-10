@@ -31,6 +31,7 @@ import {
   pushReceivedBatches,
   renameActor,
 } from '../api';
+import { pdsOf } from '../atproto/client';
 import { listJudgmentFileIds, putJudgment } from '../atproto/judgmentStore';
 import type { RemoteSyncQueue } from '../atproto/remoteSyncQueue';
 import { SYNC_POLL_INTERVAL_MS } from '../config';
@@ -591,7 +592,7 @@ export function useFileSheetOperations({
         appendReceived: deps.pushReceivedBatches,
         fetchLocal: deps.fetchBatches,
         pollIntervalMs: SYNC_POLL_INTERVAL_MS,
-        ...(live && { live }),
+        ...(live && { live, pdsOf }),
         ...(detectNotices && { detectNotices }),
       }),
     [remoteQueue, live, roster, actor, deps, detectNotices],

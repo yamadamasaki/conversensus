@@ -194,3 +194,9 @@ File を一から集める。参加者の同期とは 2 点が違う:
   `outsidePeriod` に数えて落とす
 - 既定 (参加者の同期) では離脱した人の repo を読まない
 - batch の clock は参加の出来事より後にする。同じ clock の batch は参加期間の外と判定される (期間の判定の規則)
+
+## 読む repo を絞る (#470)
+
+`includes` が受けない repo は読まない (`collectParticipantBatches`)。読まなかった repo は `readRepos` にも
+`unreadable` にも入らない — 読まなかっただけで、読めなかったのではない。読めなかった repo として数えると、
+警告が契機ごとに出る。

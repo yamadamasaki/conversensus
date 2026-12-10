@@ -17,6 +17,11 @@ export class FakeLiveChannel implements LiveSignal {
     return this.connected;
   }
 
+  /** 繋がっていれば、どの PDS からも合図が来るとみなす */
+  covers(_pdsUrl: string): boolean {
+    return this.connected;
+  }
+
   onHint(listener: (hint: LiveHint) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -33,8 +38,10 @@ export class FakeLiveChannel implements LiveSignal {
     this.pdsUrls = pdsUrls;
   }
 
-  /** この File に書き込みがあった、と知らせる */
-  hint(key: FileId | null): void {
-    for (const listener of this.listeners) listener({ key });
+  /**
+   * この File に書き込みがあった、と知らせる。出どころ (`repo`・`pds`) を省くと、受ける側は全部を読む
+   */
+  hint(key: FileId | null, origin: { repo?: string; pds?: string } = {}): void {
+    for (const listener of this.listeners) listener({ key, ...origin });
   }
 }

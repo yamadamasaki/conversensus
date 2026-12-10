@@ -21,6 +21,7 @@ import type {
   Actor,
   Batch,
   CausalClock,
+  Did,
   FileId,
   ForkMeta,
   Lamport,
@@ -30,6 +31,7 @@ import type {
 import { didFromActor } from '@conversensus/shared';
 import { FanoutSyncProvider } from '../atproto/fanoutSyncProvider';
 import type { RemoteSyncQueue } from '../atproto/remoteSyncQueue';
+import type { RemoteBatch } from '../atproto/types';
 import { LIVE_SYNC_POLL_INTERVAL_MS } from '../config';
 import type { GraphEvent } from '../events/GraphEvent';
 import { subscribeLocalChanges } from '../local/localChanges';
@@ -46,6 +48,12 @@ import {
   receiveParticipantBatches,
 } from './receiveParticipantBatches';
 import { receiveRemoteBatches } from './receiveRemoteBatches';
+import {
+  ALL_REPOS,
+  type RepoScope,
+  repoScopeOf,
+  scopeIncludes,
+} from './repoScope';
 import type { RosterSource } from './rosterSource';
 import type { SyncProvider } from './syncProvider';
 import type { ForkWriterDeps } from './writeForks';
@@ -91,6 +99,9 @@ export type ReceivedSummary = {
   /** ローカル正典に**新規に**追記された batch 数 */
   appended: number;
 };
+
+/** 読まなかった脚の結果 */
+const NOTHING_RECEIVED: ReceivedSummary = { received: 0, appended: 0 };
 
 /**
  * セッションから外への知らせ。**作り直さずに差し替えられる** (`setListeners`)。
@@ -144,6 +155,11 @@ export type FileSessionDeps = {
   live?: LiveSignal;
   /** 流れに繋がっている間の定期同期の間隔 (ミリ秒)。既定 `LIVE_SYNC_POLL_INTERVAL_MS` */
   livePollIntervalMs?: number;
+  /**
+   * DID の PDS の URL (分からなければ null)。契機ごとに読む repo を絞るのに使う (#470、`repoScopeOf`)。
+   * 省くと PDS の分からない repo として扱う (ポーリングでは読む)
+   */
+  pdsOf?: (did: Did) => Promise<string | null>;
 };
 
 export class FileSession {
@@ -154,6 +170,8 @@ export class FileSession {
   private readonly forkDeps: ForkWriterDeps;
   private listeners: FileSessionListeners = {};
   private runningSync: Promise<void> | null = null;
+  /** 走っているサイクルがすべての repo を読むか。相乗りしてよいかの判断に使う (`syncNow`) */
+  private runningAll = false;
 
   constructor(deps: FileSessionDeps) {
     this.deps = deps;
@@ -223,24 +241,40 @@ export class FileSession {
    *
    * **走っているサイクルがあれば、それに相乗りする** (S4)。契機が 4 つに増えたので、
    * ポーリングと手動と `visibilitychange` が重なる場面が普通に起きる。2 本走らせても
-   * べき等なので壊れないが, 遅い PDS では要求が積み上がる。
+   * べき等なので壊れないが, 遅い PDS では要求が積み上がる。**相乗りするのは、走っている
+   * サイクルがすべての repo を読むとき**か、こちらも絞っているときに限る — 絞ったサイクルに
+   * すべてを読む依頼 (「今すぐ同期」など) が相乗りすると、読まれない repo が残る。
+   *
+   * **読む repo は `scope` で絞る** (#470)。既定はすべて。自分の repo を読まないなら、
+   * 送り漏れの回収 (`catchUpRemote`、自分の repo と突き合わせる) もしない。読むなら、回収と受信で
+   * 1 回の読みを分け合う — 大きな File では 1 回の読みが数十ページになる。
    */
-  syncNow(): Promise<void> {
+  syncNow(scope: RepoScope = ALL_REPOS): Promise<void> {
     const { provider, remoteQueue } = this.deps;
     if (!(provider instanceof FanoutSyncProvider) || !remoteQueue) {
       return Promise.resolve();
     }
     // 走っているサイクルに相乗りする (S4)。契機が 4 つあるので重なりは常態である
-    if (this.runningSync) return this.runningSync;
+    if (this.runningSync && (this.runningAll || !scope.all))
+      return this.runningSync;
+    if (this.runningSync) return this.syncFresh(scope);
 
     const { fileId } = this;
+    const ownDid = didFromActor(this.deps.actor);
+    let ownPull: Promise<RemoteBatch[]> | null = null;
+    // 自分の repo の読みを、回収と受信で 1 回にする
+    const pullOwn = () => {
+      ownPull ??= remoteQueue.pullRemoteForFile(fileId);
+      return ownPull;
+    };
+    const readsOwn = scopeIncludes(scope, ownDid);
     const cycle = Promise.all([
-      provider
-        .catchUpRemote()
+      readsOwn
+        .then((reads) => (reads ? provider.catchUpRemote(pullOwn) : undefined))
         .catch((error) =>
           console.warn('[sync] remote catch-up failed:', error),
         ),
-      this.receiveAll(remoteQueue)
+      this.receiveAll(remoteQueue, scope, pullOwn)
         .then((result) => {
           if (result.appended > 0) {
             console.info(
@@ -266,9 +300,13 @@ export class FileSession {
       // **自分が最新のときだけ外す。**失敗したサイクルを残すと、以後の呼び出しが
       // 同じ失敗を受け取り続ける (`rosterSource` と同じ判断)
       .finally(() => {
-        if (this.runningSync === cycle) this.runningSync = null;
+        if (this.runningSync === cycle) {
+          this.runningSync = null;
+          this.runningAll = false;
+        }
       });
     this.runningSync = cycle;
+    this.runningAll = scope.all;
     return cycle;
   }
 
@@ -283,17 +321,21 @@ export class FileSession {
    */
   private async receiveAll(
     remoteQueue: RemoteSyncQueue,
+    scope: RepoScope,
+    pullOwn: () => Promise<RemoteBatch[]>,
   ): Promise<ReceivedSummary> {
     const { fileId, tap } = this;
     const { roster, trunkFileId, actor, appendReceived, fetchLocal } =
       this.deps;
     // 受信は fanout を通さない (echo ループ回避, §3.3a)。ローカル正典への直書き。
-    const own = await receiveRemoteBatches(fileId, {
-      // 取得はファイル単位 (Phase 7 p7-2)。repo 全体を落として捨てる形を止めた
-      pullRemoteForFile: (id) => remoteQueue.pullRemoteForFile(id),
-      appendReceived,
-      observeRemote: (batches) => tap.observeRemote(batches),
-    });
+    // 取得はファイル単位 (Phase 7 p7-2)。読みは送り漏れの回収と分け合う (#470)
+    const own = (await scopeIncludes(scope, didFromActor(actor)))
+      ? await receiveRemoteBatches(fileId, {
+          pullRemoteForFile: () => pullOwn(),
+          appendReceived,
+          observeRemote: (batches) => tap.observeRemote(batches),
+        })
+      : NOTHING_RECEIVED;
     if (!roster) return own;
 
     // branch は名簿を持たないので trunk の名簿を読む (T7-3)
@@ -351,6 +393,7 @@ export class FileSession {
           pullRemoteForFile: (id, repo) =>
             remoteQueue.pullRemoteForFile(id, repo),
         },
+        scope.all ? {} : { includes: scope.includes },
       );
       const appended =
         collected.batches.length > 0
@@ -379,6 +422,7 @@ export class FileSession {
         appendReceived,
         observeRemote: (batches) => tap.observeRemote(batches),
       },
+      scope.all ? undefined : scope.includes,
     );
     // **0 件では呼ばない。**サイクルは定期的に走るので、空で上書きすると
     // 人が読んでいる通知が消える
@@ -418,9 +462,9 @@ export class FileSession {
    * 契機から回す 1 サイクル (#252・#310)。**走っているサイクルがあれば、その後に新しく回す** —
    * 相乗りする (`syncNow`) と、走っているサイクルが読み終えた後に書かれた分を取りこぼす
    */
-  private async syncFresh(): Promise<void> {
+  private async syncFresh(scope: RepoScope = ALL_REPOS): Promise<void> {
     await this.runningSync?.catch(() => {});
-    await this.syncNow();
+    await this.syncNow(scope);
   }
 
   /**
@@ -442,7 +486,14 @@ export class FileSession {
     const { fileId } = this;
     const sync = startLiveSync<FileId>({
       live: this.deps.live ?? null,
-      run: () => this.syncFresh(),
+      // 契機ごとに読む repo を絞る (#470)
+      run: (target) =>
+        this.syncFresh(
+          repoScopeOf(target, {
+            live: this.deps.live ?? null,
+            pdsOf: this.deps.pdsOf ?? (async () => null),
+          }),
+        ),
       pollIntervalMs: this.deps.pollIntervalMs,
       livePollIntervalMs:
         this.deps.livePollIntervalMs ?? LIVE_SYNC_POLL_INTERVAL_MS,
