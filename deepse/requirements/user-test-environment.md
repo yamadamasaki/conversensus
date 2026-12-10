@@ -963,8 +963,13 @@ b は **いまの main を本番に出してから**使う (§11). 本番の Cad
 | --- | --- | --- |
 | クライアント | `https://app.conversensus.site` | ビルドした静的ファイル. Caddy が `/var/www/conversensus` から配る |
 | PDS | `https://pds.conversensus.site` | ATProto PDS (Docker, `infra/pds/docker-compose.prod.yml`). Caddy が `127.0.0.1:2583` へ渡す |
+| handle | `https://<名前>.pds.conversensus.site` | アカウントの handle。他の PDS が `/.well-known/atproto-did` で handle を確かめに来る. Caddy が on-demand TLS で受けて PDS へ渡す (#472) |
 
 サーバは Hetzner の VPS (`178.105.63.123`, Ubuntu). リポジトリの置き場は `/opt/conversensus`.
+
+DNS は `app`・`pds` に加えて, **`*.pds.conversensus.site` も VPS へ向ける** (#472). 無いと本番の
+アカウントの handle を他の PDS が確かめられず, 別の PDS の参加者の画面では DID で出る.
+証明書は handle ごとに, 初めて使われたときに Caddy が取る (取ってよいかは PDS の `/tls-check` に訊く).
 
 ### 11.1 出し方
 
@@ -992,6 +997,7 @@ workflow がすること (サーバの上で):
 curl -sI https://app.conversensus.site/ | grep -i cross-origin     # COOP と COEP の 2 行が出る
 curl -s https://app.conversensus.site/client-metadata.json          # JSON (OAuth の client_id)
 curl -s https://pds.conversensus.site/xrpc/_health                  # {"version":"..."}
+curl -s https://<名前>.pds.conversensus.site/.well-known/atproto-did  # did:plc:... (handle の確認, #472)
 ```
 
 ブラウザでは `https://app.conversensus.site/` を開き, コンソールで `crossOriginIsolated` が `true`.
