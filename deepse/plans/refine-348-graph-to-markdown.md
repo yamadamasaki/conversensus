@@ -115,7 +115,7 @@ PR #363・#364) に載っている。操作は宣言と純粋な関数で、**Gr
 | M3 | start node を持つ template を module が配る (種別の既定値に `markdown.*`) | 後回し (2026-12-09): CSKG は start node を Sheet ごとに 1 つ手で置けば足りる。種別の既定値 (`<templateId>.markdown.block`) は今の template graph の property でも書ける |
 | M4 | headless の入口 (MCP の道具 `export_markdown`、または script) — 文書と画像をファイルに書き出す | 済。MCP の道具 `export_markdown(fileId, outDir)`、同じファイル名の文書は作らない。画像は `outDir/images/<CID>.<拡張子>` (ラスタ形式だけ、手元の store → 載せた参加者の PDS の順に取る、取れなければ返事で言う)。image node の 1 行目は alt、残りは画像の下の説明 |
 | M5 | 文書をまたぐ link (§2.5) | 済。本番 CSKG の Abstraction と Composition を一緒に通し、互いへの Deep Link がすべて文書の中の link になり、書き出していない Sheet への link だけがアプリの URL のまま残ることを確かめた |
-| M6 | #433 に当てる: CSKG の template に対応付けを入れ、`docs/` に置き、リリースの手順に作り直しを入れる (#433 側で計画) | |
+| M6 | #433 に当てる: CSKG の template に対応付けを入れ、`docs/` に置き、リリースの手順に作り直しを入れる (#433 側で計画) | サイト側は済: `docs/cskg/` (nav「CS KnowledgeGraph」、目次は置いた文書から作る・順は front matter の `order`、graph の本文を Vue の template として読ませないようページを `v-pre` で包む)、リリースの手順に作り直しを足した。metagraph の導出 node も Sheet の文書への link にした (metagraph の Sheet を目次 `index` にする)。対応付けは要らなかった (template は触らない)。残り: 本番 CSKG の各 Sheet に start node を置き、`export_markdown` で書き出して commit |
 | 後 | 画面のボタン (node の操作に「出力」の種類を足す、F3) | |
 
 ## 4. 範囲の外

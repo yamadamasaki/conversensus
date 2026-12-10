@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  DERIVED_FROM_SHEET_PROPERTY,
   type FileId,
   type GraphFile,
   type NodeId,
@@ -136,6 +137,22 @@ describe('文書をまたぐ link (#348 M5)', () => {
     expect(docs['a.md']).toContain('[B の Sheet](b.md)');
     expect(docs['a.md']).toContain('[A 自身](#)');
     expect(docs['a.md']).toContain('<a id="n-nodoc"></a>\n文書の無い Sheet');
+  });
+
+  test('metagraph の導出 node (Sheet そのもの) も、その Sheet の文書への link に', () => {
+    const docs = exportOf(
+      [
+        start('a'),
+        {
+          id: 'derived',
+          content: 'B',
+          at: [0, 0],
+          properties: { [DERIVED_FROM_SHEET_PROPERTY]: SHEET_B },
+        },
+      ],
+      [start('b')],
+    );
+    expect(docs['a.md']).toContain('[B](b.md)');
   });
 
   test('関連の先が同じ Sheet の別の文書にあれば、その文書へ', () => {

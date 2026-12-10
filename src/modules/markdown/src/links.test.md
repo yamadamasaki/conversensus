@@ -9,6 +9,8 @@
   - `n=` が無い、または表に無い node なら、その Sheet の文書へ
   - **そのまま残す**もの: 別の File、branch、過去の時点 (`at=`)、文書の無い Sheet、壊れた形、GitHub の permalink
 - Sheet の参照の node: 題をその Sheet の文書への link に (同じ文書なら `#`)。文書の無い Sheet なら本文のまま
+- metagraph の導出 node (`app.conversensus.derivedFromSheet`、Sheet そのもの) も同じく link に — metagraph の
+  Sheet を目次の文書にすると、各 Sheet の文書へ飛べる (#433 の `index`)
 - 関連の先が同じ Sheet の別の文書にだけあれば、その文書へ。両方にあれば今の文書を先に
 
 ## なぜ

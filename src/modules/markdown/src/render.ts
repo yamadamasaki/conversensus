@@ -9,7 +9,7 @@
  * - `list`: 本文の後に、子孫を入れ子の箇条書きにする
  * - `image`: 画像の URL が分かれば `![題](URL)` と、その下に残りの本文。分からなければ段落
  * - 関連: 中身の後に `- <edge の label> → [題](link)`。link が無い (先がどの文書にも無い) ものは書かない
- * - Sheet の参照の node: その Sheet の文書が分かれば、題をその文書への link にする
+ * - Sheet を指す node (参照の node・metagraph の導出 node): その Sheet の文書が分かれば、題をその文書への link にする
  *
  * 文書をまたぐ link (#348 M5) は書く側が渡す (`hrefOf`・`sheetHrefOf`・`rewrite`、作るのは `links.ts`)。
  * 渡さなければ、この文書の中のアンカーだけを使う。
@@ -17,6 +17,7 @@
  */
 
 import {
+  DERIVED_FROM_SHEET_PROPERTY,
   type GraphNode,
   type NodeId,
   type SheetId,
@@ -75,6 +76,17 @@ function escapeLinkText(text: string): string {
   return text.replace(/([[\]\\])/g, '\\$1');
 }
 
+/** node が指す Sheet: 参照の node (`sheetRef`) と、metagraph の導出 node (Sheet そのものを表す) */
+function sheetPointedBy(node: GraphNode): SheetId | undefined {
+  const derived = node.properties?.[DERIVED_FROM_SHEET_PROPERTY];
+  return (
+    sheetRefOf(node) ??
+    (typeof derived === 'string' && derived !== ''
+      ? (derived as SheetId)
+      : undefined)
+  );
+}
+
 export function renderMarkdown(
   outline: Outline,
   options: RenderOptions = {},
@@ -87,9 +99,9 @@ export function renderMarkdown(
   const titleOfNode = (node: GraphNode): string =>
     titleOf(node.content) || node.id;
 
-  /** node の本文 (書き換え済み)。Sheet の参照の node は、文書が分かれば題をその文書への link に */
+  /** node の本文 (書き換え済み)。Sheet を指す node は、文書が分かれば題をその文書への link に */
   const contentOf = (node: GraphNode): string => {
-    const ref = sheetRefOf(node);
+    const ref = sheetPointedBy(node);
     const href = ref && options.sheetHrefOf?.(ref);
     if (href) return `[${escapeLinkText(titleOfNode(node))}](${href})`;
     return rewrite(node.content).trim();
