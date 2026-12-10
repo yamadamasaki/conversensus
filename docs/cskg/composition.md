@@ -1275,13 +1275,6 @@ module は React Flow も store も触らず、渡された値を読んで Graph
 - specifies → [`NodeModule` と `HeadlessModule`](#n-35367861-068c-4639-ba0e-5f9920750af5)
 - specifies → [入口だけが module を選ぶ (向きは lint で守る)](#n-e0e1ad86-23d2-4d4b-b114-3fd329db828c)
 
-<a id="n-e0e1ad86-23d2-4d4b-b114-3fd329db828c"></a>
-**入口だけが module を選ぶ (向きは lint で守る)**
-
-module は `src/modules/<名前>` の workspace package。core (shared・client・headless) は module を import せず、使う module は入口が決める — 画面は `main.tsx`、headless は `mcp.ts` (`HEADLESS_MODULES`)。biome の `noRestrictedImports` が向きを機械的に確かめる
-
-- 例 → [**module markdown (graph → markdown)** (v1.8.0、#348)](#n-22ea450a-8907-4b1c-a739-e7c3e399424e)
-
 <a id="n-22ea450a-8907-4b1c-a739-e7c3e399424e"></a>
 **module markdown (graph → markdown)** (v1.8.0、#348)
 
@@ -1293,6 +1286,13 @@ module は `src/modules/<名前>` の workspace package。core (shared・client�
 
 - [計画 refine-348-graph-to-markdown.md](https://github.com/yamadamasaki/conversensus/blob/main/deepse/plans/refine-348-graph-to-markdown.md)
 - [outline.ts](https://github.com/yamadamasaki/conversensus/blob/main/src/modules/markdown/src/outline.ts)
+
+<a id="n-e0e1ad86-23d2-4d4b-b114-3fd329db828c"></a>
+**入口だけが module を選ぶ (向きは lint で守る)**
+
+module は `src/modules/<名前>` の workspace package。core (shared・client・headless) は module を import せず、使う module は入口が決める — 画面は `main.tsx`、headless は `mcp.ts` (`HEADLESS_MODULES`)。biome の `noRestrictedImports` が向きを機械的に確かめる
+
+- 例 → [**module markdown (graph → markdown)** (v1.8.0、#348)](#n-22ea450a-8907-4b1c-a739-e7c3e399424e)
 
 <a id="n-2675c246-860e-47ac-9731-c1a44c18cb2e"></a>
 
