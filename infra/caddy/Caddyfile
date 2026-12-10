@@ -1,6 +1,27 @@
 # 本番の配信 (Hetzner VPS)。/etc/caddy/Caddyfile に置く。
 # 手順は deepse/plans/step3-phase2-pwa.md の「S2-7 配信の手順」。
 
+# **handle の subdomain の証明書は、使われたときに取る** (#472)。PDS のアカウントの handle は
+# `<名前>.pds.conversensus.site` で、名前は増える。取ってよいかは PDS に訊く — PDS は自分の
+# アカウントの handle にだけ `/tls-check` で success を返すので、勝手な名前で証明書を取らせない
+{
+    on_demand_tls {
+        ask http://127.0.0.1:2583/tls-check
+    }
+}
+
+# PDS の配信。`pds.conversensus.site` と handle の subdomain で共有する
+(pds) {
+    header Strict-Transport-Security "max-age=31536000"
+
+    # 管理の口 (admin の password で動くもの) は外に出さない。管理はサーバの上から
+    # 127.0.0.1:2583 へ直接 (user-test-environment.md §11.3)
+    @admin path /xrpc/com.atproto.admin.* /xrpc/com.atproto.server.createInviteCode /xrpc/com.atproto.server.createInviteCodes
+    respond @admin 404
+
+    reverse_proxy 127.0.0.1:2583
+}
+
 app.conversensus.site {
     root * /var/www/conversensus
 
@@ -34,12 +55,15 @@ app.conversensus.site {
 # api.conversensus.site (bun のローカルサーバ) は step3 Phase 2 S2-7 で撤去した。
 
 pds.conversensus.site {
-    header Strict-Transport-Security "max-age=31536000"
+    import pds
+}
 
-    # 管理の口 (admin の password で動くもの) は外に出さない。管理はサーバの上から
-    # 127.0.0.1:2583 へ直接 (user-test-environment.md §11.3)
-    @admin path /xrpc/com.atproto.admin.* /xrpc/com.atproto.server.createInviteCode /xrpc/com.atproto.server.createInviteCodes
-    respond @admin 404
-
-    reverse_proxy 127.0.0.1:2583
+# handle の subdomain (#472)。他の PDS は `https://<handle>/.well-known/atproto-did` で handle を
+# 確かめる (PDS が Host を見て DID を返す)。これが無いと、本番のアカウントの handle は他の PDS から
+# 確かめられず、別の PDS の参加者の画面では DID で出る。DNS の `*.pds.conversensus.site` も要る
+*.pds.conversensus.site {
+    tls {
+        on_demand
+    }
+    import pds
 }
