@@ -1099,7 +1099,7 @@ gh release create vX.Y.Z --title "..." --notes-file <説明> --verify-tag
 | v1.5.0 | 2026-11-25 | `5afdd78` | template の仕様補強と動的適用 (種類の見た目・名前の重なり・任意の端の edge・property の型と編集の可否・既定値は読むときに補う・本文の案内、新しい版の知らせと最新の版にする・外す・違反の印)、edge の線種と label の位置を共有する、タブを戻っても表示を保つ、group にカーソルで入れる、graph node の名前を変える口、選んだ edge を一番上に。入門の更新 |
 | v1.6.0 | 2026-12-06 | `48c4f14` | 大きなグラフを扱う道具: node の下の帯 (markdown・画像の fit、group の focus、つながりのダイアログ)、重なりを解く「整える」、自己ループの edge を弧で描く、左サイドバーのツリーを作成順・名前順で並べる、検索の結果を group の中でも中央に、group の中の edge の label が隠れないように、MCP の read_sheet・search・read_node。入門と CS Knowledge Graph の更新 |
 | v1.7.0 | 2026-12-08 | `557c06c` | ふつうの Sheet に、他の Sheet を指す graph node を置く (サイドバーの掴み手を canvas へドラッグ、目次に使う。名前は Sheet から引き、消えた Sheet は破線で示す)、MCP の画像を置く道具 (add_image_node・set_node_image、図のソースを property に残す) と add_node の sheetRef。入門と CS Knowledge Graph の更新 (不変条件・Toulmin・図) |
-| v1.8.0 | | | 別の PDS の人と一緒に書く (別の PDS のアカウントを handle か DID で招待・他の actor の repo を DID の PDS から直接読む・handle は確かめてから出す・合図は参加者の PDS にも繋ぐ)、参加していない人がリンクで読むだけの画面 (ログイン不要、Deep Link の `by`)、左サイドバーに動いている版、MCP の export_markdown (graph → markdown)、近リアルタイム同期の部品を `atproto-live` に切り出す。入門・CS Knowledge Graph の更新と、文書のサイトに CS KnowledgeGraph |
+| v1.8.0 | 2026-12-10 | `65a7b3e` | 別の PDS の人と一緒に書く (別の PDS のアカウントを handle か DID で招待・他の actor の repo を DID の PDS から直接読む・handle は確かめてから出す・合図は参加者の PDS にも繋ぐ)、参加していない人がリンクで読むだけの画面 (ログイン不要、Deep Link の `by`)、左サイドバーに動いている版、MCP の export_markdown (graph → markdown)、近リアルタイム同期の部品を `atproto-live` に切り出す。入門・CS Knowledge Graph の更新と、文書のサイトに CS KnowledgeGraph |
 
 ### 11.4 一度だけの作業 (済んだもの)
 
