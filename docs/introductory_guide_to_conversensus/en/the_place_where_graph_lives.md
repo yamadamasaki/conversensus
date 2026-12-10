@@ -29,6 +29,8 @@ The search box in the left sidebar narrows the list by the names of Files, Sheet
 
 Note that a Folder with contents cannot be deleted, and the last Sheet of a File cannot be deleted.
 
+At the very bottom of the left sidebar, the version of conversensus you are running is shown (for example `Version v1.8.0 (a4b6026)`). The part in parentheses is the commit of the source code for that version. Use it when reporting a problem, for example.
+
 ---
 
 ## What is here
@@ -63,3 +65,5 @@ Note that a Folder with contents cannot be deleted, and the last Sheet of a File
   - create
   - delete (empty Folders only)
   - name/rename
+- conversensus
+  - see the version you are running (at the very bottom of the left sidebar)

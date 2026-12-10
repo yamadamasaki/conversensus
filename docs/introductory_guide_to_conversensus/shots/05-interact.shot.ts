@@ -187,6 +187,20 @@ test('参加依頼、参加、一緒に編集、衝突、離脱', async ({
     .getByRole('button', { name: t.common.close })
     .click();
 
+  // --- 読むだけの画面 (#432): 参加していない (ログインもしていない) 人が、hanako の写したリンクで開く ---
+  // 新しい context は保存領域が空なので、この File は手元に無い。リンクの by (hanako の DID) から名簿を読む
+  await hanako.getByRole('button', { name: t.header.copyLink }).click();
+  const link = await hanako.evaluate(() => navigator.clipboard.readText());
+  expect(link).toContain('by=');
+  const reader = await windowFor(browser, HANAKO);
+  problems.push(collectPageProblems(reader));
+  await reader.goto(link);
+  await expect(reader.getByText(t.readOnlyView.badge)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await reader.waitForTimeout(1500);
+  await shoot(reader, 'interact_with_graphs-read-only');
+
   // --- 一緒に編集する: taro がメモを足し、hanako の画面に届く ---
   // 参加した File は畳まれて並ぶ。押して開くと Sheet の一覧が出る
   await taro.getByRole('button', { name: S.file, exact: true }).click();

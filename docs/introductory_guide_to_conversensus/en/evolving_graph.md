@@ -103,7 +103,7 @@ The timeline shows the version tree, where you can see how the trunk and branche
 
 Press "Open the graph at that point" to show the graph at a past point in a tab. A graph at a past point is read-only and cannot be edited.
 
-With "Copy link to this view" in the header, you can copy a link to the graph you are looking at (a Sheet or a branch) to the OS clipboard. Opening the link shows that graph in conversensus.
+With "Copy link to this view" in the header, you can copy a link to the graph you are looking at (a Sheet or a branch) to the OS clipboard. Opening the link shows that graph in conversensus. People who are not participants in the File can also open the graph read-only with this link (see "Interacting through graphs").
 
 <figure>
 	<img src="../images/en/evolving_graph-timeline.webp" alt="An example of the timeline pane">

@@ -18,6 +18,7 @@ Folder・File・Sheet (と branch) のツリー。File / Sheet / Folder の作�
 - triggers → [「+ Sheet を追加」/ ▾](#n-d65dc555-42e1-4a91-9aab-737b30fa187d)
 - triggers → [Sheet をクリック / graph node をダブルクリック](#n-6d593af7-2dbc-41f0-80f7-1396ac31d13c)
 - triggers → [Sheet の掴み手 (⋮⋮) を canvas へドラッグ](#n-2386803c-7059-4161-ae68-6983a41ad49b)
+- refers-to → [**版の表示** (v1.8.0、#456)](#n-247606bf-cbe7-4115-b757-07e557c0813e)
 
 <a id="n-718d2340-112d-46c2-afed-b78560919b35"></a>
 **Abstraction: container**
@@ -153,6 +154,14 @@ Folder の作成・名前・階層化と、File の移動。Folder は actor ご
 手元の projection を読むだけ
 
 - returns → [検索の結果](#n-9d9815cc-9667-4cf1-ae10-334617746190)
+
+<a id="n-247606bf-cbe7-4115-b757-07e557c0813e"></a>
+**版の表示** (v1.8.0、#456)
+
+左サイドバーのいちばん下に `版 v1.8.0 (<commit>)`。新しい版の知らせ (#262) と同じ build の印 (`__BUILD_ID__` = `<version>+<commit>.<時刻>`) から作るので、表示と知らせが比べる版が食い違わない。提供元が複数になると同じ版の名前でも中身が違いうるので commit まで見せる。印の全体は title に
+
+- [AppVersion.tsx](https://github.com/yamadamasaki/conversensus/blob/main/src/client/src/AppVersion.tsx)
+- [update/appVersion.ts](https://github.com/yamadamasaki/conversensus/blob/main/src/client/src/update/appVersion.ts)
 
 <a id="n-1357c337-54a6-4996-bd63-68d4f39dcab7"></a>
 
@@ -398,7 +407,9 @@ graph を編集できない状態。理由: 編集不可のボタン・取り込
 <a id="n-54ed2ce1-2d2d-44a1-bea1-9d40d759a5dc"></a>
 **Deep Link**
 
-`https://app.conversensus.site/#/v/<file>/<sheet>[/<branch>]?n=…&e=…&at=…`
+`https://app.conversensus.site/#/v/<file>/<sheet>[/<branch>]?n=…&e=…&at=…&by=…`
+
+`by` はリンクを写した人の DID (v1.8.0 #432)。「この view のリンクを写す」でだけ載せる。手元に無い File を、`by` を名簿の起点にして読むだけの画面で開くのに使う
 
 <a id="n-5be0baba-2991-4470-94fc-a89e1322ea76"></a>
 **merger の画面**
@@ -761,6 +772,7 @@ timeline の「その時点のグラフを開く」で開く、切断面つき�
 
 - invokes → [Deep Link を読む](#n-45f45647-e2f9-4e1e-80d0-3a3882867d75)
 - invokes → [アドレスへ移る](#n-8a08f082-0b49-439f-a39d-3012e1485ae3)
+- 手元に無い File なら → [**読むだけの画面** (v1.8.0、#432)](#n-cee6ccc6-e34e-4dad-8d65-090d9f9601df)
 
 <a id="n-45f45647-e2f9-4e1e-80d0-3a3882867d75"></a>
 **Deep Link を読む**
@@ -789,6 +801,14 @@ localStorage に置く (端末で共通。ブラウザのタブごとには分�
 
 - changes → [タブ = pane の並び、pane = アドレス](#n-93f9aac9-5804-4ad5-a549-9a594739e341)
 - refers-to → [tab の画面](#n-e149859a-ebaa-4595-800c-d1f254d15264)
+
+<a id="n-cee6ccc6-e34e-4dad-8d65-090d9f9601df"></a>
+**読むだけの画面** (v1.8.0、#432)
+
+手元に無い File の Deep Link を、`by` (リンクを写した人の DID) を名簿の起点にして開く。ログインしていなくても、参加していなくても開ける。名簿を `by` から広がりが止まるまで読み、参加者と離脱した人の repo から参加期間の中の batch を集めて**メモリにだけ**置く (一覧・検索・削除の伝播に混ぜない、手元に何も残さない)。開いた時に 1 度読むだけで、再読み込みで最新になる。File の名前・「読むだけ」の印・Sheet のタブ・読み取り専用の GraphEditor・読むだけの property。競合・未読・依頼の知らせは出さない。別の PDS の参加者の repo も読む (#342)
+
+- [ReadOnlyFileView.tsx](https://github.com/yamadamasaki/conversensus/blob/main/src/client/src/ReadOnlyFileView.tsx)
+- [sync/readPublicFile.ts](https://github.com/yamadamasaki/conversensus/blob/main/src/client/src/sync/readPublicFile.ts)
 
 <a id="n-dceea941-9cfe-4a48-aff7-6a0606b2fdf7"></a>
 

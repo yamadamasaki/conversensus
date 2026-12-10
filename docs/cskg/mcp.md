@@ -172,6 +172,13 @@ File を同期して、trunk の node 1 つと、edge (向きを問わない) �
 
 - returns → [完全な encoding](#n-1e273dc0-ecea-4ea3-9be7-df542d126904)
 
+<a id="n-a793aed0-c2e4-4795-8501-98ddf5b18127"></a>
+**export_markdown** (v1.8.0、#348)
+
+File を同期し、start node (property `markdown.document` を持つ node) ごとに markdown の文書を作って、`outDir` (絶対 path) に `<文書の名前>.md` を、文書の画像を `outDir/images/<CID>.<拡張子>` に書き出す。graph には何も書かない。同じファイル名になる文書があれば断る。取れない画像は返事で言う。module `@conversensus/markdown` の headless module が足す道具 (core の道具ではない)。リリースごとに文書のサイトの CS KnowledgeGraph (`docs/cskg/`) をこれで作り直す
+
+- [markdownHeadless.ts](https://github.com/yamadamasaki/conversensus/blob/main/src/modules/markdown/src/markdownHeadless.ts)
+
 <a id="n-2406202d-210a-421b-b981-f4fcfbb5d91c"></a>
 
 ## 書く道具 (op に 1 対 1)

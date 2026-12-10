@@ -59,7 +59,7 @@ There are the following ways to get an ATProto account.
    You can run your own PDS and issue ATProto accounts. Running a small PDS is not that hard. Graphs drawn with these accounts are stored on that PDS
 
 
-For now, in any of cases (1) to (3), you can collaborate only with people who have accounts on the same PDS. Collaboration with accounts on other PDSes is planned for the near future.
+In any of cases (1) to (3), you can collaborate with other people, even if their accounts are on a different PDS (see "Interacting through graphs"). What each person draws is stored on the PDS of their own account.
 
 Whether or not you use an ATProto account, when you open https://app.conversensus.site/ in a web browser, you see a conversensus screen like this.
 

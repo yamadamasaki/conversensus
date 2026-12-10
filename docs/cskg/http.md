@@ -47,11 +47,13 @@ order: 8
 
 ```
 https://<origin>/#/v/<fileId>/<sheetId>[/<branchId>][?<query>]
-query:  at=<actor>@<seq>   (actor ごとに繰り返す。切断面)
+query:  at=<actor>@<seq>   (actor ごとに繰り返す。切断面。seq は 1 から)
         n=<nodeId> / e=<edgeId>   (強調する要素ごとに繰り返す)
+        by=<DID>   (リンクを写した人。v1.8.0)
 ```
 - `at` が無ければ最新、値の無い `at=` だけなら空の切断面。seq は数字なので最後の `@` で分ける
-- 知らない query は読み飛ばす (後で項目を足しても古い版で開ける)
+- `by` は DID の形だけを通す。形が違えば `by` だけを捨て、アドレスは開く
+- 知らない query は読み飛ばす (後で項目を足しても古い版で開ける — `by` もこれで v1.7.0 で開ける)
 - ログインの戻り (`#state=…&code=…`) は `#/` で始まらないので取り違えない
 
 <a id="n-5ca99ac4-1d60-490e-94fa-cff9a9db5b2e"></a>
