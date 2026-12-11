@@ -793,3 +793,37 @@ describe('collectParticipantBatches: 参加していない人が読む', () => {
     expect(readRepos).toEqual([BOB]);
   });
 });
+
+/** 契機ごとに読む repo を絞る (#470) */
+describe('collectParticipantBatches: 読む repo を絞る', () => {
+  const remote = (actor: Did, clock: number): RemoteBatch => ({
+    fileId: FILE,
+    batch: batch(actor, clock),
+  });
+  const participation = (): Participation =>
+    roster({
+      [ME]: [event('genesis', 1)],
+      [BOB]: [event('accept', 2)],
+      [CAROL]: [event('accept', 3)],
+    });
+  const repos = {
+    [ME]: [remote(ME, 2)],
+    [BOB]: [remote(BOB, 4)],
+    [CAROL]: [remote(CAROL, 5)],
+  };
+
+  it('includes が受けない repo は読まず、読めなかった repo にも数えない', async () => {
+    const { deps, readRepos } = fakeRemote(repos);
+    const result = await collectParticipantBatches(
+      FILE,
+      participation(),
+      ME,
+      deps,
+      { includes: async (did) => did === CAROL },
+    );
+    expect(readRepos).toEqual([CAROL]);
+    expect(result.readRepos).toEqual([CAROL]);
+    expect(result.unreadable).toEqual([]);
+    expect(result.batches.map((b) => b.actor)).toEqual([CAROL]);
+  });
+});

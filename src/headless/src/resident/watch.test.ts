@@ -21,6 +21,7 @@ function fakeLive(
   const listeners = new Set<(h: LiveHint) => void>();
   return {
     isConnected: () => connected,
+    covers: () => connected,
     onHint: (l) => {
       listeners.add(l);
       return () => listeners.delete(l);

@@ -73,7 +73,12 @@ afterEach(() => {
 function makeSession(
   fileId: FileId,
   repo: FakeRepo,
-  extra: { live?: LiveSignal; livePollIntervalMs?: number } = {},
+  extra: {
+    live?: LiveSignal;
+    livePollIntervalMs?: number;
+    pollIntervalMs?: number;
+    pdsOf?: (did: string) => Promise<string | null>;
+  } = {},
 ) {
   const remoteQueue = new RemoteSyncQueue({ provider: repo, did: MY_DID });
   return new FileSession({
@@ -156,16 +161,21 @@ describe('FileSession (step3 Phase 3 S3-0)', () => {
 /** 流れの代役 (#252)。合図は手で出す */
 class ManualLive implements LiveSignal {
   connected = false;
+  /** 合図の来る PDS */
+  covered = new Set<string>();
   private listeners = new Set<(hint: LiveHint) => void>();
   isConnected() {
     return this.connected;
+  }
+  covers(pdsUrl: string) {
+    return this.covered.has(pdsUrl);
   }
   onHint(listener: (hint: LiveHint) => void) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
-  hint(key: FileId | null) {
-    for (const listener of this.listeners) listener({ key });
+  hint(key: FileId | null, origin: { repo?: string; pds?: string } = {}) {
+    for (const listener of this.listeners) listener({ key, ...origin });
   }
 }
 
@@ -259,5 +269,103 @@ describe('FileSession: 流れの合図 (#252)', () => {
     live.hint(FILE_A);
     await flush();
     expect(repo.pulledFor).toHaveLength(pullsAfterOpen);
+  });
+});
+
+describe('FileSession: 契機ごとに読む repo を絞る (#470)', () => {
+  const MY_PDS = 'https://pds.example';
+  const OTHER_PDS = 'https://other.example';
+  const pdsOf = async (did: string) => (did === MY_DID ? MY_PDS : OTHER_PDS);
+
+  it('開いたときは自分の repo を 1 回だけ読む (送り漏れの回収と受信が読みを分け合う)', async () => {
+    const repo = new FakeRepo();
+    const session = makeSession(FILE_A, repo);
+    stops.push(session.start());
+    await flush();
+    expect(repo.pulledFor).toEqual([FILE_A]);
+  });
+
+  it('他の repo の書き込みの合図では、自分の repo を読まない', async () => {
+    const repo = new FakeRepo();
+    const live = new ManualLive();
+    const session = makeSession(FILE_A, repo, { live, pdsOf });
+    stops.push(session.start());
+    await flush();
+    const pullsAfterOpen = repo.pulledFor.length;
+
+    live.hint(FILE_A, { repo: 'did:plc:bob' });
+    await flush();
+    expect(repo.pulledFor).toHaveLength(pullsAfterOpen);
+
+    repo.byFile.set(FILE_A, [batch('a1')]);
+    live.hint(FILE_A, { repo: MY_DID });
+    await flush();
+    expect(written).toContainEqual({ fileId: FILE_A, ids: ['a1'] });
+  });
+
+  it('繋がりの変わった PDS が自分の PDS のときだけ、自分の repo を読み直す', async () => {
+    const repo = new FakeRepo();
+    const live = new ManualLive();
+    const session = makeSession(FILE_A, repo, { live, pdsOf });
+    stops.push(session.start());
+    await flush();
+    const pullsAfterOpen = repo.pulledFor.length;
+
+    live.hint(null, { pds: OTHER_PDS });
+    await flush();
+    expect(repo.pulledFor).toHaveLength(pullsAfterOpen);
+
+    // URL の書き方の違い (末尾の /) は同じ PDS
+    live.hint(null, { pds: `${MY_PDS}/` });
+    await flush();
+    expect(repo.pulledFor).toHaveLength(pullsAfterOpen + 1);
+  });
+
+  it('合図の来ない PDS があるとき、ポーリングは合図の来る PDS の repo (自分) を読まない', async () => {
+    const repo = new FakeRepo();
+    const live = new ManualLive();
+    // 自分の PDS からは合図が来るが、他の PDS には繋がっていない (connected = false)
+    live.covered.add(MY_PDS);
+    const session = makeSession(FILE_A, repo, {
+      live,
+      pdsOf,
+      pollIntervalMs: 10,
+    });
+    stops.push(session.start());
+    await flush();
+    const pullsAfterOpen = repo.pulledFor.length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(repo.pulledFor).toHaveLength(pullsAfterOpen);
+  });
+
+  it('すべての PDS から合図が来るとき、ポーリングは全部を読む (合図が抜けたときの保険)', async () => {
+    const repo = new FakeRepo();
+    const live = new ManualLive();
+    live.covered.add(MY_PDS);
+    live.connected = true;
+    const session = makeSession(FILE_A, repo, {
+      live,
+      pdsOf,
+      livePollIntervalMs: 10,
+    });
+    stops.push(session.start());
+    await flush();
+    const pullsAfterOpen = repo.pulledFor.length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(repo.pulledFor.length).toBeGreaterThan(pullsAfterOpen);
+  });
+
+  it('「今すぐ同期」は、絞ったサイクルの最中でも、その後に全部を読む', async () => {
+    const repo = new GatedRepo();
+    const live = new ManualLive();
+    const session = makeSession(FILE_A, repo, { live, pdsOf });
+    stops.push(session.start());
+    repo.open();
+    await flush();
+    const pullsAfterOpen = repo.pulledFor.length;
+    // 他の repo の合図で絞ったサイクルが走っている間に「今すぐ同期」
+    live.hint(FILE_A, { repo: 'did:plc:bob' });
+    await session.syncNow();
+    expect(repo.pulledFor).toHaveLength(pullsAfterOpen + 1);
   });
 });

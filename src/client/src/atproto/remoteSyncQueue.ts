@@ -166,10 +166,16 @@ export class RemoteSyncQueue {
   async catchUp(
     localBatches: readonly Batch[],
     fileId: FileId,
+    /**
+     * 自分の repo のそのファイル分を読む関数。省くとここで読む。同期の 1 回で受信と同じ読みを
+     * 分け合うために渡す (#470。大きな File では 1 回の読みが数十ページになる)
+     */
+    pullOwn: () => Promise<RemoteBatch[]> = () =>
+      this.provider.pullRemoteForFile(fileId),
   ): Promise<FlushResult> {
     // この端末だけの File は積まないので、remote を読む必要も無い (#253)
     if (this.isLocalOnly(fileId)) return this.flush();
-    const remote = await this.provider.pullRemoteForFile(fileId);
+    const remote = await pullOwn();
     const remoteIds = new Set(
       remote.filter((e) => e.fileId === fileId).map((e) => e.batch.id),
     );

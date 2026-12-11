@@ -42,7 +42,7 @@ export {
   type SocketHandlers,
   type SocketLike,
   WASTE_WINDOW_MS,
-  WASTED_FRAMES_PER_MINUTE,
+  WASTED_FRAMES_PER_WINDOW,
 } from './liveChannel';
 export {
   type LiveSync,

@@ -22,6 +22,13 @@
  *
  * 回してよくないとき (`isActive`: 画面が背後・オフラインなど) は回さずに溜めておく。タイマーは回し続け、
  * 回してよくなったら溜まった分を回す。
+ *
+ * ## 契機の出どころを渡す (#470)
+ *
+ * 使う側が読む先を絞れるよう、合図の出どころを `run` に渡す: 書き込みの合図の repo (`repos`)、`null` の
+ * 合図の PDS (`pdss`)。**出どころの分からない契機** (始めたとき・回してよくなったとき・出どころを持たない
+ * 合図) は `full` で、使う側は全部を読む。ポーリングは `full` ではない — 何を読むかは使う側が決める
+ * (合図の来ない repo だけを読む、など)。
  */
 
 import type { LiveSignal } from './liveChannel';
@@ -30,10 +37,19 @@ import type { LiveSignal } from './liveChannel';
 export type SyncTarget<K> = {
   /** 合図を受けた鍵 (`everything` のときも入っていることがある) */
   keys: ReadonlySet<K>;
-  /** 全部を取りに行く (始めたとき・ポーリング・`null` の合図) */
+  /** 全部の鍵を取りに行く (始めたとき・ポーリング・`null` の合図・回してよくなったとき) */
   everything: boolean;
   /** 始めたときかポーリング。使う側が「取りに行く先を見つけ直す」などに使う */
   periodic: boolean;
+  /**
+   * 出どころの分からない契機を含む: 始めたとき・回してよくなったとき・出どころを持たない合図。
+   * 使う側はすべての repo を読む
+   */
+  full: boolean;
+  /** 書き込みの合図を出した repo (受けた鍵のもの) */
+  repos: ReadonlySet<string>;
+  /** 繋がりの変わった PDS (`null` の合図の出どころ)。その PDS の repo は取りこぼしたかもしれない */
+  pdss: ReadonlySet<string>;
 };
 
 export type LiveSyncDeps<K> = {
@@ -69,13 +85,19 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
   const pending = {
     everything: true,
     periodic: true,
+    full: true,
     keys: new Set<K>(),
+    repos: new Set<string>(),
+    pdss: new Set<string>(),
   };
   const isActive = () => deps.isActive?.() ?? true;
   const report = (error: unknown) =>
     (deps.onError ?? ((e) => console.warn('[live-sync]', e)))(error);
   const hasPending = () =>
-    pending.everything || pending.periodic || pending.keys.size > 0;
+    pending.everything ||
+    pending.periodic ||
+    pending.full ||
+    pending.keys.size > 0;
 
   /** 溜まった契機を取り出して空にする */
   const take = (): SyncTarget<K> => {
@@ -83,10 +105,16 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
       keys: new Set(pending.keys),
       everything: pending.everything,
       periodic: pending.periodic,
+      full: pending.full,
+      repos: new Set(pending.repos),
+      pdss: new Set(pending.pdss),
     };
     pending.everything = false;
     pending.periodic = false;
+    pending.full = false;
     pending.keys.clear();
+    pending.repos.clear();
+    pending.pdss.clear();
     return target;
   };
 
@@ -114,13 +142,17 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
     }, interval());
   };
 
-  const unsubscribeLive = deps.live?.onHint(({ key }) => {
+  const unsubscribeLive = deps.live?.onHint(({ key, repo, pds }) => {
     if (key === null) {
       pending.everything = true;
+      if (pds === undefined) pending.full = true;
+      else pending.pdss.add(pds);
       schedule(); // 繋がり方が変わったので間隔を決め直す
     } else {
       if (!(deps.accepts?.(key) ?? true)) return;
       pending.keys.add(key);
+      if (repo === undefined) pending.full = true;
+      else pending.repos.add(repo);
     }
     void kick();
   });
@@ -129,6 +161,7 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
   const unwatch = deps.watchActivity?.(() => {
     if (!isActive()) return;
     pending.everything = true;
+    pending.full = true;
     void kick();
   });
 

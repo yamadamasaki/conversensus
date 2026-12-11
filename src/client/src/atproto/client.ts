@@ -134,6 +134,15 @@ export async function claimedHandleOf(did: Did): Promise<string | null> {
   return (await resolveDid(did))?.claimedHandle ?? null;
 }
 
+/**
+ * DID の PDS の URL。分からなければ null。**自分は自分の PDS の URL** (流れに繋ぐ先と同じもの、
+ * `useLiveChannel`) — 受信が、合図の来る repo かを流れに訊くのに使う (#470)
+ */
+export async function pdsOf(did: Did): Promise<string | null> {
+  if (current && current.session.did === did) return pdsUrl();
+  return (await resolveDid(did))?.pds ?? null;
+}
+
 /** 自分の PDS の URL */
 export function pdsUrl(): string {
   return current?.pdsUrl ?? auth().pdsUrl;

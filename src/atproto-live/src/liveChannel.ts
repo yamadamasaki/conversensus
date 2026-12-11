@@ -26,10 +26,20 @@
  *
  * 大きな PDS (bsky.social の PDS など) の流れは、合図にならない書き込みでほとんど占められる。
  * 参加者が 1 人でもそこにいれば、File を開いた全員がその流れ全体を受けることになる。
- * PDS の大小を見分ける API は無いので、**合図にならなかったフレームを 1 分ごとに数え**、上限を超えたら
+ * PDS の大小を見分ける API は無いので、**合図にならなかったフレームを短い窓ごとに数え**、上限を超えたら
  * その PDS を切って「太い」と覚える (`HeavyPdsMemory`、期限付き)。数えるのは捨てた量であって、
  * 書き込みの量ではない — 共同作業が活発な小さな PDS を落とさないため。
  * 落とした PDS の参加者の書き込みは、受ける側のポーリング (`liveSync.ts`) が拾う。
+ *
+ * **窓は短くする** (#470)。bsky.social の PDS の流れは 10 フレーム/秒ほどで、1 分に 300 の上限では
+ * 判定に 30 秒かかり、その間ずっと他人の record を受けていた。判定が終わるまで、その PDS の参加者の
+ * 書き込みは合図にも定期同期にも乗らない (繋がっている扱いだから) ので、30 秒がそのまま遅れになった
+ *
+ * ## 合図は出どころを持つ (#470)
+ *
+ * 書き込みの合図は**書いた repo** (`repo`) を、`null` の合図は**どの PDS の繋がりが変わったか** (`pds`)
+ * を持つ。受ける側は、合図の出どころの repo だけを読み直せる — File の全参加者と自分の repo を毎回
+ * 頭から読むと、大きな File では 1 回に数十ページになる。
  */
 
 import {
@@ -42,12 +52,13 @@ import {
 export const RECONNECT_MIN_MS = 1_000;
 export const RECONNECT_MAX_MS = 60_000;
 /**
- * 1 分あたりに捨ててよいフレームの数。超えたらその PDS は太いとみなして切る。
- * 数十人の PDS で合図にならない書き込み (profile の更新など) は 1 分に数件である
+ * 窓 (`WASTE_WINDOW_MS`) あたりに捨ててよいフレームの数。超えたらその PDS は太いとみなして切る。
+ * 数十人の PDS で合図にならない書き込み (profile の更新など) は 1 分に数件である。
+ * bsky.social の PDS (10 フレーム/秒ほど、2026-12-10 に測った) は 5 秒ほどで超える (#470)
  */
-export const WASTED_FRAMES_PER_MINUTE = 300;
+export const WASTED_FRAMES_PER_WINDOW = 50;
 /** 捨てたフレームを数える窓 */
-export const WASTE_WINDOW_MS = 60_000;
+export const WASTE_WINDOW_MS = 10_000;
 /** 太いと覚えておく期間。過ぎたら繋いで測り直す */
 export const HEAVY_PDS_TTL_MS = 60 * 60_000;
 
@@ -86,13 +97,24 @@ const sharedHeavyPds = createHeavyPdsMemory();
 /**
  * 合図。`key` に書き込みがあった。**`null` は「取りこぼしたかもしれない」** — 繋がった・切れたときに
  * 出す。繋がるまでの間の書き込みは流れに載らないので、受けた側は 1 度取りに行く
+ *
+ * - `repo`: 書き込みの合図なら、書いた repo の DID
+ * - `pds`: `null` の合図なら、繋がりの変わった PDS の URL (`setPdsUrls` に渡されたもの)
+ *
+ * どちらも省かれうる (出どころの分からない合図)。そのときは全部を取りに行く
  */
-export type LiveHint<K> = { key: K | null };
+export type LiveHint<K> = { key: K | null; repo?: string; pds?: string };
 
 /** 受ける側 (`startLiveSync` など) が見る口 */
 export interface LiveSignal<K> {
-  /** どれかの PDS に繋がっているか。繋がっている間はポーリングの間隔を延ばす */
+  /**
+   * 繋ぐべき PDS の**すべて**に繋がっているか。繋がっている間はポーリングの間隔を延ばす。
+   * 1 つでも繋がっていなければ (太くて落とした PDS を含む) false — その PDS の参加者の書き込みは
+   * ポーリングでしか拾えないので、間隔を延ばしてはいけない (#470)
+   */
   isConnected(): boolean;
+  /** その PDS に繋がっているか (合図が来るか)。受ける側が、ポーリングで読む repo を絞るのに使う */
+  covers(pdsUrl: string): boolean;
   onHint(listener: (hint: LiveHint<K>) => void): () => void;
 }
 
@@ -119,8 +141,8 @@ export type LiveChannelDeps<K> = {
   /** 繋ぎ直しの間隔の最初と上限 (テストが縮める)。既定 `RECONNECT_MIN_MS` / `RECONNECT_MAX_MS` */
   reconnectMinMs?: number;
   reconnectMaxMs?: number;
-  /** 1 分あたりに捨ててよいフレームの数。既定 `WASTED_FRAMES_PER_MINUTE` */
-  wastedFramesPerMinute?: number;
+  /** 窓あたりに捨ててよいフレームの数。既定 `WASTED_FRAMES_PER_WINDOW` */
+  wastedFramesPerWindow?: number;
   /** 太い PDS の控え。既定はタブに 1 つの控え */
   heavyPds?: HeavyPdsMemory;
   now?: () => number;
@@ -130,6 +152,8 @@ export type LiveChannelDeps<K> = {
 type Link = {
   /** firehose の URL */
   url: string;
+  /** PDS の URL (渡されたまま)。`null` の合図に載せる */
+  pdsUrl: string;
   socket: SocketLike | null;
   open: boolean;
   backoffMs: number;
@@ -169,6 +193,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
       if (this.links.has(url)) continue;
       this.links.set(url, {
         url,
+        pdsUrl,
         socket: null,
         open: false,
         backoffMs: this.minBackoff(),
@@ -195,7 +220,12 @@ export class LiveChannel<K> implements LiveSignal<K> {
   }
 
   isConnected(): boolean {
-    return [...this.links.values()].some((link) => link.open);
+    const links = [...this.links.values()];
+    return links.length > 0 && links.every((link) => link.open);
+  }
+
+  covers(pdsUrl: string): boolean {
+    return this.links.get(firehoseUrlOf(pdsUrl))?.open ?? false;
   }
 
   onHint(listener: (hint: LiveHint<K>) => void): () => void {
@@ -233,7 +263,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
         link.backoffMs = this.minBackoff();
         link.windowStart = this.now();
         link.wasted = 0;
-        this.emit({ key: null });
+        this.emit({ key: null, pds: link.pdsUrl });
       },
       onMessage: (data) => this.receive(link, data),
       onClose: () => {
@@ -242,7 +272,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
         link.socket = null;
         link.open = false;
         // 繋がっていた間の間隔の延長をやめるため、受ける側に知らせる
-        if (wasOpen) this.emit({ key: null });
+        if (wasOpen) this.emit({ key: null, pds: link.pdsUrl });
         this.scheduleRetry(link);
       },
     });
@@ -268,7 +298,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
     link.socket = null;
     link.open = false;
     socket?.close();
-    if (open) this.emit({ key: null });
+    if (open) this.emit({ key: null, pds: link.pdsUrl });
   }
 
   private receive(link: Link, data: ArrayBuffer): void {
@@ -279,7 +309,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
       this.countWaste(link);
       return;
     }
-    for (const key of keys) this.emit({ key });
+    for (const key of keys) this.emit({ key, repo: commit?.did });
   }
 
   /** 合図にならなかったフレームを数え、上限を超えたらその PDS を切って太いと覚える (冒頭) */
@@ -290,7 +320,7 @@ export class LiveChannel<K> implements LiveSignal<K> {
       link.wasted = 0;
     }
     link.wasted += 1;
-    const limit = this.deps.wastedFramesPerMinute ?? WASTED_FRAMES_PER_MINUTE;
+    const limit = this.deps.wastedFramesPerWindow ?? WASTED_FRAMES_PER_WINDOW;
     if (link.wasted <= limit) return;
     this.heavyPds().mark(link.url);
     // 切れば「取りこぼしたかもしれない」を出す。受ける側は繋がっていない間の間隔に戻る
