@@ -16,7 +16,7 @@
  * セッションの作り直し (ログインで remote キューが付くなど) をまたいで生きる必要があるため。
  */
 
-import { startLiveSync } from '@conversensus/atproto-live';
+import { type SyncTarget, startLiveSync } from '@conversensus/atproto-live';
 import type {
   Actor,
   Batch,
@@ -103,6 +103,38 @@ export type ReceivedSummary = {
 /** 読まなかった脚の結果 */
 const NOTHING_RECEIVED: ReceivedSummary = { received: 0, appended: 0 };
 
+/** 受信の脚の結果。読めなかった参加者の repo を添える (#475) */
+type ReceiveResult = ReceivedSummary & { unreadable: readonly Did[] };
+
+/**
+ * 1 サイクルの結末 (#475)。読み損ね・送り残しを、契機の scheduler に**やり直し**として返すのに使う
+ * (`startLiveSync` の `RunOutcome`)
+ */
+type SyncOutcome = {
+  /** 受信が途中で落ちた (自分の repo・名簿が読めないなど)。その回をまるごとやり直す */
+  failed: boolean;
+  /** 落ちた理由 (`failed` のとき) */
+  error?: unknown;
+  /** 読めなかった参加者の repo。その repo だけをやり直す */
+  unreadable: readonly Did[];
+  /** 送り残しがある (送り直しても残った) */
+  unsent: boolean;
+};
+
+const COMPLETE: SyncOutcome = { failed: false, unreadable: [], unsent: false };
+
+/** 送り残しだけのやり直しか (読む repo も、出どころの分からない契機も無い) */
+function isSendOnlyRetry(target: SyncTarget<FileId>): boolean {
+  return (
+    target.retry &&
+    !target.full &&
+    !target.everything &&
+    !target.periodic &&
+    target.repos.size === 0 &&
+    target.pdss.size === 0
+  );
+}
+
 /**
  * セッションから外への知らせ。**作り直さずに差し替えられる** (`setListeners`)。
  * 各知らせの意味は `UseEventSyncTapOptions` の同名の項目を参照
@@ -155,6 +187,8 @@ export type FileSessionDeps = {
   live?: LiveSignal;
   /** 流れに繋がっている間の定期同期の間隔 (ミリ秒)。既定 `LIVE_SYNC_POLL_INTERVAL_MS` */
   livePollIntervalMs?: number;
+  /** 読み損ね・送り残しのやり直しの最初の間隔 (ミリ秒、#475)。既定 `RETRY_MIN_MS` (`startLiveSync`) */
+  retryMinMs?: number;
   /**
    * DID の PDS の URL (分からなければ null)。契機ごとに読む repo を絞るのに使う (#470、`repoScopeOf`)。
    * 省くと PDS の分からない repo として扱う (ポーリングでは読む)
@@ -169,7 +203,7 @@ export class FileSession {
   private readonly tap: EventSyncTap;
   private readonly forkDeps: ForkWriterDeps;
   private listeners: FileSessionListeners = {};
-  private runningSync: Promise<void> | null = null;
+  private runningSync: Promise<SyncOutcome> | null = null;
   /** 走っているサイクルがすべての repo を読むか。相乗りしてよいかの判断に使う (`syncNow`) */
   private runningAll = false;
 
@@ -250,9 +284,17 @@ export class FileSession {
    * 1 回の読みを分け合う — 大きな File では 1 回の読みが数十ページになる。
    */
   syncNow(scope: RepoScope = ALL_REPOS): Promise<void> {
+    return this.sync(scope).then(() => undefined);
+  }
+
+  /**
+   * `syncNow` の中身。サイクルの結末 (`SyncOutcome`) を返す (#475) — 契機の scheduler が、読み損ねた
+   * repo と送り残しをやり直すのに使う。相乗りしたときは、相乗りした先の結末を返す
+   */
+  private sync(scope: RepoScope): Promise<SyncOutcome> {
     const { provider, remoteQueue } = this.deps;
     if (!(provider instanceof FanoutSyncProvider) || !remoteQueue) {
-      return Promise.resolve();
+      return Promise.resolve(COMPLETE);
     }
     // 走っているサイクルに相乗りする (S4)。契機が 4 つあるので重なりは常態である
     if (this.runningSync && (this.runningAll || !scope.all))
@@ -268,22 +310,26 @@ export class FileSession {
       return ownPull;
     };
     const readsOwn = scopeIncludes(scope, ownDid);
-    const cycle = Promise.all([
+    const cycle: Promise<SyncOutcome> = Promise.all([
       readsOwn
         .then((reads) => (reads ? provider.catchUpRemote(pullOwn) : undefined))
         .catch((error) =>
           console.warn('[sync] remote catch-up failed:', error),
         ),
       this.receiveAll(remoteQueue, scope, pullOwn)
-        .then((result) => {
-          if (result.appended > 0) {
+        .then((result): Pick<SyncOutcome, 'failed' | 'unreadable'> => {
+          const { received, appended } = result;
+          if (appended > 0) {
             console.info(
-              `[sync] received ${result.received} remote batch(es), ` +
-                `${result.appended} new`,
+              `[sync] received ${received} remote batch(es), ${appended} new`,
             );
             // 画面反映の起点 (Phase 4e-3)。着地していない受信 (appended=0) では
             // 呼ばない — 再 projection しても画面は変わらない。
-            this.listeners.onReceived?.(fileId, result, this.handle());
+            this.listeners.onReceived?.(
+              fileId,
+              { received, appended },
+              this.handle(),
+            );
           }
           // **義務の解除はここである** (S6)。着地の有無によらず、受信が最後まで
           // 走ったことだけを伝える。
@@ -293,10 +339,24 @@ export class FileSession {
           // 別の窓**が書いた分では鳴らない (もう正典に入っているので追記が 0 になる)。
           // 古いのはローカル正典ではなく画面の方である
           this.listeners.onSynced?.(fileId, this.handle());
+          return { failed: false, unreadable: result.unreadable };
         })
-        .catch((error) => console.warn('[sync] remote receive failed:', error)),
+        .catch(
+          (error): Pick<SyncOutcome, 'failed' | 'unreadable' | 'error'> => {
+            console.warn('[sync] remote receive failed:', error);
+            return { failed: true, unreadable: [], error };
+          },
+        ),
     ])
-      .then(() => undefined)
+      // 送り残しを送り直す (#475)。送りの失敗は、合図で絞った回 (自分の repo を読まない) では
+      // 回収されず、次の push か自分の repo を読む回まで残る
+      .then(async ([, received]) => ({
+        ...received,
+        // 自分の repo を読んだ回は、送り漏れの回収が今送ったので送り直さない (残っているかだけを見る)
+        unsent: !(await provider
+          .retryRemote({ flush: !(await readsOwn.catch(() => false)) })
+          .catch(() => false)),
+      }))
       // **自分が最新のときだけ外す。**失敗したサイクルを残すと、以後の呼び出しが
       // 同じ失敗を受け取り続ける (`rosterSource` と同じ判断)
       .finally(() => {
@@ -323,7 +383,7 @@ export class FileSession {
     remoteQueue: RemoteSyncQueue,
     scope: RepoScope,
     pullOwn: () => Promise<RemoteBatch[]>,
-  ): Promise<ReceivedSummary> {
+  ): Promise<ReceiveResult> {
     const { fileId, tap } = this;
     const { roster, trunkFileId, actor, appendReceived, fetchLocal } =
       this.deps;
@@ -336,10 +396,16 @@ export class FileSession {
           observeRemote: (batches) => tap.observeRemote(batches),
         })
       : NOTHING_RECEIVED;
-    if (!roster) return own;
+    if (!roster) return { ...own, unreadable: [] };
 
     // branch は名簿を持たないので trunk の名簿を読む (T7-3)
     const seen = await roster.read(trunkFileId ?? fileId);
+    // 名簿を読めなかった参加者 (#475)。判断ログが読めないと参加者に数えられず、下で repo も読まれない
+    // ので、`unreadable` に入らないまま次のポーリングまで残る。やり直しに回す
+    const rosterUnreadable = seen.unreadable.map((u) => u.did);
+    const unreadableWith = (dids: readonly Did[]) => [
+      ...new Set([...rosterUnreadable, ...dids]),
+    ];
 
     // ⚠️ **判断ログの clock も観測する** (2026-09-05 実機で発覚)。
     //
@@ -379,7 +445,7 @@ export class FileSession {
       console.info(
         `[sync] ${fileId}: この File の参加者ではないので他 actor の repo を読まない`,
       );
-      return own;
+      return { ...own, unreadable: rosterUnreadable };
     }
 
     // branch の受信は集めて追記するだけ (T7-3)。implicit merge の検出と fork は
@@ -404,6 +470,7 @@ export class FileSession {
       return {
         received: own.received + collected.batches.length,
         appended: own.appended + appended,
+        unreadable: unreadableWith(collected.unreadable.map((u) => u.did)),
       };
     }
 
@@ -455,6 +522,7 @@ export class FileSession {
     return {
       received: own.received + others.received,
       appended: own.appended + others.appended,
+      unreadable: unreadableWith(others.unreadable.map((u) => u.did)),
     };
   }
 
@@ -462,9 +530,11 @@ export class FileSession {
    * 契機から回す 1 サイクル (#252・#310)。**走っているサイクルがあれば、その後に新しく回す** —
    * 相乗りする (`syncNow`) と、走っているサイクルが読み終えた後に書かれた分を取りこぼす
    */
-  private async syncFresh(scope: RepoScope = ALL_REPOS): Promise<void> {
-    await this.runningSync?.catch(() => {});
-    await this.syncNow(scope);
+  private async syncFresh(scope: RepoScope = ALL_REPOS): Promise<SyncOutcome> {
+    // 走っているサイクルが無くなるまで待つ。1 度待つだけだと、待っている間に始まった別のサイクルに
+    // 相乗りし、その結末 (読んでいない repo の分) をこちらの結末として受け取りうる (#475)
+    while (this.runningSync) await this.runningSync.catch(() => {});
+    return this.sync(scope);
   }
 
   /**
@@ -486,17 +556,36 @@ export class FileSession {
     const { fileId } = this;
     const sync = startLiveSync<FileId>({
       live: this.deps.live ?? null,
-      // 契機ごとに読む repo を絞る (#470)
-      run: (target) =>
-        this.syncFresh(
+      // 契機ごとに読む repo を絞る (#470)。読み損ねと送り残しはやり直しに回す (#475)
+      run: async (target) => {
+        // 送り残しだけのやり直し (読む repo が無い) は送るだけ。受信のサイクルは名簿を読む (全参加者の
+        // 判断ログ) ので、送り残しのたびに回さない
+        if (isSendOnlyRetry(target)) {
+          const provider = this.deps.provider;
+          if (!(provider instanceof FanoutSyncProvider)) return;
+          if (!(await provider.retryRemote().catch(() => false)))
+            return { incomplete: { repos: [] } };
+          return;
+        }
+        const outcome = await this.syncFresh(
           repoScopeOf(target, {
             live: this.deps.live ?? null,
             pdsOf: this.deps.pdsOf ?? (async () => null),
           }),
-        ),
+        );
+        if (outcome.failed)
+          throw new Error(`${fileId} の受信が途中で落ちた`, {
+            cause: outcome.error,
+          });
+        if (outcome.unreadable.length > 0 || outcome.unsent)
+          return { incomplete: { repos: outcome.unreadable } };
+      },
       pollIntervalMs: this.deps.pollIntervalMs,
       livePollIntervalMs:
         this.deps.livePollIntervalMs ?? LIVE_SYNC_POLL_INTERVAL_MS,
+      ...(this.deps.retryMinMs !== undefined && {
+        retryMinMs: this.deps.retryMinMs,
+      }),
       accepts: (key) => key === fileId,
       ...browserActivity,
       onError: (error) => console.warn('[sync] 同期に失敗した:', error),

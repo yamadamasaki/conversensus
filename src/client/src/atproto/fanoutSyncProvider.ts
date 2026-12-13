@@ -94,6 +94,42 @@ export class FanoutSyncProvider implements SyncProvider {
   }
 
   /**
+   * 送り残しがあれば送り直す (#475)。同期のサイクルの終わりに呼ぶ — 送りの失敗は次の push か
+   * 送り漏れの回収 (自分の repo を読む回) まで残り、合図で絞った回では回収されない。
+   * 送り終えた後も残っていれば `false`
+   */
+  async retryRemote({
+    flush = true,
+  }: {
+    flush?: boolean;
+  } = {}): Promise<boolean> {
+    // 見るのは**この File の、今残っている分**だけ。キューは File をまたいで共有されるので、他の File の
+    // 送り残しでこの File の同期をやり直さない。送っている間に積まれた分は、その分の flush が送る
+    const before = new Set(this.unsentIds());
+    if (before.size === 0) return true;
+    // 送り漏れの回収 (`catchUpRemote`) が今送ったばかりなら送り直さない — 間を置かずに 2 度叩かない
+    if (!flush) return false;
+    let result: FlushResult | undefined;
+    this.remoteFlush = this.remoteFlush.then(async () => {
+      result = await this.remoteQueue.flush();
+      if (!result.inProgress) warnIfNotFlushed(result);
+    }, warnRemoteFailure);
+    await this.remoteFlush;
+    // 別の File の flush が走っていた: それが送る。失敗ではない
+    if (result?.inProgress) return true;
+    const left = new Set(this.unsentIds());
+    return ![...before].some((id) => left.has(id));
+  }
+
+  /** この File の送り残しの batch の id */
+  private unsentIds(): string[] {
+    return this.remoteQueue
+      .pending()
+      .filter((entry) => entry.fileId === this.fileId)
+      .map((entry) => entry.batch.id as string);
+  }
+
+  /**
    * 進行中の remote flush が落ち着くまで待つ。編集フローはこれを待たない (待つと非ブロッキングで
    * なくなる)。単体テストと「今すぐ同期」(§3.7) の完了待ちのために公開する。
    */

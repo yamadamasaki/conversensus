@@ -47,6 +47,8 @@ export {
 export {
   type LiveSync,
   type LiveSyncDeps,
+  RETRY_MIN_MS,
+  type RunOutcome,
   type SyncTarget,
   startLiveSync,
 } from './liveSync';

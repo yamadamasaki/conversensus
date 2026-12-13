@@ -14,6 +14,7 @@ import {
 import type { RemoteBatch, RemoteFileEntry } from '../atproto/types';
 import { FileSession } from './fileSession';
 import type { LiveHint, LiveSignal } from './liveChannel';
+import type { RosterSource } from './rosterSource';
 import type { Cursor, PullResult, SyncProvider } from './syncProvider';
 
 const MY_DID = 'did:plc:alice';
@@ -78,6 +79,8 @@ function makeSession(
     livePollIntervalMs?: number;
     pollIntervalMs?: number;
     pdsOf?: (did: string) => Promise<string | null>;
+    roster?: RosterSource;
+    retryMinMs?: number;
   } = {},
 ) {
   const remoteQueue = new RemoteSyncQueue({ provider: repo, did: MY_DID });
@@ -95,6 +98,7 @@ function makeSession(
     appendReceived,
     fetchLocal: async () => [],
     pollIntervalMs: NEVER_MS,
+    retryMinMs: NEVER_MS,
     ...extra,
   });
 }
@@ -367,5 +371,194 @@ describe('FileSession: 契機ごとに読む repo を絞る (#470)', () => {
     live.hint(FILE_A, { repo: 'did:plc:bob' });
     await session.syncNow();
     expect(repo.pulledFor).toHaveLength(pullsAfterOpen + 1);
+  });
+});
+
+describe('FileSession: 読み損ね・送り残しのやり直し (#475)', () => {
+  const BOB = 'did:plc:bob';
+  const bobBatch: Batch = { ...batch('b1'), actor: `${BOB}#dev` as Actor };
+
+  /** 自分と bob が参加している名簿。`bobUnreadable` 回だけ bob の判断ログが読めない (bob を数えない) */
+  const rosterOfMeAndBob = (
+    counter: { bobUnreadable: number; reads: number } = {
+      bobUnreadable: 0,
+      reads: 0,
+    },
+  ): RosterSource => {
+    const read = async () => {
+      counter.reads += 1;
+      if (counter.bobUnreadable > 0) {
+        counter.bobUnreadable -= 1;
+        return {
+          ...result,
+          participation: {
+            ...result.participation,
+            participating: new Set([MY_DID]),
+          },
+          unreadable: [{ did: BOB, error: new Error('429') }],
+        };
+      }
+      return result;
+    };
+    const result = {
+      participation: {
+        participating: new Set([MY_DID, BOB]),
+        invited: new Map(),
+        departed: new Map(),
+        history: new Map(),
+        rejected: [],
+      },
+      batches: [],
+      readRepos: [],
+      unreadable: [],
+      // biome-ignore lint/suspicious/noExplicitAny: テスト用の最小の名簿
+    } as any;
+    return { read, readFresh: read };
+  };
+
+  /** bob の repo を、`failBob` の回数だけ読めなくする */
+  class FlakyRepos extends FakeRepo {
+    failBob = 0;
+    bobReads = 0;
+    override async pullRemoteForFile(
+      fileId: FileId,
+      repo?: string,
+    ): Promise<RemoteBatch[]> {
+      if (repo !== BOB) return super.pullRemoteForFile(fileId);
+      this.bobReads += 1;
+      if (this.failBob > 0) {
+        this.failBob -= 1;
+        throw new Error('bob の PDS が 429 を返した');
+      }
+      return [{ fileId, batch: bobBatch }];
+    }
+  }
+
+  it('読めなかった参加者の repo は、次のポーリングを待たずにやり直して読む', async () => {
+    const repo = new FlakyRepos();
+    repo.failBob = 1;
+    const live = new ManualLive();
+    live.connected = true; // 繋がっている間のポーリングは来ない (延ばした間隔)
+    const session = makeSession(FILE_A, repo, {
+      live,
+      roster: rosterOfMeAndBob(),
+      retryMinMs: 10,
+    });
+    stops.push(session.start());
+    await flush();
+    expect(repo.bobReads).toBe(1);
+
+    const ownReads = repo.pulledFor.length;
+    await new Promise((r) => setTimeout(r, 40));
+    // 取り込みの可否は名簿の期間が決める (ここでは見ない)。見るのは読み直したこと
+    expect(repo.bobReads).toBe(2);
+    // やり直しは bob の repo だけ (自分の repo は読み直さない)
+    expect(repo.pulledFor).toHaveLength(ownReads);
+    // 読めたら、それ以上やり直さない
+    await new Promise((r) => setTimeout(r, 40));
+    expect(repo.bobReads).toBe(2);
+  });
+
+  it('送り残しは、自分の repo を読まない回でも送り直し、残ればやり直す', async () => {
+    const repo = new FakeRepo();
+    let failPush = 2;
+    const pushed: string[] = [];
+    repo.pushRemote = async (entries) => {
+      if (failPush > 0) {
+        failPush -= 1;
+        throw new Error('PDS が落ちている');
+      }
+      pushed.push(...entries.map((e) => e.batch.id as string));
+    };
+    const live = new ManualLive();
+    live.connected = true;
+    const session = makeSession(FILE_A, repo, { live, retryMinMs: 10 });
+    stops.push(session.start());
+    await flush();
+
+    // 書いた直後の送りが落ちた (1 回目の失敗)
+    const queue = (
+      session as unknown as { deps: { remoteQueue: RemoteSyncQueue } }
+    ).deps.remoteQueue;
+    queue.enqueue([batch('mine')], FILE_A);
+    await queue.flush();
+    expect(pushed).toEqual([]);
+
+    // 他人の合図の回 (自分の repo は読まない) でも送り直す (2 回目の失敗) → やり直しで送れる
+    live.hint(FILE_A, { repo: BOB });
+    await new Promise((r) => setTimeout(r, 40));
+    expect(pushed).toEqual(['mine']);
+    expect(queue.pendingCount).toBe(0);
+  });
+
+  it('名簿で判断ログを読めなかった参加者も、やり直して読む (読めないと参加者に数えられず、repo も読まれない)', async () => {
+    const repo = new FlakyRepos();
+    const live = new ManualLive();
+    live.connected = true;
+    const counter = { bobUnreadable: 1, reads: 0 };
+    const session = makeSession(FILE_A, repo, {
+      live,
+      roster: rosterOfMeAndBob(counter),
+      retryMinMs: 10,
+    });
+    stops.push(session.start());
+    await flush();
+    expect(repo.bobReads).toBe(0); // bob を参加者に数えなかった
+    await new Promise((r) => setTimeout(r, 40));
+    expect(repo.bobReads).toBe(1);
+  });
+
+  it('他の File の送り残しでは、この File の同期をやり直さない (キューは File をまたいで共有)', async () => {
+    const repo = new FakeRepo();
+    let pushes = 0;
+    repo.pushRemote = async () => {
+      pushes += 1;
+      throw new Error('PDS が落ちている');
+    };
+    const live = new ManualLive();
+    live.connected = true;
+    const session = makeSession(FILE_A, repo, { live, retryMinMs: 10 });
+    stops.push(session.start());
+    await flush();
+    const queue = (
+      session as unknown as { deps: { remoteQueue: RemoteSyncQueue } }
+    ).deps.remoteQueue;
+    queue.enqueue([batch('other')], FILE_B);
+    live.hint(FILE_A, { repo: BOB });
+    await new Promise((r) => setTimeout(r, 40));
+    // FILE_A の回は FILE_B の分を見ないので送りに行かず、やり直しも無い
+    expect(pushes).toBe(0);
+  });
+
+  it('送り残しだけのやり直しは、送るだけで名簿を読まない', async () => {
+    const repo = new FakeRepo();
+    let failPush = 2;
+    repo.pushRemote = async () => {
+      if (failPush > 0) {
+        failPush -= 1;
+        throw new Error('PDS が落ちている');
+      }
+    };
+    const live = new ManualLive();
+    live.connected = true;
+    const counter = { bobUnreadable: 0, reads: 0 };
+    const session = makeSession(FILE_A, repo, {
+      live,
+      roster: rosterOfMeAndBob(counter),
+      retryMinMs: 30,
+    });
+    stops.push(session.start());
+    await flush();
+    const queue = (
+      session as unknown as { deps: { remoteQueue: RemoteSyncQueue } }
+    ).deps.remoteQueue;
+    queue.enqueue([batch('mine')], FILE_A);
+    await queue.flush(); // 1 回目の失敗
+    live.hint(FILE_A, { repo: BOB }); // この回の送り直しも失敗 → 送り残しだけのやり直し
+    await new Promise((r) => setTimeout(r, 10));
+    const readsBeforeRetry = counter.reads;
+    await new Promise((r) => setTimeout(r, 60));
+    expect(queue.pendingCount).toBe(0);
+    expect(counter.reads).toBe(readsBeforeRetry);
   });
 });

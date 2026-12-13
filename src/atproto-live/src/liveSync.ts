@@ -29,6 +29,24 @@
  * 合図の PDS (`pdss`)。**出どころの分からない契機** (始めたとき・回してよくなったとき・出どころを持たない
  * 合図) は `full` で、使う側は全部を読む。ポーリングは `full` ではない — 何を読むかは使う側が決める
  * (合図の来ない repo だけを読む、など)。
+ *
+ * ## やり直し (#475)
+ *
+ * 合図は 1 度しか来ない。それで回した `run` が読み損ねると、次の契機 (流れに繋がっている間は延ばした
+ * ポーリング = 5 分) まで読み直されない。そこで**読み損ねた分を短い間隔でやり直す**:
+ *
+ * - `run` が投げた: その回の契機をまるごとやり直す
+ * - `run` が `{ incomplete }` を返した: 読めなかった repo (`incomplete.repos`) だけをやり直す。空でもよい
+ *   (読む repo は無いが、送り残しなど、使う側にもう 1 度回してほしい)。やり直しの回は `retry` が立つ
+ *
+ * やり直しは溜まった契機と**別に**持ち、間隔が来たら溜まった契機に混ぜる (すぐ混ぜると読み損ね続ける
+ * repo を休みなく叩く)。間隔は `retryMinMs` から倍にし、`pollIntervalMs` で頭打ち。読み損ねの無い回で
+ * 最初に戻す。
+ *
+ * ## `null` の合図はポーリングを先へ延ばさない (#475)
+ *
+ * `null` の合図で間隔を決め直すのは、**縮めるため** (繋がっていた間の長い間隔をやめる)。そのたびに
+ * 張り直すと、繋がりが間隔より短い周期で切れては繋がる間、ポーリングが 1 度も来ない。
  */
 
 import type { LiveSignal } from './liveChannel';
@@ -50,17 +68,34 @@ export type SyncTarget<K> = {
   repos: ReadonlySet<string>;
   /** 繋がりの変わった PDS (`null` の合図の出どころ)。その PDS の repo は取りこぼしたかもしれない */
   pdss: ReadonlySet<string>;
+  /** 前の回の読み損ねのやり直しを含む (#475)。読み損ねた repo は `repos` に入っている */
+  retry: boolean;
 };
+
+/**
+ * `run` の結果。読み損ねがあれば `incomplete` を返す (#475、冒頭の「やり直し」)。
+ * `repos` は読めなかった repo。空なら repo は読まずにもう 1 度回してほしい
+ */
+// biome-ignore lint/suspicious/noConfusingVoidType: 何も返さない run (`async () => {}`) をそのまま受けるため
+export type RunOutcome = void | { incomplete: { repos: Iterable<string> } };
+
+/** やり直しの間隔の最初。`pollIntervalMs` まで倍にしていく */
+export const RETRY_MIN_MS = 5_000;
 
 export type LiveSyncDeps<K> = {
   /** 流れの合図。無ければポーリングだけ */
   live: LiveSignal<K> | null;
-  /** 取りに行く。冪等であること。失敗は投げてよい (`onError` に渡して続ける) */
-  run: (target: SyncTarget<K>) => Promise<void>;
+  /**
+   * 取りに行く。冪等であること。失敗は投げてよい (`onError` に渡し、その回をやり直す)。
+   * 読み損ねた repo があれば `{ incomplete }` で返す (#475)
+   */
+  run: (target: SyncTarget<K>) => Promise<RunOutcome>;
   /** 流れに繋がっていないときのポーリングの間隔 (ミリ秒) */
   pollIntervalMs: number;
   /** 流れに繋がっている間のポーリングの間隔 (ミリ秒) */
   livePollIntervalMs: number;
+  /** やり直しの間隔の最初 (ミリ秒)。既定 `RETRY_MIN_MS` */
+  retryMinMs?: number;
   /** この鍵の合図を受けるか。既定はすべて */
   accepts?: (key: K) => boolean;
   /** 回してよいか。既定はいつも */
@@ -81,11 +116,26 @@ export type LiveSync = {
 export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** 次のポーリングの時刻 (`timer` があるとき) */
+  let dueAt = 0;
   let running: Promise<void> | null = null;
   const pending = {
     everything: true,
     periodic: true,
     full: true,
+    retry: false,
+    keys: new Set<K>(),
+    repos: new Set<string>(),
+    pdss: new Set<string>(),
+  };
+  /** やり直しを待つ契機 (冒頭の「やり直し」)。間隔が来たら `pending` に混ぜる */
+  const retryMinMs = deps.retryMinMs ?? RETRY_MIN_MS;
+  let retryDelay = retryMinMs;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  const deferred = {
+    everything: false,
+    periodic: false,
+    full: false,
     keys: new Set<K>(),
     repos: new Set<string>(),
     pdss: new Set<string>(),
@@ -97,6 +147,7 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
     pending.everything ||
     pending.periodic ||
     pending.full ||
+    pending.retry ||
     pending.keys.size > 0;
 
   /** 溜まった契機を取り出して空にする */
@@ -108,21 +159,84 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
       full: pending.full,
       repos: new Set(pending.repos),
       pdss: new Set(pending.pdss),
+      retry: pending.retry,
     };
     pending.everything = false;
     pending.periodic = false;
     pending.full = false;
+    pending.retry = false;
     pending.keys.clear();
     pending.repos.clear();
     pending.pdss.clear();
     return target;
   };
 
-  /** 溜まった契機が無くなるまで 1 本で回す */
+  /** 読み損ねた契機を、やり直しに回す。`whole` はその回の契機をまるごと */
+  const defer = (
+    target: SyncTarget<K>,
+    whole: boolean,
+    repos: Iterable<string>,
+  ) => {
+    for (const key of target.keys) deferred.keys.add(key);
+    for (const repo of repos) deferred.repos.add(repo);
+    if (whole) {
+      deferred.everything ||= target.everything;
+      deferred.periodic ||= target.periodic;
+      deferred.full ||= target.full;
+      for (const repo of target.repos) deferred.repos.add(repo);
+      for (const pds of target.pdss) deferred.pdss.add(pds);
+    }
+    if (retryTimer !== undefined || stopped) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      pending.retry = true;
+      pending.everything ||= deferred.everything;
+      pending.periodic ||= deferred.periodic;
+      pending.full ||= deferred.full;
+      for (const key of deferred.keys) pending.keys.add(key);
+      for (const repo of deferred.repos) pending.repos.add(repo);
+      for (const pds of deferred.pdss) pending.pdss.add(pds);
+      deferred.everything = false;
+      deferred.periodic = false;
+      deferred.full = false;
+      deferred.keys.clear();
+      deferred.repos.clear();
+      deferred.pdss.clear();
+      void kick();
+    }, retryDelay);
+    retryDelay = Math.min(
+      retryDelay * 2,
+      Math.max(deps.pollIntervalMs, retryMinMs),
+    );
+  };
+
+  /** 1 回回す。読み損ねはやり直しに回す */
+  const runOnce = async (target: SyncTarget<K>): Promise<void> => {
+    let outcome: RunOutcome;
+    try {
+      outcome = await deps.run(target);
+    } catch (error) {
+      report(error);
+      defer(target, true, []);
+      return;
+    }
+    if (outcome) {
+      defer(target, false, outcome.incomplete.repos);
+      return;
+    }
+    // やり直しの回が読み終え、次のやり直しも待っていなければ、読み損ねは解けている。やり直しを含まない回の
+    // 成功では戻さない — 読み損ねた repo を読んでいないので、解けたかは分からない
+    if (target.retry && retryTimer === undefined) retryDelay = retryMinMs;
+  };
+
+  /**
+   * 溜まった契機が無くなるまで 1 本で回す。読み損ねた契機は `pending` に戻さない (やり直しは別に持つ)
+   * ので、続けて回しても読み損ね続ける repo を休みなく叩くことはない
+   */
   const kick = (): Promise<void> => {
     running ??= (async () => {
       while (!stopped && isActive() && hasPending()) {
-        await deps.run(take()).catch(report);
+        await runOnce(take());
       }
     })().finally(() => {
       running = null;
@@ -132,14 +246,22 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
 
   const interval = () =>
     deps.live?.isConnected() ? deps.livePollIntervalMs : deps.pollIntervalMs;
-  const schedule = () => {
-    clearTimeout(timer);
+  /**
+   * 次のポーリングを張る。`earlierOnly` なら、今の予定より早いときだけ張り直す (`null` の合図、冒頭)
+   */
+  const schedule = ({ earlierOnly = false } = {}) => {
     if (stopped) return;
+    const delay = interval();
+    if (earlierOnly && timer !== undefined && dueAt <= Date.now() + delay)
+      return;
+    clearTimeout(timer);
+    dueAt = Date.now() + delay;
     timer = setTimeout(() => {
+      timer = undefined;
       pending.everything = true;
       pending.periodic = true;
-      void kick().then(schedule);
-    }, interval());
+      void kick().then(() => schedule());
+    }, delay);
   };
 
   const unsubscribeLive = deps.live?.onHint(({ key, repo, pds }) => {
@@ -147,7 +269,8 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
       pending.everything = true;
       if (pds === undefined) pending.full = true;
       else pending.pdss.add(pds);
-      schedule(); // 繋がり方が変わったので間隔を決め直す
+      // 繋がり方が変わったので間隔を決め直す。縮めるだけ — 延ばすのは次の回の後 (冒頭)
+      schedule({ earlierOnly: true });
     } else {
       if (!(deps.accepts?.(key) ?? true)) return;
       pending.keys.add(key);
@@ -165,12 +288,13 @@ export function startLiveSync<K>(deps: LiveSyncDeps<K>): LiveSync {
     void kick();
   });
 
-  void kick().then(schedule);
+  void kick().then(() => schedule());
 
   return {
     stop: () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(retryTimer);
       unsubscribeLive?.();
       unwatch?.();
     },
