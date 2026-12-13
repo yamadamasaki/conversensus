@@ -40,6 +40,7 @@ function target(over: Partial<SyncTarget<FileId>> = {}): SyncTarget<FileId> {
     full: false,
     repos: new Set(),
     pdss: new Set(),
+    retry: false,
     ...over,
   };
 }
@@ -116,6 +117,20 @@ describe('repoScopeOf (#470)', () => {
       pdsOf,
     });
     expect(await read(scope)).toEqual([CAROL]);
+  });
+
+  test('やり直し (#475) は、読めなかった repo だけを読む。repo が無ければ何も読まない', async () => {
+    const live = liveCovering([OUR_PDS], true);
+    const retryCarol = repoScopeOf(
+      target({ retry: true, repos: new Set([CAROL]) }),
+      { live, pdsOf },
+    );
+    expect(await read(retryCarol)).toEqual([CAROL]);
+    const retryNothing = repoScopeOf(target({ retry: true }), {
+      live,
+      pdsOf,
+    });
+    expect(await read(retryNothing)).toEqual([]);
   });
 
   test('出どころの合図だけなら、PDS を引かない (合図の repo を読むだけ)', async () => {

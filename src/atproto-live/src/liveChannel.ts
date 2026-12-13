@@ -55,8 +55,13 @@ export const RECONNECT_MAX_MS = 60_000;
  * 窓 (`WASTE_WINDOW_MS`) あたりに捨ててよいフレームの数。超えたらその PDS は太いとみなして切る。
  * 数十人の PDS で合図にならない書き込み (profile の更新など) は 1 分に数件である。
  * bsky.social の PDS (10 フレーム/秒ほど、2026-12-10 に測った) は 5 秒ほどで超える (#470)
+ *
+ * **50 から 20 に下げた** (#475)。bsky の PDS のホスト 1 つ (`*.host.bsky.network`) を 2026-12-13 に
+ * 測ると 10 秒あたり 55〜86 フレームで、50 はすれすれだった。空いている時間帯に下回ると切られずに
+ * 繋がったままになり、`isConnected` が true になってポーリングが延びる (5 分)。その間に合図を 1 つ
+ * 取りこぼすと 5 分届かない。20 なら、小さな PDS (1 分に数件) との間にも、bsky の PDS との間にも幅がある
  */
-export const WASTED_FRAMES_PER_WINDOW = 50;
+export const WASTED_FRAMES_PER_WINDOW = 20;
 /** 捨てたフレームを数える窓 */
 export const WASTE_WINDOW_MS = 10_000;
 /** 太いと覚えておく期間。過ぎたら繋いで測り直す */

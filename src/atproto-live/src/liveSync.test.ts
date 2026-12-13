@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import fc from 'fast-check';
 import type { LiveHint, LiveSignal } from './liveChannel';
-import { type LiveSync, type SyncTarget, startLiveSync } from './liveSync';
+import {
+  type LiveSync,
+  type RunOutcome,
+  type SyncTarget,
+  startLiveSync,
+} from './liveSync';
 
 /** 長すぎて試験の間には来ないポーリング */
 const NEVER = 60 * 60_000;
@@ -51,12 +56,15 @@ function setup(
     pollIntervalMs?: number;
     livePollIntervalMs?: number;
     accepts?: (key: string) => boolean;
-    run?: (t: SyncTarget<string>) => Promise<void>;
+    run?: (t: SyncTarget<string>) => Promise<RunOutcome>;
     active?: boolean;
+    retryMinMs?: number;
   } = {},
 ) {
   const live = fakeLive(options.connected ?? true);
   const runs: Seen[] = [];
+  /** run に渡った契機そのまま (出どころ・やり直しの印を見る試験用) */
+  const targets: SyncTarget<string>[] = [];
   const errors: unknown[] = [];
   let active = options.active ?? true;
   let onActivity = () => {};
@@ -64,10 +72,12 @@ function setup(
     live,
     run: async (t) => {
       runs.push(seen(t));
-      await options.run?.(t);
+      targets.push(t);
+      return options.run?.(t);
     },
     pollIntervalMs: options.pollIntervalMs ?? NEVER,
     livePollIntervalMs: options.livePollIntervalMs ?? NEVER,
+    retryMinMs: options.retryMinMs ?? NEVER,
     accepts: options.accepts,
     isActive: () => active,
     watchActivity: (onChange) => {
@@ -80,6 +90,7 @@ function setup(
   return {
     live,
     runs,
+    targets,
     errors,
     sync,
     setActive: (next: boolean) => {
@@ -367,5 +378,213 @@ describe('契機の出どころを渡す (#470)', () => {
         pdss: ['https://pds2.example'],
       },
     ]);
+  });
+});
+
+describe('やり直し (#475)', () => {
+  test('run が投げたら、その回の契機をまるごと、間隔を置いてやり直す', async () => {
+    let fail = true;
+    const { live, targets, errors, sync } = setup({
+      retryMinMs: 10,
+      run: async () => {
+        if (fail) throw new Error('PDS が落ちている');
+      },
+    });
+    await sync.idle();
+    targets.length = 0;
+    live.hint('a', { repo: 'did:bob' });
+    await sync.idle();
+    fail = false;
+    expect(targets).toHaveLength(1);
+    await wait(40);
+    await sync.idle();
+    // 始めたときの回と合図の回の両方がやり直しに混ざる
+    const retried = targets.slice(1);
+    expect(retried.length).toBeGreaterThan(0);
+    expect(retried[0]?.retry).toBe(true);
+    expect(retried[0]?.full).toBe(true);
+    expect([...(retried[0]?.repos ?? [])]).toContain('did:bob');
+    expect(errors.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test('読めなかった repo を返したら、その repo だけを間隔を置いてやり直す', async () => {
+    let unread: string[] = ['did:bob'];
+    const { targets, sync } = setup({
+      retryMinMs: 10,
+      run: async () => {
+        const repos = unread;
+        unread = [];
+        return repos.length > 0 ? { incomplete: { repos } } : undefined;
+      },
+    });
+    await sync.idle();
+    expect(targets).toHaveLength(1); // すぐにはやり直さない
+    await wait(40);
+    await sync.idle();
+    expect(targets).toHaveLength(2);
+    const retried = targets[1];
+    expect(retried?.retry).toBe(true);
+    expect(retried?.full).toBe(false);
+    expect(retried?.everything).toBe(false);
+    expect([...(retried?.repos ?? [])]).toEqual(['did:bob']);
+    // 読めたら、それ以上やり直さない
+    await wait(40);
+    expect(targets).toHaveLength(2);
+  });
+
+  test('読めない repo が空でも、もう 1 度回す (送り残しなど)', async () => {
+    let first = true;
+    const { targets, sync } = setup({
+      retryMinMs: 10,
+      run: async () => {
+        if (!first) return;
+        first = false;
+        return { incomplete: { repos: [] } };
+      },
+    });
+    await sync.idle();
+    await wait(40);
+    await sync.idle();
+    expect(targets).toHaveLength(2);
+    expect(targets[1]?.retry).toBe(true);
+    expect(targets[1]?.repos.size).toBe(0);
+  });
+
+  test('読み損ね続けると、やり直しの間隔を延ばす (ポーリングの間隔で頭打ち)', async () => {
+    const at: number[] = [];
+    const start = Date.now();
+    const { sync } = setup({
+      retryMinMs: 10,
+      pollIntervalMs: 40,
+      connected: true, // ポーリングは延ばした間隔 (来ない) — やり直しだけを数える
+      run: async () => {
+        at.push(Date.now() - start);
+        return { incomplete: { repos: ['did:bob'] } };
+      },
+    });
+    await wait(150);
+    sync.stop();
+    // 10, 20, 40, 40... の間隔。休みなく叩かない
+    expect(at.length).toBeGreaterThanOrEqual(4);
+    expect(at.length).toBeLessThanOrEqual(6);
+    const gaps = at.slice(1).map((t, i) => t - (at[i] ?? 0));
+    expect(gaps[1] ?? 0).toBeGreaterThan(gaps[0] ?? 0);
+  });
+
+  test('やり直しを待つ間に走っていた別の回が成功しても、間隔を最初に戻さない', async () => {
+    // やり直しの時刻が、合図の回 (やり直しを含まない) の最中に来る場面を作る。その回の成功で間隔を
+    // 戻すと、読み損ね続ける repo を最初の間隔で叩き続ける
+    const retryAt: number[] = [];
+    let first = true;
+    const { live, sync } = setup({
+      retryMinMs: 10,
+      pollIntervalMs: 1000,
+      run: async (t) => {
+        if (first) {
+          first = false;
+          return { incomplete: { repos: ['did:bob'] } }; // 10ms 後にやり直し、次は 20ms
+        }
+        if (t.retry) {
+          retryAt.push(Date.now());
+          return { incomplete: { repos: ['did:bob'] } };
+        }
+        await wait(30); // この間にやり直しの時刻が来る
+      },
+    });
+    await sync.idle();
+    live.hint('a', { repo: 'did:carol' });
+    await wait(100);
+    sync.stop();
+    expect(retryAt.length).toBeGreaterThanOrEqual(2);
+    // 1 回目のやり直しの後の間隔は 20ms (倍にしたまま)。戻していれば 10ms
+    expect((retryAt[1] ?? 0) - (retryAt[0] ?? 0)).toBeGreaterThanOrEqual(17);
+  });
+
+  test('やり直しの回が読み終えたら、間隔を最初に戻す', async () => {
+    const at: number[] = [];
+    let calls = 0;
+    const { live, sync } = setup({
+      retryMinMs: 10,
+      pollIntervalMs: 1000,
+      run: async () => {
+        calls += 1;
+        at.push(Date.now());
+        // 1: 失敗 (10ms 後、次は 20ms) / 2 (やり直し): 成功 → 戻す / 3 (合図): 失敗 → 10ms 後
+        if (calls === 1 || calls === 3) return { incomplete: { repos: ['x'] } };
+      },
+    });
+    await sync.idle();
+    await wait(25);
+    expect(calls).toBe(2);
+    live.hint('a', { repo: 'did:carol' });
+    await wait(60);
+    sync.stop();
+    expect(calls).toBe(4);
+    // 戻していなければ 20ms
+    expect((at[3] ?? 0) - (at[2] ?? 0)).toBeLessThan(17);
+  });
+
+  test('止めた後はやり直さない', async () => {
+    const { targets, sync } = setup({
+      retryMinMs: 10,
+      run: async () => ({ incomplete: { repos: ['did:bob'] } }),
+    });
+    await sync.idle();
+    sync.stop();
+    await wait(40);
+    expect(targets).toHaveLength(1);
+  });
+
+  test('読み損ねた後でも、走っている間に来た合図はすぐ回す', async () => {
+    let release = () => {};
+    let calls = 0;
+    const { live, targets, sync } = setup({
+      run: async () => {
+        calls += 1;
+        if (calls === 2) {
+          await new Promise<void>((r) => {
+            release = r;
+          });
+          return { incomplete: { repos: ['did:bob'] } };
+        }
+      },
+    });
+    await sync.idle();
+    live.hint('a', { repo: 'did:bob' });
+    await wait(0);
+    live.hint('b', { repo: 'did:carol' });
+    release();
+    await sync.idle();
+    expect(targets.map((t) => [...t.keys])).toEqual([[], ['a'], ['b']]);
+  });
+});
+
+describe('null の合図はポーリングを先へ延ばさない (#475)', () => {
+  test('繋がりが間隔より短い周期で切れては繋がっても、ポーリングは来る', async () => {
+    const { live, runs, sync } = setup({
+      connected: false,
+      pollIntervalMs: 30,
+    });
+    await sync.idle();
+    runs.length = 0;
+    for (let i = 0; i < 8; i++) {
+      await wait(15);
+      live.hint(null, { pds: 'https://flaky.example' });
+    }
+    await sync.idle();
+    expect(runs.some((r) => r.periodic)).toBe(true);
+  });
+
+  test('延ばした間隔から元の間隔へは縮める (切れた知らせ)', async () => {
+    const { live, runs, sync } = setup({
+      connected: true,
+      pollIntervalMs: 5,
+      livePollIntervalMs: NEVER,
+    });
+    await sync.idle();
+    live.connected = false;
+    live.hint(null, { pds: 'https://a.example' });
+    await wait(30);
+    expect(runs.filter((r) => r.periodic).length).toBeGreaterThan(1);
   });
 });

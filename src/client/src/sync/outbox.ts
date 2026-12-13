@@ -58,6 +58,11 @@ export type FlushResult = {
    * 「オフラインで 0 件」と区別できるようにする — 呼び出し側の UI 文言が変わる。
    */
   partial?: boolean;
+  /**
+   * 別の flush が走っていたので何もしなかった (#475)。送れなかったのではない — 走っている flush が
+   * 送る。送り残しの判定 (`FanoutSyncProvider.retryRemote`) が失敗と取り違えないために分ける
+   */
+  inProgress?: boolean;
 };
 
 export class Outbox<T> {
@@ -139,6 +144,7 @@ export class Outbox<T> {
         ok: false,
         flushed: 0,
         error: new Error('flush already in progress'),
+        inProgress: true,
       };
     }
     const snapshot = [...this.queue];
