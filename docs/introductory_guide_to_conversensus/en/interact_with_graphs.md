@@ -31,6 +31,11 @@ The participants list shows who is participating (Invited, Participating, Left),
 	<figcaption>The participants list</figcaption>
 </figure>
 
+> [!NOTE]
+> **Edits by participants on another PDS can take a while to arrive**
+>
+> Edits by participants on the same PDS (or on a PDS that is not very large) usually arrive right away. Edits by participants whose accounts are on a large PDS, such as Bluesky's, can take a few tens of seconds. If an edit does not arrive for a while, or you want to see the latest state before making your own changes, press "Sync now" or reload the page.
+
 ## Showing a File to people who are not participants
 
 If you give someone a link copied with "Copy link to this view" in the header, they can open that graph read-only, even if they are not participants in the File. They do not need to be logged in with an ATProto account.
