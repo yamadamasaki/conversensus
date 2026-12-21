@@ -11,8 +11,8 @@ import { defineConfig, type MarkdownEnv } from 'vitepress';
  *   言語の切り替えは URL の先頭で言語を見分けるので、rewrites で付け替える
  * - 図は原稿からの相対パス (`../images/ja/…`) のまま。Vite が原稿の場所から解決する
  * - 図を撮るスクリプト (`shots/`) はサイトに含めない
- * - `cskg/` は CS KnowledgeGraph から作った文書 (#433)。手で書かず、リリースごとに export_markdown で
- *   作り直す (`deepse/architecture/release-procedure.md`)。目次はディレクトリの中身から作る
+ * - `cskg/` は CS KnowledgeGraph から作った文書 (#433)。手で書かず、export_markdown で作る。
+ *   v1.8.0 の時点のもので、リリースごとの更新はしていない。目次はディレクトリの中身から作る
  */
 
 type Chapters = readonly (readonly [page: string, title: string])[];
