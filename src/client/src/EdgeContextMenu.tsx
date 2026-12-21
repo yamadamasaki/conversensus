@@ -1,5 +1,6 @@
 import type { EdgePathType } from '@conversensus/shared';
-import { Check } from 'lucide-react';
+import { ArrowLeftRight, Check, Magnet } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { DEFAULT_EDGE_PATH_TYPE } from './graphTransform';
 import type { EdgeContextMenuState } from './hooks/useEdgeContextMenu';
 import { useMessages } from './i18n/messages';
@@ -10,9 +11,36 @@ import { DIALOG_Z_INDEX } from './ui/Dialog';
 type Props = {
   contextMenu: NonNullable<EdgeContextMenuState>;
   onSelect: (targetEdgeIds: string[], pathType: EdgePathType) => void;
+  /** 向き (source と target) を入れ替える (#480) */
+  onReverse: (targetEdgeIds: string[]) => void;
+  /** 人が決めた接続点をやめ、表示のたびに選ぶようにする (#479) */
+  onReleaseHandles: (targetEdgeIds: string[]) => void;
 };
 
-export function EdgeContextMenu({ contextMenu, onSelect }: Props) {
+const ITEM: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  width: '100%',
+  padding: '6px 14px',
+  textAlign: 'left',
+  background: 'none',
+  border: 'none',
+  fontSize: font.body,
+  cursor: 'pointer',
+};
+const ITEM_DISABLED: CSSProperties = {
+  ...ITEM,
+  color: color.textDisabled,
+  cursor: 'default',
+};
+
+export function EdgeContextMenu({
+  contextMenu,
+  onSelect,
+  onReverse,
+  onReleaseHandles,
+}: Props) {
   const t = useMessages();
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: context menu uses mousedown to block propagation
@@ -59,17 +87,8 @@ export function EdgeContextMenu({ contextMenu, onSelect }: Props) {
             type="button"
             onClick={() => onSelect(contextMenu.targetEdgeIds, type)}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              width: '100%',
-              padding: '6px 14px',
-              textAlign: 'left',
-              background: 'none',
-              border: 'none',
-              fontSize: font.body,
+              ...ITEM,
               fontWeight: isCurrent ? 'bold' : 'normal',
-              cursor: 'pointer',
             }}
           >
             <span style={{ width: 12, flexShrink: 0 }}>
@@ -79,6 +98,36 @@ export function EdgeContextMenu({ contextMenu, onSelect }: Props) {
           </button>
         );
       })}
+      <div
+        style={{
+          borderTop: `1px solid ${color.borderSubtle}`,
+          marginTop: 4,
+          paddingTop: 4,
+        }}
+      >
+        <button
+          type="button"
+          disabled={!contextMenu.canReverse}
+          title={
+            contextMenu.canReverse ? undefined : t.graph.reverseEdgeForbidden
+          }
+          onClick={() => onReverse(contextMenu.targetEdgeIds)}
+          style={contextMenu.canReverse ? ITEM : ITEM_DISABLED}
+        >
+          <ArrowLeftRight size={ICON_SIZE_SM} aria-hidden />
+          {t.graph.reverseEdge}
+        </button>
+        <button
+          type="button"
+          disabled={!contextMenu.canReleaseHandles}
+          title={t.graph.autoHandlesTitle}
+          onClick={() => onReleaseHandles(contextMenu.targetEdgeIds)}
+          style={contextMenu.canReleaseHandles ? ITEM : ITEM_DISABLED}
+        >
+          <Magnet size={ICON_SIZE_SM} aria-hidden />
+          {t.graph.autoHandles}
+        </button>
+      </div>
     </div>
   );
 }

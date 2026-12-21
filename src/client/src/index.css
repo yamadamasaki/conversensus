@@ -128,6 +128,11 @@ body {
   color: var(--cs-primary);
 }
 
+/* 押し込んだ (on の) 切り替え: 色だけに頼らず、枠でも示す (#374) */
+.cs-btn[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--cs-primary);
+}
+
 .cs-btn--primary {
   background: var(--cs-primary);
   color: var(--cs-text-on-primary);
@@ -184,6 +189,30 @@ body {
     width: 44px;
     min-height: 44px;
   }
+}
+
+/* Sheet の行の掴み手 (#451)。行に乗ると濃くし、掴めることを見せる */
+.cs-sheet-grip {
+  display: flex;
+  border-radius: 4px;
+  color: var(--cs-text-muted);
+  cursor: grab;
+}
+.cs-sheet-row:hover .cs-sheet-grip {
+  background: var(--cs-bg-active);
+  color: var(--cs-text);
+}
+.cs-sheet-row .cs-sheet-grip:hover {
+  background: var(--cs-selection-bg);
+  color: var(--cs-primary);
+}
+
+/* node の本文の上下の端の余白を詰める (#373)。段落の既定の余白 (1em) が枠の余白に重なり、短い文でも溢れていた */
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body > :last-child {
+  margin-bottom: 0;
 }
 
 /*

@@ -118,3 +118,15 @@ describe('connectionRows', () => {
     expect(rows[0]?.nodeLabel).toBeUndefined();
   });
 });
+
+describe('画像の node (#452)', () => {
+  test('相手が画像なら印を付ける (本文が無いので、画面は「(画像)」と出す)', () => {
+    const text = node('本文');
+    const image: GraphNode = { ...node(''), nodeType: 'image' };
+    const s = sheet([text, image], [edge(text, image)]);
+    const [toImage] = connectionRows(neighborhood(s, text.id, 1));
+    expect(toImage).toMatchObject({ summary: '', isImage: true });
+    const [toText] = connectionRows(neighborhood(s, image.id, 1));
+    expect(toText).toMatchObject({ summary: '本文', isImage: false });
+  });
+});

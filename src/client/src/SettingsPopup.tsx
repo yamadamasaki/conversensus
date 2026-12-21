@@ -134,6 +134,11 @@ export function SettingsPopup({
     };
   }, []);
 
+  // 行の下に出すので、サイドバーの下の方の行では溢れる。見える所まで寄せる
+  useEffect(() => {
+    popupRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+
   const handleSave = useCallback(() => {
     onSaveRef.current(
       draftNameRef.current.trim() || nameRef.current,
@@ -147,15 +152,18 @@ export function SettingsPopup({
       ref={popupRef}
       style={{
         position: 'absolute',
-        right: 8,
-        top: 0,
+        // サイドバーの幅に合わせる。幅を決め打つと、狭いサイドバーで左端が切れた
+        left: 0,
+        right: 0,
+        // 開いた行を隠さず、その下に出す (#378)
+        top: '100%',
+        marginTop: 2,
         zIndex: FLOATING_UI_Z_INDEX,
         background: color.bg,
         border: `1px solid ${color.border}`,
         borderRadius: radius.md,
         boxShadow: shadow.pop,
         padding: 12,
-        width: 220,
         display: 'flex',
         flexDirection: 'column',
         gap: 8,

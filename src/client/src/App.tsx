@@ -134,6 +134,7 @@ import { TemplateNotices } from './TemplateNotices';
 import {
   activeTab,
   isMultiple,
+  isOnFile,
   MERGER_PANE,
   openFileIds,
   type Tab,
@@ -338,6 +339,19 @@ export default function App() {
     );
   }, []);
 
+  // タブ (step3 Phase 3 S3-3)。サイドバーから開く・タブを切り替える・閉じるは、すべて
+  // 「アドレスを開く」になる。画面をそのアドレスへ持っていくのは useTabNavigation
+  const tabs = useTabs();
+  const { closeWhere: closeTabsOf } = tabs;
+  /** File を消したら、通知の既読を消し、その File を指すタブをすべて閉じる (#476) */
+  const handleFileDeleted = useCallback(
+    (fileId: FileId) => {
+      closeTabsOf(isOnFile(fileId));
+      void forgetFile(fileId);
+    },
+    [closeTabsOf, forgetFile],
+  );
+
   // File & sheet operations
   const fileOps = useFileSheetOperations({
     setConfirmState,
@@ -347,7 +361,7 @@ export default function App() {
     onForksArrived: handleForksArrived,
     onNoticesArrived: handleNoticesArrived,
     detectNotices: nodeActionRegistry.detectNotices,
-    onFileDeleted: forgetFile,
+    onFileDeleted: handleFileDeleted,
     onBackgroundConflicts: noteBackgroundConflicts,
     onBackgroundForks: noteBackgroundForks,
     remoteQueue,
@@ -444,9 +458,6 @@ export default function App() {
     [fileOps.setActiveSheetId, branchOps.resetBranchState],
   );
 
-  // タブ (step3 Phase 3 S3-3)。サイドバーから開く・タブを切り替える・閉じるは、すべて
-  // 「アドレスを開く」になる。画面をそのアドレスへ持っていくのは useTabNavigation
-  const tabs = useTabs();
   /**
    * merger を新しいタブで開く (仕様: 進行中の作業を邪魔しないように)。merge 元の姿は**開いた時点で
    * 固定する** (Q4) — 開いた時点の手元の知識 (trunk と branch の全 actor の vector) を切断面にする

@@ -28,6 +28,11 @@
 | IME 変換中は Enter で確定しない | `compositionStart` 後の Enter は無視される |
 | compositionEnd 後は Enter で確定できる | `compositionEnd` 後の Enter で `setEdges` が呼ばれる |
 
+## 編集中の label (#478)
+
+入力は label と同じく中央寄せにし、編集中は node よりも上に重ねる。左寄せで node の下に隠れ、打っている字が
+見えないことが多かった。
+
 ## label の重なり順
 
 label は `EdgeLabelRenderer` の別の層に描かれ、React Flow が線に付ける重なり順を持たない。そのため

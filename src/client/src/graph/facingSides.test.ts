@@ -3,6 +3,7 @@ import { Position } from '@xyflow/react';
 import fc from 'fast-check';
 import {
   facingAnchors,
+  handlesAfterReconnect,
   type NodeShape,
   type Rect,
   withFacingHandles,
@@ -130,11 +131,41 @@ describe('withFacingHandles (表示だけの接続点、段 2 の実機の確認
     });
   });
 
-  it('人が選んだ端・測られていない node・接続点の無い node (group) は、そのままのオブジェクトを返す', () => {
+  it('片方だけ接続点を持つ edge は、その端を残し、もう一方だけを自動で決める (#479)', () => {
+    const [e] = withFacingHandles(
+      [{ source: 'left', target: 'right', sourceHandle: 'source-top' }],
+      shapeOf,
+    );
+    expect(e).toMatchObject({
+      sourceHandle: 'source-top',
+      targetHandle: 'source-left',
+    });
+  });
+
+  it('自己ループで片方の端が決まっていても、両端は別の辺になる', () => {
+    const loops = withFacingHandles(
+      [
+        { source: 'left', target: 'left', sourceHandle: 'source-right' },
+        { source: 'left', target: 'left', targetHandle: 'source-top' },
+      ],
+      shapeOf,
+    );
+    expect(loops[0]).toMatchObject({
+      sourceHandle: 'source-right',
+      targetHandle: 'source-top',
+    });
+    expect(loops[1]).toMatchObject({
+      sourceHandle: 'source-right',
+      targetHandle: 'source-top',
+    });
+  });
+
+  it('両端とも決まっている edge・測られていない node・接続点の無い node (group) は、そのままのオブジェクトを返す', () => {
     const chosen = {
       source: 'left',
       target: 'right',
       sourceHandle: 'source-top',
+      targetHandle: 'source-top',
     };
     const unmeasured = { source: 'left', target: 'nowhere' };
     const toGroup = { source: 'left', target: 'group' };
@@ -142,5 +173,43 @@ describe('withFacingHandles (表示だけの接続点、段 2 の実機の確認
     expect(out[0]).toBe(chosen);
     expect(out[1]).toBe(unmeasured);
     expect(out[2]).toBe(toGroup);
+  });
+});
+
+describe('handlesAfterReconnect: 保存するのは動かした端だけ (#479)', () => {
+  const stored = { source: 'a', target: 'b' };
+  const shown = {
+    ...stored,
+    sourceHandle: 'source-right',
+    targetHandle: 'source-left',
+  };
+
+  it('target を別の node へ動かすと、target の接続点だけが決まる (source は自動のまま)', () => {
+    expect(
+      handlesAfterReconnect(stored, shown, {
+        ...shown,
+        target: 'c',
+        targetHandle: 'source-top',
+      }),
+    ).toEqual({ targetHandle: 'source-top' });
+  });
+
+  it('同じ node の別の辺へ動かしても決まる。前に決めた反対の端は残る', () => {
+    const pinned = { ...stored, targetHandle: 'source-bottom' };
+    expect(
+      handlesAfterReconnect(
+        pinned,
+        { ...shown, targetHandle: 'source-bottom' },
+        {
+          ...stored,
+          sourceHandle: 'source-top',
+          targetHandle: 'source-bottom',
+        },
+      ),
+    ).toEqual({ sourceHandle: 'source-top', targetHandle: 'source-bottom' });
+  });
+
+  it('元の所に落としたら何も変わらない', () => {
+    expect(handlesAfterReconnect(stored, shown, { ...shown })).toBeUndefined();
   });
 });

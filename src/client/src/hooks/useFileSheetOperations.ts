@@ -12,6 +12,7 @@ import {
   type ForkMeta,
   type GraphFile,
   type GraphFileListItem,
+  isFileDeleted,
   type Lamport,
   LOCAL_DID,
   listItemOf,
@@ -685,6 +686,8 @@ export function useFileSheetOperations({
   const loadFile = useCallback(
     async (id: string): Promise<GraphFile> => {
       const batches = await deps.fetchBatches(id as FileId);
+      // 消した File は op-log に残っていて畳み込めてしまう。開くと画面に戻ってくるので断る (#476)
+      if (isFileDeleted(batches)) throw new Error(`file is deleted: ${id}`);
       // 承認を経ていない再 merge の写しは画面に出さない (D3)
       const file = projectFile(batches, id as FileId);
       // 画像 blob の由来は **op-log にしか無い** (step2 Phase 2 S5)。projection の

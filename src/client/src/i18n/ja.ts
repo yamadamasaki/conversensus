@@ -41,6 +41,8 @@ export const ja = {
     bar: '開いているグラフ',
     close: (label: string) => `${label} を閉じる`,
     unconfirmedConflict: '確かめていない競合があります',
+    /** 溢れたときに出す、開いているタブの一覧 (#371) */
+    list: '開いているタブの一覧',
     pastSuffix: '時点',
   },
   authors: {
@@ -315,6 +317,12 @@ export const ja = {
       model: (name: string) => `model: ${name}`,
       acknowledge: '自分の agent と認める',
       unacknowledge: '認めるのをやめる',
+      acknowledged: '自分の agent と認めています',
+      unacknowledgeTitle:
+        'この agent の印が「名乗りのみ」に戻ります。参加は取りやめになりません',
+      verifiedTitle: 'operator も、この agent を自分のものと認めています',
+      claimedTitle:
+        'agent がこの operator を名乗っていますが、operator はまだ認めていません',
       confirmAcknowledge: (handle: string, did: string) =>
         `${handle} (${did}) を自分の agent と認めますか? 認めると、参加者全員の画面でこの agent に「裏付けあり」と出ます。自分が動かしている agent か確かめてください。`,
     },
@@ -481,6 +489,12 @@ export const ja = {
       step: 'Step（直角）',
       smoothstep: 'Smooth Step（角丸）',
     },
+    reverseEdge: '向きを入れ替える',
+    reverseEdgeForbidden:
+      'この edge の種類は、逆向きの組には使えないので入れ替えられません',
+    autoHandles: '接続点を自動にする',
+    autoHandlesTitle:
+      '繋ぎ替えて決めた接続点をやめ、node の位置に合わせて選び直すようにします',
     unnamedKind: '(名前なし)',
     connectWithoutKind: 'ラベルなしで繋ぐ',
     nodeAppearance: 'node の見た目',
@@ -500,6 +514,7 @@ export const ja = {
     connectionsNone: 'edge でつながる node はありません',
     connectionsClose: 'つながりを閉じる',
     connectionsEmptyContent: '(本文なし)',
+    connectionsImage: '(画像)',
     graphNodeHint:
       'ダブルクリックで開く。名前は、選んで「名前を変える」か Enter / F2 で変えられる',
     vanishedSheetRef:

@@ -259,6 +259,12 @@ export function EditableNode({ id, data, selected }: NodeProps) {
       {!label && <FloatingNodeLabel>{labelSlot}</FloatingNodeLabel>}
       {/* 書いた人 (#354)。右下の角に重ねる (左上は種別の label が浮く) */}
       <AuthorAvatars elementId={id} style={NODE_AVATAR_CORNER} />
+      {/* 印は module が決める (依頼の状態など、計画 node-actions-request-module.md N3) */}
+      <NodeBadges
+        nodeId={id}
+        content={content}
+        properties={data.properties as Record<string, unknown> | undefined}
+      />
       {diffType && <DiffMark diffType={diffType} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: ノードコンテナはダブルクリックで編集を開始する */}
       <div
@@ -266,7 +272,7 @@ export function EditableNode({ id, data, selected }: NodeProps) {
         data-node-body
         data-node-frame
         style={{
-          padding: '8px 12px',
+          padding: '6px 10px',
           borderRadius: radius.md,
           border: diffType
             ? diffType === 'add'
@@ -335,12 +341,6 @@ export function EditableNode({ id, data, selected }: NodeProps) {
               {t.graph.renameGraphNode}
             </button>
           )}
-        {/* 印は module が決める (依頼の状態など、計画 node-actions-request-module.md N3) */}
-        <NodeBadges
-          nodeId={id}
-          content={content}
-          properties={data.properties as Record<string, unknown> | undefined}
-        />
         {editing ? (
           <textarea
             // biome-ignore lint/a11y/noAutofocus: ノード編集開始時に即座に入力できるよう autoFocus が必要

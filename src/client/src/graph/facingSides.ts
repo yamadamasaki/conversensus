@@ -6,8 +6,11 @@
  * label が node の上で重なる (Toulmin model の template graph で起きた)。
  *
  * 持たない edge は、**2 つの node の中心を結ぶ向きで、向かい合う辺の中点**を端にする。
- * 横に離れていれば左右の辺、縦に離れていれば上下の辺。人が繋いだ edge は接続点を持つので
- * ここを通らない (人が選んだ辺を勝手に変えない)。
+ * 横に離れていれば左右の辺、縦に離れていれば上下の辺。node を動かせば決め直す。
+ *
+ * **接続点を持つのは、人が端を繋ぎ替えた edge だけ** (#479)。新しく繋いだ edge は接続点を保存しない —
+ * 保存すると、node を動かした後も最初の辺に付いたままで見にくい。繋ぎ替えた端は人が選んだ辺なので
+ * 変えず、もう一方の端だけを自動で決める。
  *
  * **端は接続点として React Flow に渡す** (`withFacingHandles`、template-update 段 2 の実機の確認 W7)。
  * 以前は edge の部品の中で線の端だけをずらしていたが、付け替えのつかみ所は React Flow が最初の接続点
@@ -15,7 +18,7 @@
  * 接続点として渡せば、線もつかみ所も同じ所に描かれる。**渡すのは表示だけ**で、保存はしない
  */
 
-import { Position } from '@xyflow/react';
+import { type InternalNode, Position } from '@xyflow/react';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 export type Anchor = { x: number; y: number; position: Position };
@@ -64,10 +67,10 @@ const HANDLE_OF: Record<Position, string> = {
   [Position.Right]: 'source-right',
 };
 
-/** 自己ループの端の辺 (位置は使わない) */
-const SELF_LOOP_SIDES = {
-  source: { position: Position.Top },
-  target: { position: Position.Right },
+/** 自己ループの端の接続点。向かい合う辺が無いので、上辺から出て右辺に戻す */
+const SELF_LOOP_HANDLES = {
+  source: HANDLE_OF[Position.Top],
+  target: HANDLE_OF[Position.Right],
 } as const;
 
 /** edge の両端の node の、位置と大きさと持っている接続点の id */
@@ -81,10 +84,19 @@ type HandledEdge = {
   targetHandle?: string | null;
 };
 
+/** 自己ループの端。片方が決まっていて既定と重なるなら、もう一方の既定の辺を使う (同じ辺だと弧にならない) */
+function selfLoopHandles(e: HandledEdge): { source: string; target: string } {
+  const { source, target } = SELF_LOOP_HANDLES;
+  return {
+    source: e.targetHandle === source ? target : source,
+    target: e.sourceHandle === target ? source : target,
+  };
+}
+
 /**
- * 端の接続点を持たない edge に、向かい合う辺の接続点を当てる (表示だけ)。
+ * 接続点を持たない端に、向かい合う辺の接続点を当てる (表示だけ)。
  *
- * - 当てるのは**両端とも**接続点を持たない edge だけ (片方だけ持つ edge は、人が選んだ端を残す)
+ * - 接続点を持つ端は、人が選んだものなので変えない
  * - 両端の node の形が分からない (まだ測られていない) ・その辺の接続点を持たない (group) なら当てない
  * - 当てる必要の無い edge は同じオブジェクトのまま返す (React Flow に要らない描き直しをさせない)
  */
@@ -93,18 +105,22 @@ export function withFacingHandles<E extends HandledEdge>(
   shapeOf: (nodeId: string) => NodeShape | undefined,
 ): E[] {
   return edges.map((e) => {
-    if (e.sourceHandle != null || e.targetHandle != null) return e;
+    if (e.sourceHandle != null && e.targetHandle != null) return e;
     const source = shapeOf(e.source);
     const target = shapeOf(e.target);
     if (!source || !target) return e;
-    // 自己ループは向かい合う辺が無い (中心の差が 0 で右辺 → 左辺になり、線が node を横切って隠れる)。
-    // 上辺から出て右辺に戻す (#438、線の形は selfLoop.ts)
-    const anchors =
-      e.source === e.target
-        ? SELF_LOOP_SIDES
-        : facingAnchors(source.rect, target.rect);
-    const sourceHandle = HANDLE_OF[anchors.source.position];
-    const targetHandle = HANDLE_OF[anchors.target.position];
+    // 自己ループは向かい合う辺が無い (中心の差が 0 で右辺 → 左辺になり、線が node を横切って隠れる、#438)
+    let auto: { source: string; target: string };
+    if (e.source === e.target) auto = selfLoopHandles(e);
+    else {
+      const anchors = facingAnchors(source.rect, target.rect);
+      auto = {
+        source: HANDLE_OF[anchors.source.position],
+        target: HANDLE_OF[anchors.target.position],
+      };
+    }
+    const sourceHandle = e.sourceHandle ?? auto.source;
+    const targetHandle = e.targetHandle ?? auto.target;
     if (
       !source.handleIds.has(sourceHandle) ||
       !target.handleIds.has(targetHandle)
@@ -112,4 +128,55 @@ export function withFacingHandles<E extends HandledEdge>(
       return e;
     return { ...e, sourceHandle, targetHandle };
   });
+}
+
+/** React Flow の node から、`withFacingHandles` の要る形を取り出す。まだ測られていなければ undefined */
+export function shapeOfInternalNode(
+  node: InternalNode | undefined,
+): NodeShape | undefined {
+  const width = node?.measured.width;
+  const height = node?.measured.height;
+  if (!node || !width || !height) return undefined;
+  const { x, y } = node.internals.positionAbsolute;
+  const handleIds = new Set(
+    [
+      ...(node.internals.handleBounds?.source ?? []),
+      ...(node.internals.handleBounds?.target ?? []),
+    ].flatMap((h) => (h.id ? [h.id] : [])),
+  );
+  return { rect: { x, y, width, height }, handleIds };
+}
+
+type Ends = {
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+};
+
+/**
+ * 端を繋ぎ替えた後の、保存する接続点 (#479)。**動かした端だけ**、落とした接続点に決める。
+ *
+ * React Flow は両端の接続点を渡してくるが、動かしていない端のものは表示のために当てた値 (`shown`) かも
+ * しれない。それを保存すると自動の端が固定されるので、保存されている値 (`stored`) のままにする。
+ * どちらの端も動いていなければ undefined (何も変わらない)
+ */
+export function handlesAfterReconnect(
+  stored: Ends,
+  shown: Ends,
+  dropped: Ends,
+): { sourceHandle?: string; targetHandle?: string } | undefined {
+  const sourceMoved =
+    dropped.source !== shown.source ||
+    dropped.sourceHandle !== shown.sourceHandle;
+  const targetMoved =
+    dropped.target !== shown.target ||
+    dropped.targetHandle !== shown.targetHandle;
+  if (!sourceMoved && !targetMoved) return undefined;
+  const sourceHandle = (sourceMoved ? dropped : stored).sourceHandle;
+  const targetHandle = (targetMoved ? dropped : stored).targetHandle;
+  return {
+    ...(sourceHandle != null && { sourceHandle }),
+    ...(targetHandle != null && { targetHandle }),
+  };
 }

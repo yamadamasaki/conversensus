@@ -586,12 +586,18 @@ export function Sidebar({
               return (
                 <li key={s.id}>
                   <div
+                    className="cs-sheet-row"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 2,
                       padding: '3px 4px 3px 20px',
                       borderRadius: radius.sm,
+                      // どの Sheet の設定を開いているか (#378)。設定は行の下に出る
+                      ...(isSheetPopupOpen && {
+                        outline: `2px solid ${color.selection}`,
+                        outlineOffset: -2,
+                      }),
                       background: isActiveSheet
                         ? color.selectionBg
                         : 'transparent',
@@ -607,13 +613,8 @@ export function Sidebar({
                       aria-hidden
                       onDragStart={(e) => beginSheetDrag(e.dataTransfer, s.id)}
                       onDragEnd={endSheetDrag}
-                      style={{
-                        position: 'absolute',
-                        left: 4,
-                        display: 'flex',
-                        cursor: 'grab',
-                        color: color.textMuted,
-                      }}
+                      className="cs-sheet-grip"
+                      style={{ position: 'absolute', left: 3 }}
                     >
                       <GripVertical size={ICON_SIZE_SM} />
                     </span>

@@ -10,6 +10,7 @@ import type {
   NeighborStep,
   NodeId,
 } from '@conversensus/shared';
+import { IMAGE_NODE_TYPE } from '../graphTransform';
 
 /** 相手の本文の先頭を何文字まで出すか。CS KnowledgeGraph の node は本文が長いので先頭だけ */
 export const SUMMARY_MAX_CHARS = 40;
@@ -28,6 +29,8 @@ export type ConnectionRow = {
   nodeLabel: string | undefined;
   /** 相手の本文の先頭 1 行 (`summaryOf`) */
   summary: string;
+  /** 相手が画像の node か。本文は無いのが普通なので、画面は「(画像)」と出す (#452) */
+  isImage: boolean;
 };
 
 /**
@@ -79,5 +82,6 @@ function rowOf(step: NeighborStep, level: number): ConnectionRow {
     nodeId: node.id,
     nodeLabel: node.label || undefined,
     summary: summaryOf(node.content),
+    isImage: node.nodeType === IMAGE_NODE_TYPE,
   };
 }

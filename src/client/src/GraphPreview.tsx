@@ -12,9 +12,19 @@ import { color } from './theme';
  */
 
 import type { Sheet } from '@conversensus/shared';
-import { Background, ReactFlow, ReactFlowProvider } from '@xyflow/react';
+import {
+  Background,
+  type Edge,
+  type Node,
+  ReactFlow,
+  type ReactFlowProps,
+  ReactFlowProvider,
+  useNodesInitialized,
+  useReactFlow,
+} from '@xyflow/react';
 import { useMemo } from 'react';
 import { EventDispatchContext } from './EventDispatchContext';
+import { shapeOfInternalNode, withFacingHandles } from './graph/facingSides';
 import {
   FLOW_CONNECTION_MODE,
   FLOW_EDGE_TYPES,
@@ -132,7 +142,7 @@ export function GraphPreview({
       <EventDispatchContext.Provider value={INERT_DISPATCH}>
         <NodeCreationContext.Provider value={INERT_CREATION}>
           <ReactFlowProvider>
-            <ReactFlow
+            <FacingFlow
               nodes={nodes}
               edges={edges}
               nodeTypes={FLOW_NODE_TYPES}
@@ -163,10 +173,28 @@ export function GraphPreview({
               })}
             >
               <Background />
-            </ReactFlow>
+            </FacingFlow>
           </ReactFlowProvider>
         </NodeCreationContext.Provider>
       </EventDispatchContext.Provider>
     </ReadOnlyProvider>
   );
+}
+
+/**
+ * 接続点を持たない端に、向かい合う辺の接続点を当てて描く (#479)。編集の画面 (`GraphEditor`) と同じ見え方にする —
+ * 当てないと、React Flow は両端とも上辺に付ける。node の大きさは描いてから分かるので、測られたら当て直す
+ */
+function FacingFlow({ edges, ...rest }: ReactFlowProps<Node, Edge>) {
+  const { getInternalNode } = useReactFlow();
+  const measured = useNodesInitialized();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured と nodes は getInternalNode の中身が変わった合図
+  const shown = useMemo(
+    () =>
+      withFacingHandles(edges ?? [], (id) =>
+        shapeOfInternalNode(getInternalNode(id)),
+      ),
+    [edges, rest.nodes, measured, getInternalNode],
+  );
+  return <ReactFlow {...rest} edges={shown} />;
 }

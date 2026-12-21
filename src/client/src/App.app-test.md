@@ -174,6 +174,9 @@ S3-2 で、branch の中身を `activeFile` に差し替えて表す仕組み (�
 
 ### テストケース
 
+- File を削除すると、その File を指すタブが (trunk も branch も) すべて閉じる (#476)。以前は前のタブだけが
+  閉じ、隣の同じ File のタブへ移った拍子に、op-log に残っている消した File を開き直していた
+
 1 端末・未ログインで File を作り、Sheet 1 (trunk) にノード 1 つ、branch b1 に 2 つを置く。
 タブは trunk と b1 の 2 枚になる。
 

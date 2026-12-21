@@ -591,7 +591,8 @@ function SchemaFields({
 
   return (
     <div style={{ marginTop: 4 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      {/* 型は行の幅いっぱいに置く。チェックと横に並べると、型も例も途中で切れた (#419) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <input
           aria-label={t.property.typeOf(name)}
           placeholder={t.property.typePlaceholder}
@@ -611,8 +612,7 @@ function SchemaFields({
             if (e.key === 'Escape') setDraft(schema.type);
           }}
           style={{
-            flex: 1,
-            minWidth: 0,
+            width: '100%',
             padding: '2px 6px',
             fontSize: font.caption,
             fontFamily: 'monospace',

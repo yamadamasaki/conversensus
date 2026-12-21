@@ -19,7 +19,7 @@ type Props = {
 };
 
 /** node と操作の間 */
-const TOOLBAR_OFFSET = 8;
+const TOOLBAR_OFFSET = 14;
 
 export function NodeActionBar({ nodeId, actions, onPick }: Props) {
   const t = useMessages();

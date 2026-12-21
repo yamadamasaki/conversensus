@@ -149,7 +149,7 @@ describe('EDGE_DELETED', () => {
 });
 
 describe('EDGE_RECONNECTED', () => {
-  it('接続先を更新し labelOffset をリセットする', () => {
+  it('別の node へ繋ぎ替えると、接続先を更新し labelOffset をリセットする', () => {
     const event: GraphEvent = {
       ...base,
       category: 'structure',
@@ -157,17 +157,48 @@ describe('EDGE_RECONNECTED', () => {
       edgeId: 'e1' as EdgeId,
       from: { source: 'n1' as NodeId, target: 'n2' as NodeId },
       to: {
-        source: 'n2' as NodeId,
-        target: 'n1' as NodeId,
+        source: 'n1' as NodeId,
+        target: 'n3' as NodeId,
         sourceHandle: 'source-top',
       },
     };
     const { edges } = applyEvent(event, [n1, n2], [e1]);
     expect(edges[0]).toMatchObject({
-      source: 'n2',
-      target: 'n1',
+      source: 'n1',
+      target: 'n3',
       sourceHandle: 'source-top',
       data: { labelOffsetX: 0, labelOffsetY: 0 },
+    });
+  });
+
+  it('向きの入れ替え (#480) では、property も label の位置も保つ', () => {
+    const edge = {
+      ...e1,
+      data: {
+        ...e1.data,
+        labelOffsetX: 30,
+        labelOffsetY: -10,
+        properties: { note: 'x' },
+      },
+    };
+    const event: GraphEvent = {
+      ...base,
+      category: 'structure',
+      type: 'EDGE_RECONNECTED',
+      edgeId: 'e1' as EdgeId,
+      from: { source: 'n1' as NodeId, target: 'n2' as NodeId },
+      to: { source: 'n2' as NodeId, target: 'n1' as NodeId },
+    };
+    const { edges } = applyEvent(event, [n1, n2], [edge]);
+    expect(edges[0]).toMatchObject({
+      id: 'e1',
+      source: 'n2',
+      target: 'n1',
+      data: {
+        labelOffsetX: 30,
+        labelOffsetY: -10,
+        properties: { note: 'x' },
+      },
     });
   });
 });

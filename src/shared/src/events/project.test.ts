@@ -447,6 +447,42 @@ describe('projectBatches', () => {
     });
   });
 
+  test('付け替え (edge.reconnect) の接続点は layout に載り、省いた端は決めていない状態に戻る (#479)', () => {
+    // 以前は接続点を捨てていて、付け替えても読み直すと最初の接続点に戻っていた
+    const [a, b, c] = [nid(), nid(), nid()];
+    const e = eid();
+    const g = projectBatches([
+      batch(1, [
+        { kind: 'node.add', target: a, content: 'A' },
+        { kind: 'node.add', target: b, content: 'B' },
+        { kind: 'node.add', target: c, content: 'C' },
+        { kind: 'edge.add', target: e, source: a, dest: b },
+        {
+          kind: 'edge.setLayout',
+          target: e,
+          sourceHandle: 'source-top',
+          targetHandle: 'source-top',
+          pathType: 'step',
+        },
+      ]),
+      batch(2, [
+        {
+          kind: 'edge.reconnect',
+          target: e,
+          source: a,
+          dest: c,
+          targetHandle: 'source-left',
+        },
+      ]),
+    ]);
+    expect(g.edges.get(e)).toMatchObject({ source: a, target: c });
+    expect(g.edgeLayouts.get(e)).toEqual({
+      edgeId: e,
+      targetHandle: 'source-left',
+      pathType: 'step',
+    });
+  });
+
   test('手元に残った edge.setStyle の線種を拾う。後の edge.setLayout が勝つ (#409)', () => {
     // #409 より前の画面は線種を edge.setStyle に書いていた。手元の op-log の選択は戻す。
     // 読めない値は拾わない (presentation の style は何でも入りうる)

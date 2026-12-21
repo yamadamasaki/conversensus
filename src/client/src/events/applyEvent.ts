@@ -13,6 +13,16 @@ import {
 } from '../graphTransform';
 import type { GraphEvent } from './GraphEvent';
 
+type Ends = { source: string; target: string };
+
+/** 両端の node の組が同じか (向きは問わない) */
+function sameEnds(a: Ends, b: Ends): boolean {
+  return (
+    (a.source === b.source && a.target === b.target) ||
+    (a.source === b.target && a.target === b.source)
+  );
+}
+
 export function applyEvent(
   event: GraphEvent,
   nodes: Node[],
@@ -65,11 +75,10 @@ export function applyEvent(
                 target: event.to.target,
                 sourceHandle: event.to.sourceHandle ?? null,
                 targetHandle: event.to.targetHandle ?? null,
-                data: {
-                  ...e.data,
-                  labelOffsetX: 0,
-                  labelOffsetY: 0,
-                },
+                // 端の node が変わらない (向きの入れ替え・接続点だけの変更) なら、label の位置は保つ
+                ...(!sameEnds(event.from, event.to) && {
+                  data: { ...e.data, labelOffsetX: 0, labelOffsetY: 0 },
+                }),
               }
             : e,
         ),

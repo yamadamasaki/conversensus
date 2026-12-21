@@ -141,6 +141,8 @@ export function InvitationDialog({
     }
   };
 
+  /** 依頼者の列は、1 人でも居るときだけ出す (#379) */
+  const showInviter = rows.some((row) => row.inviter);
   return (
     <Dialog
       kind="input"
@@ -198,9 +200,11 @@ export function InvitationDialog({
             <th style={{ padding: '4px 6px' }}>
               {t.invitation.columns.participant}
             </th>
-            <th style={{ padding: '4px 6px' }}>
-              {t.invitation.columns.inviter}
-            </th>
+            {showInviter && (
+              <th style={{ padding: '4px 6px' }}>
+                {t.invitation.columns.inviter}
+              </th>
+            )}
             <th style={{ padding: '4px 6px' }}>
               {t.invitation.columns.status}
             </th>
@@ -231,9 +235,11 @@ export function InvitationDialog({
                   }
                 />
               </td>
-              <td style={ID_CELL}>
-                {row.inviter ? labelOf(row.inviter) : '—'}
-              </td>
+              {showInviter && (
+                <td style={ID_CELL}>
+                  {row.inviter ? labelOf(row.inviter) : '—'}
+                </td>
+              )}
               <td style={{ padding: '6px' }}>
                 {
                   // `revoked` と `resigned` を「離脱中」に畳む (仕様: 自分で辞めたか, 辞めさせられたかは問わない)
@@ -361,6 +367,11 @@ function AgentNote({
       style={{ fontSize: font.caption, color: color.textMuted }}
     >
       <span
+        title={
+          verified
+            ? t.invitation.agent.verifiedTitle
+            : t.invitation.agent.claimedTitle
+        }
         style={{
           color: verified ? color.primary : color.textMuted,
           border: `1px solid ${color.border}`,
@@ -375,14 +386,24 @@ function AgentNote({
       {declaration.model && ` · ${t.invitation.agent.model(declaration.model)}`}
       {onAcknowledge && isMine(declaration) && (
         <div style={{ marginTop: space[1] }}>
-          <Button
-            className="cs-btn--sm"
-            onClick={() => onAcknowledge(!verified)}
-          >
-            {verified
-              ? t.invitation.agent.unacknowledge
-              : t.invitation.agent.acknowledge}
-          </Button>
+          {verified ? (
+            // 今の状態を文で言い、やめる口は弱くする。「参加取りやめ」と同じ重さに見えていた (#379)
+            <>
+              {t.invitation.agent.acknowledged}
+              <Button
+                variant="plain"
+                className="cs-btn--sm"
+                title={t.invitation.agent.unacknowledgeTitle}
+                onClick={() => onAcknowledge(false)}
+              >
+                {t.invitation.agent.unacknowledge}
+              </Button>
+            </>
+          ) : (
+            <Button className="cs-btn--sm" onClick={() => onAcknowledge(true)}>
+              {t.invitation.agent.acknowledge}
+            </Button>
+          )}
         </div>
       )}
     </div>
