@@ -551,6 +551,24 @@ describe('App 結合: タブ (step3 Phase 3 S3-3)', () => {
     expect(selectedTab()?.textContent).toBe(`${FILE_NAME} / Sheet 1`);
   });
 
+  test('File を削除すると、その File を指すタブがすべて閉じる (#476)', async () => {
+    const user = await fileWithTrunkAndBranch();
+    expect(tabLabels()).toHaveLength(2);
+
+    const [fileDetails] = screen.getAllByRole('button', { name: '詳細' });
+    if (!fileDetails) throw new Error('File の詳細が無い');
+    await user.click(fileDetails);
+    await user.click(
+      await screen.findByRole('button', { name: 'File を削除' }),
+    );
+    const confirm = await screen.findByRole('dialog', {}, WIRING_TIMEOUT);
+    await user.click(within(confirm).getByRole('button', { name: '削除' }));
+
+    await waitFor(() => expect(tabLabels()).toEqual([]), WIRING_TIMEOUT);
+    // 隣のタブへ移った拍子に、消した File を開き直していない
+    expect(document.querySelector('.react-flow')).toBeNull();
+  });
+
   test('タブを閉じると隣のタブの中身が出る', async () => {
     const user = await fileWithTrunkAndBranch();
 
