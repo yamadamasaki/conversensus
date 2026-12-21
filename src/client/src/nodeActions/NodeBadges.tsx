@@ -14,7 +14,7 @@
 
 import type { GraphEdge, GraphNode } from '@conversensus/shared';
 import { useStore } from '@xyflow/react';
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 import { fromFlowEdges } from '../graphTransform';
 import { useLocale } from '../i18n/messages';
 import { color, font, radius } from '../theme';
@@ -26,6 +26,22 @@ const TONE_COLOR: Record<BadgeTone, string> = {
   muted: color.textMuted,
   normal: color.text,
   primary: color.primary,
+};
+
+/**
+ * 印を置く所: node の上辺に跨がせる右端 (#372)。書いた人の avatar が下辺に跨ぐのと同じ置き方。本文の中に置くと、狭い node で 2 行に折れて本文を隠した。
+ * 押すものではないので、下にある接続点や node の操作を邪魔しないようポインタは通す
+ */
+const BADGES_CORNER: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  right: 8,
+  transform: 'translateY(-50%)',
+  zIndex: 1,
+  display: 'flex',
+  gap: 4,
+  whiteSpace: 'nowrap',
+  pointerEvents: 'none',
 };
 
 type Props = {
@@ -64,7 +80,7 @@ function BadgesOf({
   const badges = JSON.parse(serialized) as ModuleBadge[];
   if (badges.length === 0) return null;
   return (
-    <>
+    <div style={BADGES_CORNER}>
       {badges.map(({ moduleId, badge }) => (
         <span
           key={moduleId}
@@ -73,17 +89,15 @@ function BadgesOf({
           style={{
             fontSize: font.caption,
             color: TONE_COLOR[badge.tone],
+            background: color.bg,
             border: `1px solid ${color.border}`,
             borderRadius: radius.sm,
             padding: '0 5px',
-            marginLeft: 4,
-            marginBottom: 4,
-            display: 'inline-block',
           }}
         >
           {badge.text[locale]}
         </span>
       ))}
-    </>
+    </div>
   );
 }

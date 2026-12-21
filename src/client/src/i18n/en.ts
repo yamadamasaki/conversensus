@@ -39,6 +39,7 @@ export const en: Messages = {
     bar: 'Open graphs',
     close: (label: string) => `Close ${label}`,
     unconfirmedConflict: 'There are conflicts you have not checked',
+    list: 'List open tabs',
     pastSuffix: 'past',
   },
   authors: {
@@ -305,6 +306,12 @@ export const en: Messages = {
       model: (name: string) => `model: ${name}`,
       acknowledge: 'Acknowledge as my agent',
       unacknowledge: 'Stop acknowledging',
+      acknowledged: 'You acknowledge this as your agent',
+      unacknowledgeTitle:
+        'The agent goes back to "self-declared". It stays a participant',
+      verifiedTitle: 'The operator also acknowledges this agent',
+      claimedTitle:
+        'The agent names this operator, but the operator has not acknowledged it yet',
       confirmAcknowledge: (handle: string, did: string) =>
         `Acknowledge ${handle} (${did}) as your agent? Every participant will then see this agent as "verified". Make sure it is an agent you run.`,
     },
@@ -503,6 +510,7 @@ export const en: Messages = {
     connectionsNone: 'No nodes are linked to this node by edges',
     connectionsClose: 'Close links',
     connectionsEmptyContent: '(no content)',
+    connectionsImage: '(image)',
     graphNodeHint:
       'Double-click to open. To rename, select it and press "Rename", or Enter / F2',
     vanishedSheetRef:

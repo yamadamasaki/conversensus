@@ -53,6 +53,8 @@ function getEdgePath(
 }
 
 const DRAG_THRESHOLD_PX = 3;
+/** 編集中の label。選んだ node (React Flow が 1000 上げる) よりも上に出す (#478) */
+const EDITING_LABEL_Z_INDEX = 2000;
 
 export function EditableLabelEdge({
   id,
@@ -273,7 +275,7 @@ export function EditableLabelEdge({
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX + offsetX}px,${labelY + offsetY}px)`,
-            zIndex,
+            zIndex: editing ? EDITING_LABEL_Z_INDEX : zIndex,
             pointerEvents: 'all',
             background: 'none',
             border: 'none',
@@ -316,6 +318,8 @@ export function EditableLabelEdge({
                 border: `1px solid ${color.primary}`,
                 outline: 'none',
                 minWidth: 60,
+                // label は線の中央に出るので、入力も中央から広げる (#478)
+                textAlign: 'center',
               }}
             />
           ) : (

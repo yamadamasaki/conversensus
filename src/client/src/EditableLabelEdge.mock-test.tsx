@@ -101,6 +101,15 @@ describe('EditableLabelEdge', () => {
     expect(input.value).toBe('');
   });
 
+  it('編集中の入力は中央寄せで、label のときより上に重なる (#478)', () => {
+    render(<EditableLabelEdge {...makeProps('テストラベル')} />);
+    const holder = screen.getByRole('button');
+    const before = Number(holder.style.zIndex);
+    fireEvent.dblClick(screen.getByText('テストラベル'));
+    expect(screen.getByRole('textbox').style.textAlign).toBe('center');
+    expect(Number(holder.style.zIndex)).toBeGreaterThan(before);
+  });
+
   describe('template の種類を持つ edge (Phase 5)', () => {
     const KIND = 'jp.co.metabolics.toulmin.kind';
     const fromTemplate = (): TestEdgeProps => ({

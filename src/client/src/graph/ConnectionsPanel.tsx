@@ -14,6 +14,7 @@
 import { type NodeId, neighborhood, type Sheet } from '@conversensus/shared';
 import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { IMAGE_NODE_TYPE } from '../graphTransform';
 import { useMessages } from '../i18n/messages';
 import { color, font, radius, shadow } from '../theme';
 import { ICON_SIZE_SM } from '../ui/Button';
@@ -70,6 +71,9 @@ export function ConnectionsPanel({
   useEffect(() => {
     ref.current?.focus();
   }, []);
+  /** 本文の無い相手の見せ方。画像の node は画像だと分かるようにする (#452) */
+  const noContentText = (isImage: boolean) =>
+    isImage ? t.graph.connectionsImage : t.graph.connectionsEmptyContent;
   const root = sheet.nodes.find((n) => n.id === nodeId);
   const rows = connectionRows(neighborhood(sheet, nodeId, depth));
   const rootSummary = root ? summaryOf(root.content) : '';
@@ -118,7 +122,7 @@ export function ConnectionsPanel({
           }}
         >
           {root?.label ? `[${root.label}] ` : ''}
-          {rootSummary || t.graph.connectionsEmptyContent}
+          {rootSummary || noContentText(root?.nodeType === IMAGE_NODE_TYPE)}
         </strong>
         <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {t.graph.connectionsDepth}
@@ -184,7 +188,7 @@ export function ConnectionsPanel({
                         [{row.nodeLabel}]{' '}
                       </span>
                     )}
-                    {row.summary || t.graph.connectionsEmptyContent}
+                    {row.summary || noContentText(row.isImage)}
                   </button>
                 </li>
               );

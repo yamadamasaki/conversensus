@@ -28,9 +28,9 @@ export const NODE_AVATAR_CORNER: React.CSSProperties = {
 export const EDGE_AVATAR_OFFSET_Y = 16;
 
 /** 丸の直径 (px) */
-const AVATAR_SIZE = 18;
-/** 重ねたときの、隣の丸との重なり (px) */
-const OVERLAP = 6;
+const AVATAR_SIZE = 22;
+/** 重ねたときの、隣の丸との重なり (px)。縁だけが重なり、頭文字と bot の印は隠れない (#377) */
+const OVERLAP = 3;
 /** 重ねて出す人数。これより多い分は「+n」 */
 export const MAX_STACKED = 3;
 /** 色相を決める余り (色相環の度) */
@@ -43,7 +43,7 @@ const SATURATION = 45;
 const FILL_LIGHTNESS = 86;
 const INK_LIGHTNESS = 28;
 /** bot の icon の大きさ */
-const BOT_ICON_SIZE = 12;
+const BOT_ICON_SIZE = 14;
 
 /** DID から決まる色 (同じ人はどの node でも同じ色)。地 (`fill`) と頭文字 (`ink`) は同じ色相 */
 export function colorOfDid(did: Did): { fill: string; ink: string } {
@@ -189,7 +189,7 @@ function Avatar({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 10,
+        fontSize: font.caption,
         fontWeight: 'bold',
         lineHeight: 1,
         flexShrink: 0,

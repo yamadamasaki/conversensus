@@ -102,6 +102,14 @@ describe('一覧', () => {
     expect(histories).toEqual([B]);
   });
 
+  it('依頼者が 1 人も居なければ、依頼者の列を出さない (#379)', () => {
+    setup({ rows: [{ did: A, status: 'accepted', available: [] }] });
+    expect(screen.queryByRole('columnheader', { name: '依頼者' })).toBeNull();
+    cleanup();
+    setup();
+    expect(screen.getByRole('columnheader', { name: '依頼者' })).toBeDefined();
+  });
+
   it('作成者の依頼者欄は空にする (—)', () => {
     setup();
     expect(screen.getAllByText('—').length).toBe(1);
@@ -254,7 +262,11 @@ describe('agent の印 (設計 agent-actor.md D2)', () => {
       me: A,
       onAcknowledgeAgent: (did, yes) => acks.push([did, yes]),
     });
-    fireEvent.click(screen.getByRole('button', { name: '認めるのをやめる' }));
+    // 今の状態を文で言い、やめると何が起きるかを添える (#379)
+    expect(screen.getByText(/自分の agent と認めています/)).toBeDefined();
+    const stop = screen.getByRole('button', { name: '認めるのをやめる' });
+    expect(stop.getAttribute('title')).toContain('名乗りのみ');
+    fireEvent.click(stop);
     expect(acks).toEqual([
       [B, true],
       [B, false],
