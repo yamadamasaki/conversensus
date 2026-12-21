@@ -479,6 +479,12 @@ export const en: Messages = {
       step: 'Step (right angles)',
       smoothstep: 'Smooth Step (rounded)',
     },
+    reverseEdge: 'Reverse direction',
+    reverseEdgeForbidden:
+      'This edge kind does not allow the opposite direction',
+    autoHandles: 'Attach automatically',
+    autoHandlesTitle:
+      'Forget the attachment points you chose and pick them from the node positions',
     unnamedKind: '(unnamed)',
     connectWithoutKind: 'Connect without a label',
     nodeAppearance: 'node appearance',

@@ -19,6 +19,7 @@ projection は step1 §4 の「集約は projection (導出ビュー)」を実�
 - **旧形式 (`setProperties`) も読む**: 既存の op-log には置換の op が積まれている。新規には発行しないが、読めなくなると過去のグラフが再現できない。旧形式の置換の後にキー単位の op が重なる順序まで確認する。
 - **presentation の分離**: presentation op (edge.setStyle 等) は presentation マップに入り、意味的な状態 (edges の properties 等) に影響しないことを確認する (D7: presentation はローカル限定)。
 - **線種と label の位置は edge の layout (#409)**: `edge.setLabelOffset` は edge の layout (`labelOffsetX/Y`) に載る。#409 より前の画面が `edge.setStyle` に書いた線種は、読める値だけ layout の `pathType` として拾い、後の `edge.setLayout` が勝つ。以前はどちらも presentation マップにだけ入って誰も読まず、読み直すと消えていた。
+- **付け替えの接続点 (#479)**: `edge.reconnect` の接続点は edge の layout に載り、省いた端は「決めていない」に戻る (表示のときに自動で選ぶ)。線種などほかの layout は残る。以前は接続点を捨てていて、付け替えても読み直すと最初の接続点に戻っていた。
 - **toSheet**: projection が既存の `Sheet` 形式へ変換されることを確認する (現行資産との接続点)。
 
 ### add-wins / tombstone (Phase 3 T2)

@@ -19,7 +19,7 @@ GraphEvent を React Flow のノード/エッジ配列に適用した結果を�
 | NODE_DELETED | ノード削除・接続エッジ同時削除・無関係エッジ維持 |
 | EDGE_ADDED | エッジ追加・markerEnd 自動付与 |
 | EDGE_DELETED | エッジ削除・ノード非影響 |
-| EDGE_RECONNECTED | source/target 変更・labelOffset リセット |
+| EDGE_RECONNECTED | source/target 変更・labelOffset リセット。両端の node の組が同じ (向きの入れ替え #480・接続点だけの変更 #479) なら labelOffset と property を保つ |
 | NODES_GROUPED | 親ノード挿入・子ノード parentId/position 更新 |
 | NODES_UNGROUPED | 親削除・子ノード位置復元・parentId 解除・**孤児を残さない不変条件** |
 | NODE_REPARENTED | グループへの追加・グループからの離脱・グループ間移動と配列順序保証 |

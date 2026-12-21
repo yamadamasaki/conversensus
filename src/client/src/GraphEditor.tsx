@@ -67,7 +67,11 @@ import {
   propertyTargetKey,
 } from './graph/editorControls';
 import { exportPng } from './graph/exportPng';
-import { withFacingHandles } from './graph/facingSides';
+import {
+  handlesAfterReconnect,
+  shapeOfInternalNode,
+  withFacingHandles,
+} from './graph/facingSides';
 import {
   FLOW_CONNECTION_MODE,
   FLOW_EDGE_TYPES,
@@ -110,7 +114,7 @@ import {
   toFlowAndGhostNodes,
 } from './graphTransform';
 import { useClipboard } from './hooks/useClipboard';
-import { useEdgeContextMenu } from './hooks/useEdgeContextMenu';
+import { edgeEndsOf, useEdgeContextMenu } from './hooks/useEdgeContextMenu';
 import {
   type DispatchOptions,
   type UndoState,
@@ -277,7 +281,6 @@ function GraphEditorInner({
   const {
     screenToFlowPosition,
     getNodes,
-    getEdges,
     getInternalNode,
     setCenter,
     fitView,
@@ -351,32 +354,29 @@ function GraphEditorInner({
     ),
   );
 
+  /**
+   * 今の edge。**React Flow の `getEdges` を使わない** — あちらが返すのは表示のための接続点を当てた後の edge
+   * (`shownEdges`) で、削除の undo や複製で保存すると、自動の端が固定されてしまう (#479)
+   */
+  const edgesRef = useRef(edges);
+  edgesRef.current = edges;
+  const getEdges = useCallback(() => edgesRef.current, []);
+
   // 種類の規則を外れた edge (template-update D5)。pull で template が変わると既にある edge が外れることが
   // あるが、消しも置き換えもせず、印で見せる (K2)
   const edgeViolations = useMemo(
     () => edgeViolationsIn(templates, nodes, edges),
     [templates, nodes, edges],
   );
-  // 端の接続点を持たない edge (種から作った・agent が作った) に、向かい合う辺の接続点を当てる (#256)。
+  // 接続点を持たない端 (繋ぎ替えていない端) に、向かい合う辺の接続点を当てる (#256・#479)。
   // **表示だけ** — React Flow が線と付け替えのつかみ所を同じ所に描くため (段 2 の実機の確認 W7)。
   // nodes が変われば (測られた・動いた) 当て直す
   // biome-ignore lint/correctness/useExhaustiveDependencies: nodes は getInternalNode の中身が変わった合図
   const shownEdges = useMemo(
     () =>
-      withFacingHandles(edges, (id) => {
-        const node = getInternalNode(id);
-        const width = node?.measured.width;
-        const height = node?.measured.height;
-        if (!node || !width || !height) return undefined;
-        const { x, y } = node.internals.positionAbsolute;
-        const handleIds = new Set(
-          [
-            ...(node.internals.handleBounds?.source ?? []),
-            ...(node.internals.handleBounds?.target ?? []),
-          ].flatMap((h) => (h.id ? [h.id] : [])),
-        );
-        return { rect: { x, y, width, height }, handleIds };
-      }),
+      withFacingHandles(edges, (id) =>
+        shapeOfInternalNode(getInternalNode(id)),
+      ),
     [edges, nodes, getInternalNode],
   );
   const edgeViolationFor = useCallback<EdgeViolationOf>(
@@ -757,25 +757,23 @@ function GraphEditorInner({
   // 元の ID を保持したまま接続先のみ更新する独自実装を使用する
   const onReconnect: OnReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
+      const stored = getEdges().find((e) => e.id === oldEdge.id);
+      if (!stored) return;
+      const handles = handlesAfterReconnect(stored, oldEdge, newConnection);
+      if (!handles) return;
       dispatch({
         ...makeEventBase('structure'),
         type: 'EDGE_RECONNECTED',
-        edgeId: oldEdge.id as EdgeId,
-        from: {
-          source: oldEdge.source as NodeId,
-          target: oldEdge.target as NodeId,
-          sourceHandle: oldEdge.sourceHandle ?? undefined,
-          targetHandle: oldEdge.targetHandle ?? undefined,
-        },
+        edgeId: stored.id as EdgeId,
+        from: edgeEndsOf(stored),
         to: {
           source: newConnection.source as NodeId,
           target: newConnection.target as NodeId,
-          sourceHandle: newConnection.sourceHandle ?? undefined,
-          targetHandle: newConnection.targetHandle ?? undefined,
+          ...handles,
         },
       });
     },
-    [dispatch],
+    [dispatch, getEdges],
   );
 
   /**
@@ -845,8 +843,7 @@ function GraphEditorInner({
       };
       const edgeLayout: EdgeLayout = {
         edgeId,
-        sourceHandle: connection.sourceHandle ?? undefined,
-        targetHandle: connection.targetHandle ?? undefined,
+        // 接続点は保存しない — 表示のたびに向かい合う辺を選ぶ (#479)
         pathType: DEFAULT_EDGE_PATH_TYPE,
       };
       dispatch({
@@ -1026,8 +1023,25 @@ function GraphEditorInner({
     dispatch,
   );
   useClipboard(getNodes, getEdges, dispatch);
-  const { contextMenu, onEdgeContextMenu, setEdgePathType } =
-    useEdgeContextMenu(getEdges, dispatch);
+  /** 向きを入れ替えてよいか。繋ぎ替えと同じく、template の種類が変わらない範囲に限る */
+  const canReverseEdge = useCallback(
+    (edge: Edge) =>
+      canReconnectByTemplate(
+        templates,
+        getNodes(),
+        edge,
+        edge.target,
+        edge.source,
+      ),
+    [templates, getNodes],
+  );
+  const {
+    contextMenu,
+    onEdgeContextMenu,
+    setEdgePathType,
+    reverseEdges,
+    releaseEdgeHandles,
+  } = useEdgeContextMenu(getEdges, dispatch, canReverseEdge);
   const { onPaneClick, openNodeTypeMenu, nodeTypeMenu, clearNodeTypeMenu } =
     useNodeTypeMenu(screenToFlowPosition, getNodes);
   const { onNodeDragStart, onNodeDrag, onNodeDragStop } = useNodeDragTracking(
@@ -1266,7 +1280,10 @@ function GraphEditorInner({
                         onPaneClick={readOnly ? undefined : onPaneClick}
                         onMoveStart={fitOnResize.onMoveStart}
                         onMoveEnd={onMoveEnd}
-                        onEdgeContextMenu={onEdgeContextMenu}
+                        // 読み取り専用なら、書く操作のメニューを出さない
+                        onEdgeContextMenu={
+                          readOnly ? undefined : onEdgeContextMenu
+                        }
                         onNodeContextMenu={nodeActions.onNodeContextMenu}
                         zoomOnDoubleClick={false}
                         // 選んだ edge を一番上に描く (#410)。同じ接続点に繋がる edge が重なると、端を掴んで付け替える
@@ -1362,6 +1379,8 @@ function GraphEditorInner({
                         <EdgeContextMenu
                           contextMenu={contextMenu}
                           onSelect={setEdgePathType}
+                          onReverse={reverseEdges}
+                          onReleaseHandles={releaseEdgeHandles}
                         />
                       )}
                       {nodeActions.menu && (

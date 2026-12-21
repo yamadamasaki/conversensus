@@ -295,6 +295,22 @@ function applyOp(g: FoldState, op: GraphOp): void {
         edge.source = op.source;
         edge.target = op.dest;
         reviveEdge(g, op.target);
+        // 端の接続点も付け替えの一部 (#479)。**省略は「決めていない」= 表示のときに自動で決める**。
+        // 前の接続点を残すと、別の node の辺を指したまま残る
+        const {
+          sourceHandle: _s,
+          targetHandle: _t,
+          ...rest
+        } = g.edgeLayouts.get(op.target) ?? { edgeId: op.target };
+        g.edgeLayouts.set(op.target, {
+          ...rest,
+          ...(op.sourceHandle !== undefined && {
+            sourceHandle: op.sourceHandle,
+          }),
+          ...(op.targetHandle !== undefined && {
+            targetHandle: op.targetHandle,
+          }),
+        });
       }
       break;
     }

@@ -481,6 +481,12 @@ export const ja = {
       step: 'Step（直角）',
       smoothstep: 'Smooth Step（角丸）',
     },
+    reverseEdge: '向きを入れ替える',
+    reverseEdgeForbidden:
+      'この edge の種類は、逆向きの組には使えないので入れ替えられません',
+    autoHandles: '接続点を自動にする',
+    autoHandlesTitle:
+      '繋ぎ替えて決めた接続点をやめ、node の位置に合わせて選び直すようにします',
     unnamedKind: '(名前なし)',
     connectWithoutKind: 'ラベルなしで繋ぐ',
     nodeAppearance: 'node の見た目',
