@@ -1048,11 +1048,13 @@ PDS の設定は `/opt/conversensus/infra/pds/.env` (git の外. 秘密を含む
 **app と PDS が同じ site (`*.conversensus.site`) にあるので, PDS の OAuth は `same-site` を受け付ける版でなければ
 ならない.** 0.4.219 (oauth-provider 0.16.0) は `/oauth/authorize` で `Sec-Fetch-Site: same-site` を断り,
 パスワードを入れた後に「何らかのエラーが発生しました」(コンソールに
-`Forbidden sec-fetch-site header "same-site"`) で止まった. 2026-10-05 に pds 0.5.37 (oauth-provider 0.23.1) へ
-上げて直した.
+`Forbidden sec-fetch-site header "same-site"`) で止まった. 2026-10-05 に image を `0.4.5037` (中の npm の `@atproto/pds` は
+0.5.37, oauth-provider 0.23.1) へ上げて直した.
 
-**image は版の tag で固定してある** (#286, `0.4.5051` — `_health` が返す版と同じ綴り. `latest` だと, いつ上がるかが
-決まらない). 上げるときは, 先に **リポジトリの 2 つの compose ファイルの tag を PR で上げて** main:release で出し
+**PDS の版は, image の tag (= `_health` が返す版) で書く.** image の中の npm の package `@atproto/pds` は別の版の並び
+(0.5.x) なので, 書くときは「npm の」と断る (#437).
+
+**image は版の tag で固定してある** (#286, `0.4.5051`. `latest` だと, いつ上がるかが決まらない). 上げるときは, 先に **リポジトリの 2 つの compose ファイルの tag を PR で上げて** main:release で出し
 (サーバの compose ファイルはリポジトリの写し), それから控えを取って上げる (DB の移行は戻せない).
 tag の一覧は `https://github.com/bluesky-social/pds/pkgs/container/pds`:
 
