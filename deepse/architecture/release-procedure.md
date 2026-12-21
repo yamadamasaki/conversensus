@@ -15,19 +15,6 @@
 - 前リリースからアーキテクチャが大きく変更されている場合には, アーキテクチャ・レビューを行い, レビュー結果の中で必要な対応を行う
 - 前リリースから feature が追加/変更されている場合には, introductory_guide_to_conversensus (`docs/`、日本語・英語、図は `bun run docs:shots`) を更新する
 - リリース後に確認すべき重要な項目がある場合には, 確認の手順書を記述する
-- 前リリースから CS の構成や振る舞いが変わっている場合には, CS Knowledge Graph を更新する (v1.6.0 から)
-  - 書くのは agent。本番の MCP (`conversensus-prod`、`deepse/requirements/user-test-environment.md` §11.7) で
-    本番 PDS の File (CS KnowledgeGraph) に直接書き、利用者が画面で確かめる
-  - 何を書くかは, 前の tag からの commit と issue から拾う (`git log --oneline v<前の版>..main`)。
-    既存の node は `read_node` (近傍) と `search` で探してから書き足す — 同じものを 2 つ作らない
-  - 書き終えたら export を `deepse/knowledge-graph/CS KnowledgeGraph.conversensus` に置き, 準備の branch に commit する
-  - 文書のサイトの CS KnowledgeGraph (`docs/cskg/`, #433) を作り直す。書くのは agent
-    - `docs/cskg/` を空にしてから, 本番の MCP の `export_markdown` に CS KnowledgeGraph の fileId と
-      `docs/cskg/` の絶対 path を渡す (export_markdown は上書きするだけなので, 消えた・名前の変わった Sheet の文書が残らないように)
-    - 文書になるのは start node (property `markdown.document` に文書の名前) を持つ Sheet だけ。Sheet を足したら
-      start node も置く。目次の順は start node の `markdown.frontmatter` の `order: <数>`
-    - 返事に `could not fetch image` があれば, その画像の link は壊れている。原因を見てから進む
-    - `bun run docs:build` が通ることを確かめ, 準備の branch に commit する
 
 ## リリース作業
 
